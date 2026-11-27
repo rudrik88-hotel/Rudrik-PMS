@@ -1,0 +1,25 @@
+# StayHub 22-Phase Roadmap
+
+- **PHASE 1**: Foundation, architecture, documentation and Supabase strategy *(Completed)*
+- **PHASE 2**: Design system and exact UI foundation *(Completed)*
+- **PHASE 3**: Application shell and navigation *(Completed)*
+- **PHASE 4**: Authentication, multi-tenancy & hotel onboarding *(Completed)*
+- **PHASE 5**: Real Hotel Dashboard & Metrics Engine *(Completed)*
+- **PHASE 6**: Room management *(Completed)*
+- **PHASE 7**: Booking management *(Completed)*
+- **PHASE 8**: Front desk and check-in/check-out *(Completed)*
+- **PHASE 9**: Guest CRM & Guest Profile Management *(Completed)*
+- **PHASE 10**: Housekeeping *(Completed)*
+- **PHASE 11**: Maintenance *(Completed)*
+- **PHASE 12**: Restaurant POS & Restaurant Operations Foundation *(Completed)*
+- **PHASE 13**: Kitchen Display System (KDS) & Production Workflows *(Completed)*
+- **PHASE 14**: QR Guest Portal *(Completed)*
+- **PHASE 15**: QR Food Ordering & Guest Services *(Completed)*
+- **PHASE 16**: Billing, Payments & Folios *(Completed)*
+- **PHASE 17**: Inventory and suppliers *(Completed)*
+- **PHASE 18**: Staff, attendance and expenses *(Completed)*
+- **PHASE 19**: Reports and analytics *(Completed)*
+- **PHASE 20**: AI Business Buddy *(Completed)*
+- **PHASE 21**: Notifications, integrations and online booking *(Completed)*
+- **PHASE 22**: Security, testing, optimization and production deployment *(Completed)*
+- **PHASE 23**: End-to-End QR Request Dispatch, Real-Time Staff Alerting & Buzzer Workflow *(Completed)*
