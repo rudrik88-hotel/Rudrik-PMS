@@ -409,10 +409,10 @@ describe("Suite 3: Webhook Fencing & KMS Cryptography", () => {
   it("Test W-13: LocalMockKmsProvider Guard: fail-closed throw if NODE_ENV === 'production' (R46-15)", () => {
     const prevEnv = process.env.NODE_ENV;
     try {
-      process.env.NODE_ENV = "production";
+      Reflect.set(process.env, "NODE_ENV", "production");
       expect(() => new LocalMockKmsProvider()).toThrow(/strictly forbidden in production/);
     } finally {
-      process.env.NODE_ENV = prevEnv;
+      Reflect.set(process.env, "NODE_ENV", prevEnv);
     }
   });
 

@@ -1,31 +1,32 @@
 import type { Metadata } from "next";
-import { Manrope, DM_Sans, Fraunces } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/toast";
 import { AuthProvider } from "@/lib/auth/context";
 import { ThemeProvider } from "@/components/theme/theme-provider";
 
 // ============================================================
-// FONTS — next/font
-// Manrope & DM Sans for crisp modern UI, Fraunces for editorial luxury titles
+// FONTS — next/font/local (self-hosted variable .woff2)
+// Self-hosted locally so Vercel Turbopack builds never depend on
+// remote Google Fonts network resolution at build time.
 // ============================================================
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
+const manrope = localFont({
+  src: "./fonts/manrope-latin.woff2",
+  weight: "400 800",
   variable: "--font-manrope",
   display: "swap",
 });
 
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const dmSans = localFont({
+  src: "./fonts/dm-sans-latin.woff2",
+  weight: "400 700",
   variable: "--font-dmsans",
   display: "swap",
 });
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
-  weight: ["600", "700"],
+const fraunces = localFont({
+  src: "./fonts/fraunces-latin.woff2",
+  weight: "600 700",
   variable: "--font-serif",
   display: "swap",
 });
