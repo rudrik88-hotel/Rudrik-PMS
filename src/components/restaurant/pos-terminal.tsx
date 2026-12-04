@@ -57,9 +57,11 @@ import {
 import { getRestaurantOrders } from "@/lib/restaurant/queries";
 import {
   searchActiveRoomFolioAction,
+  getActiveCheckedInRoomsForPosAction,
   recordFolioPaymentAction,
   generateInvoiceAction,
 } from "@/lib/billing/actions";
+import type { ActiveCheckedInRoomSummary } from "@/lib/billing/types";
 
 interface CartItem {
   menu_item_id: string;
@@ -76,7 +78,65 @@ interface PosTerminalProps {
   categories: MenuCategory[];
   menuItems: MenuItem[];
   tables: RestaurantTable[];
+  checkedInRooms?: ActiveCheckedInRoomSummary[];
   onOrderCreated?: (orderId: string, orderNumber: string) => void;
+}
+
+interface SearchedRoomFolioData {
+  found: boolean;
+  message?: string;
+  stay: {
+    id: string;
+    room_id: string;
+    room_number: string;
+    room_name?: string | null;
+    room_type?: string | null;
+    guest_id: string;
+    guest_name: string;
+    first_name?: string;
+    last_name?: string;
+    phone?: string | null;
+    email?: string | null;
+    confirmation_number?: string | null;
+    check_in_at: string;
+    expected_check_out_date: string;
+    adults?: number;
+    children?: number;
+  };
+  folio: {
+    id: string;
+    folio_number: string;
+    status: string;
+    currency: string;
+    charges_subtotal: number;
+    taxes_total: number;
+    discounts_total: number;
+    net_payments: number;
+    balance_due: number;
+  };
+  charges: Array<{
+    id: string;
+    charge_type: string;
+    source_type?: string;
+    description: string;
+    quantity: number;
+    unit_price: number;
+    subtotal?: number;
+    discount_amount?: number;
+    tax_amount: number;
+    total_amount: number;
+    charge_date: string;
+    posted_at?: string;
+  }>;
+  payments: Array<{
+    id: string;
+    payment_method: string;
+    amount: number;
+    currency?: string;
+    payment_reference: string;
+    notes?: string | null;
+    paid_at?: string;
+  }>;
 }
 
 type CatalogSection = "FOOD" | "ROOMS" | "SERVICES" | "CHECKOUT" | "ORDERS";
@@ -88,6 +148,7 @@ export function PosTerminal({
   categories,
   menuItems,
   tables,
+  checkedInRooms = [],
   onOrderCreated,
 }: PosTerminalProps) {
   const { success, error: toastError } = useToast();
@@ -126,42 +187,103 @@ export function PosTerminal({
   const [recentOrders, setRecentOrders] = useState<RestaurantOrder[]>([]);
   const [loadingRecentOrders, setLoadingRecentOrders] = useState(false);
 
+  // Active Checked-In Rooms & Live Room Bill Preview
+  const [activeRooms, setActiveRooms] = useState<ActiveCheckedInRoomSummary[]>(checkedInRooms);
+  const [loadingActiveRooms, setLoadingActiveRooms] = useState(false);
+  const [cartRoomFolio, setCartRoomFolio] = useState<SearchedRoomFolioData | null>(null);
+  const [loadingCartRoomFolio, setLoadingCartRoomFolio] = useState(false);
+
   // Room Folio Search & Checkout State
   const [folioSearchQuery, setFolioSearchQuery] = useState<string>("");
   const [isSearchingFolio, setIsSearchingFolio] = useState<boolean>(false);
-  const [searchedRoomFolio, setSearchedRoomFolio] = useState<any | null>(null);
+  const [searchedRoomFolio, setSearchedRoomFolio] = useState<SearchedRoomFolioData | null>(null);
   const [folioSettlePaymentMethod, setFolioSettlePaymentMethod] = useState<"CASH" | "UPI" | "CARD">("CASH");
   const [folioSettleNotes, setFolioSettleNotes] = useState<string>("");
   const [isSettlingRoomFolio, setIsSettlingRoomFolio] = useState<boolean>(false);
 
+  useEffect(() => {
+    setActiveRooms(checkedInRooms);
+  }, [checkedInRooms]);
+
+  const refreshActiveRooms = useCallback(async () => {
+    if (!propertyId) return;
+    try {
+      setLoadingActiveRooms(true);
+      const res = await getActiveCheckedInRoomsForPosAction(propertyId);
+      if (res.success && Array.isArray(res.rooms)) {
+        setActiveRooms(res.rooms);
+      }
+    } catch (err) {
+      console.error("Failed to refresh checked-in rooms:", err);
+    } finally {
+      setLoadingActiveRooms(false);
+    }
+  }, [propertyId]);
+
+  useEffect(() => {
+    if (propertyId && activeRooms.length === 0) {
+      void refreshActiveRooms();
+    }
+  }, [propertyId, activeRooms.length, refreshActiveRooms]);
+
+  const fetchRoomFolioByQuery = useCallback(
+    async (rawQuery: string, target: "CHECKOUT" | "CART" = "CHECKOUT") => {
+      const cleaned = rawQuery.trim();
+      if (!cleaned) {
+        if (target === "CHECKOUT") {
+          toastError("Search Query Required", "Please select or enter a room number or guest name.");
+        }
+        return null;
+      }
+
+      try {
+        if (target === "CHECKOUT") {
+          setFolioSearchQuery(cleaned);
+          setIsSearchingFolio(true);
+        } else {
+          setLoadingCartRoomFolio(true);
+        }
+
+        const res = await searchActiveRoomFolioAction(propertyId, cleaned);
+        if (!res.success || !res.data) {
+          toastError("Room Bill Error", res.error || "Failed to fetch room folio.");
+          if (target === "CHECKOUT") setSearchedRoomFolio(null);
+          else setCartRoomFolio(null);
+          return null;
+        }
+
+        if (!res.data.found) {
+          toastError("No Active Stay Found", res.data.message || `No active checked-in stay found for Room ${cleaned}.`);
+          if (target === "CHECKOUT") setSearchedRoomFolio(null);
+          else setCartRoomFolio(null);
+          return null;
+        }
+
+        if (target === "CHECKOUT") {
+          setSearchedRoomFolio(res.data);
+        } else {
+          setCartRoomFolio(res.data);
+        }
+        return res.data;
+      } catch (err: unknown) {
+        toastError("Error", err instanceof Error ? err.message : "Failed to fetch room bill.");
+        return null;
+      } finally {
+        if (target === "CHECKOUT") setIsSearchingFolio(false);
+        else setLoadingCartRoomFolio(false);
+      }
+    },
+    [propertyId, toastError]
+  );
+
+  const handleSelectCartRoom = (roomNumber: string) => {
+    setRoomNumberInput(roomNumber);
+    void fetchRoomFolioByQuery(roomNumber, "CART");
+  };
+
   const handleSearchRoomFolio = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!folioSearchQuery.trim()) {
-      toastError("Search Query Required", "Please enter a room number or guest name.");
-      return;
-    }
-
-    try {
-      setIsSearchingFolio(true);
-      const res = await searchActiveRoomFolioAction(propertyId, folioSearchQuery.trim());
-      if (!res.success || !res.data) {
-        toastError("Not Found", res.error || "Failed to search room folio.");
-        setSearchedRoomFolio(null);
-        return;
-      }
-
-      if (!res.data.found) {
-        toastError("No Active Stay Found", res.data.message || "No active checked-in stay found.");
-        setSearchedRoomFolio(null);
-        return;
-      }
-
-      setSearchedRoomFolio(res.data);
-    } catch (err: unknown) {
-      toastError("Error", err instanceof Error ? err.message : "Failed to search folio.");
-    } finally {
-      setIsSearchingFolio(false);
-    }
+    await fetchRoomFolioByQuery(folioSearchQuery, "CHECKOUT");
   };
 
   const handleSettleRoomFolio = async () => {
@@ -192,7 +314,7 @@ export function PosTerminal({
         propertyId,
         folioId,
         billingName: searchedRoomFolio.stay.guest_name,
-        billingEmail: searchedRoomFolio.stay.email,
+        billingEmail: searchedRoomFolio.stay.email || undefined,
       });
 
       // Prepare completed bill receipt modal
@@ -217,8 +339,9 @@ export function PosTerminal({
       setIsReceiptModalOpen(true);
       success("Room Bill Settled!", `Room ${searchedRoomFolio.stay.room_number} folio is now settled. Tax invoice generated.`);
 
-      // Re-search to refresh
+      // Re-search and refresh active rooms summary
       void handleSearchRoomFolio();
+      void refreshActiveRooms();
     } catch (err: unknown) {
       toastError("Error", err instanceof Error ? err.message : "Failed to settle room folio.");
     } finally {
@@ -355,6 +478,7 @@ export function PosTerminal({
     setDiscountAmount(0);
     setSelectedTableId("");
     setRoomNumberInput("");
+    setCartRoomFolio(null);
     setActiveItemNotesId(null);
   };
 
@@ -384,7 +508,7 @@ export function PosTerminal({
   const changeToReturn = Math.max(0, (tenderedAmount || 0) - totalAmount);
 
   // Validate before order creation / settlement
-  const validateOrder = (): boolean => {
+  const validateOrder = (requireRoomIfRoomCharge = false): boolean => {
     if (cart.length === 0) {
       toastError("Empty Order", "Please add at least one item to place a bill.");
       return false;
@@ -393,8 +517,8 @@ export function PosTerminal({
       toastError("Table Required", "Please select a dining table for Dine-In billing.");
       return false;
     }
-    if (orderType === "ROOM_SERVICE" && !roomNumberInput.trim()) {
-      toastError("Room Number Required", "Please enter the room number for Room Service / Stay billing.");
+    if ((orderType === "ROOM_SERVICE" || (requireRoomIfRoomCharge && paymentMethod === "ROOM_CHARGE")) && !roomNumberInput.trim()) {
+      toastError("Room Number Required", "Please select or enter the checked-in room number to bill.");
       return false;
     }
     return true;
@@ -402,13 +526,14 @@ export function PosTerminal({
 
   // Direct Order Placement
   const handlePlaceOrder = async (shouldSettleImmediately = false) => {
-    if (!validateOrder()) return;
+    if (!validateOrder(shouldSettleImmediately)) return;
 
     setIsSubmitting(true);
     try {
+      const hasRoomTarget = Boolean(roomNumberInput.trim()) && (orderType === "ROOM_SERVICE" || (shouldSettleImmediately && paymentMethod === "ROOM_CHARGE"));
       const formattedNotes = [
         orderNotes.trim(),
-        orderType === "ROOM_SERVICE" && roomNumberInput.trim()
+        hasRoomTarget
           ? `[Room: ${roomNumberInput.trim()}]`
           : null,
       ]
@@ -419,11 +544,11 @@ export function PosTerminal({
         property_id: propertyId,
         restaurant_id: restaurant.id,
         order_type: orderType,
-        room_number: orderType === "ROOM_SERVICE" && roomNumberInput.trim() ? roomNumberInput.trim() : undefined,
+        room_number: hasRoomTarget ? roomNumberInput.trim() : undefined,
         table_id: orderType === "DINE_IN" ? selectedTableId : null,
         notes: formattedNotes || null,
         discount_amount: sanitizedDiscount,
-        fire_kitchen_ticket: false,
+        fire_kitchen_ticket: activeSection === "FOOD",
         items: cart.map((ci) => ({
           menu_item_id: ci.menu_item_id,
           quantity: ci.quantity,
@@ -440,17 +565,19 @@ export function PosTerminal({
       const createdOrderNumber = res.data.order_number;
 
       let destinationLabel = "Direct Counter / Takeaway";
-      if (orderType === "DINE_IN") {
+      if (hasRoomTarget) {
+        destinationLabel = `Room ${roomNumberInput.trim()}`;
+      } else if (orderType === "DINE_IN") {
         const tbl = tables.find((t) => t.id === selectedTableId);
         destinationLabel = `Table ${tbl?.table_number || "Selected"}`;
-      } else if (orderType === "ROOM_SERVICE") {
-        destinationLabel = `Room ${roomNumberInput.trim()}`;
       }
 
       if (shouldSettleImmediately) {
         // Automatically settle and mark complete
         await completeOrderAction(propertyId, createdOrderId, `Settled via POS (${paymentMethod})`);
       }
+
+      void refreshActiveRooms();
 
       // Setup bill details for receipt view
       setCompletedBill({
@@ -623,7 +750,7 @@ export function PosTerminal({
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   type="text"
-                  placeholder="Enter Room Number (e.g. 303, 101) or Guest Name / Phone..."
+                  placeholder="Enter Room Number (e.g. 100, 101, 200) or Guest Name / Phone..."
                   value={folioSearchQuery}
                   onChange={(e) => setFolioSearchQuery(e.target.value)}
                   className="pl-9 h-10 text-xs font-medium"
@@ -647,6 +774,62 @@ export function PosTerminal({
                 )}
               </Button>
             </form>
+
+            {/* Quick Clickable Checked-In Rooms */}
+            <div className="pt-2 border-t border-border/70 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
+                  <UserCheck className="w-3.5 h-3.5 text-emerald-500" />
+                  Checked-In Rooms ({activeRooms.length}) — Click a room to fetch its bill
+                </span>
+                <button
+                  type="button"
+                  onClick={() => { void refreshActiveRooms(); }}
+                  disabled={loadingActiveRooms}
+                  className="text-[11px] font-semibold text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+                >
+                  <RefreshCw className={`w-3 h-3 ${loadingActiveRooms ? "animate-spin" : ""}`} />
+                  Refresh Rooms
+                </button>
+              </div>
+
+              {activeRooms.length === 0 ? (
+                <p className="text-xs text-muted-foreground py-1">
+                  {loadingActiveRooms ? "Loading occupied rooms..." : "No active checked-in rooms found for this property."}
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2">
+                  {activeRooms.map((rm) => {
+                    const isSelected = searchedRoomFolio?.stay?.room_number === rm.roomNumber;
+                    return (
+                      <button
+                        key={rm.stayId}
+                        type="button"
+                        onClick={() => { void fetchRoomFolioByQuery(rm.roomNumber, "CHECKOUT"); }}
+                        disabled={isSearchingFolio}
+                        className={`px-3 py-2 rounded-xl border text-left transition-all flex items-center gap-2.5 ${
+                          isSelected
+                            ? "bg-amber-500/15 border-amber-500 text-foreground ring-1 ring-amber-500 shadow-xs"
+                            : "bg-muted/40 border-border hover:border-amber-500/60 hover:bg-muted text-foreground"
+                        }`}
+                      >
+                        <span className={`px-2 py-0.5 rounded-lg text-xs font-black font-mono ${
+                          isSelected ? "bg-amber-500 text-slate-950" : "bg-background border border-border text-foreground"
+                        }`}>
+                          Room {rm.roomNumber}
+                        </span>
+                        <span className="text-xs font-semibold truncate max-w-[140px]">
+                          {rm.guestName}
+                        </span>
+                        <span className="text-[11px] font-mono font-bold text-amber-600 dark:text-amber-400">
+                          ₹{rm.balanceDue.toFixed(0)}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* Search Result or Empty State */}
@@ -735,11 +918,11 @@ export function PosTerminal({
                           <div className="flex items-center gap-2.5">
                             <div className="w-7 h-7 rounded-lg bg-background flex items-center justify-center shrink-0 border border-border/80">
                               {charge.charge_type === "ROOM" ? (
-                                <Bed className="w-3.5 h-3.5 text-indigo-500" />
+                                <Bed className="w-3.5 h-3.5 text-red-500" />
                               ) : charge.charge_type === "RESTAURANT" || charge.charge_type === "ROOM_SERVICE" ? (
                                 <UtensilsCrossed className="w-3.5 h-3.5 text-amber-500" />
                               ) : (
-                                <Sparkles className="w-3.5 h-3.5 text-sky-500" />
+                                <Sparkles className="w-3.5 h-3.5 text-rose-500" />
                               )}
                             </div>
                             <div>
@@ -961,7 +1144,7 @@ export function PosTerminal({
                   Quick Room Folio Lookup & Billing
                 </h4>
                 <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                  Type any room number (e.g. <span className="font-bold text-amber-500">303</span>) or guest name above to fetch and bill their stay charges, meals, and services.
+                  Click any checked-in room pill above or type a room number (e.g. <span className="font-bold text-amber-500">101</span>) or guest name to fetch and settle their stay charges, meals, and services.
                 </p>
               </div>
             </div>
@@ -1022,7 +1205,7 @@ export function PosTerminal({
                         ord.status === "COMPLETED"
                           ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/30"
                           : ord.status === "CANCELLED"
-                          ? "bg-rose-500/10 text-rose-600 border border-rose-500/30"
+                          ? "bg-rose-500/10 text-rose-600 border border-emerald-500/30"
                           : "bg-amber-500/10 text-amber-600 border border-amber-500/30 animate-pulse"
                       }`}
                     >
@@ -1271,6 +1454,7 @@ export function PosTerminal({
                   onClick={() => {
                     setOrderType("ROOM_SERVICE");
                     setSelectedTableId("");
+                    setPaymentMethod("ROOM_CHARGE");
                   }}
                   className={`py-1.5 rounded-lg text-xs font-bold transition-all ${
                     orderType === "ROOM_SERVICE"
@@ -1307,17 +1491,99 @@ export function PosTerminal({
 
               {/* Room Selector for ROOM_SERVICE */}
               {orderType === "ROOM_SERVICE" && (
-                <div>
-                  <label className="block text-xs font-bold text-foreground mb-1">
-                    Guest Room Number <span className="text-rose-500">*</span>
-                  </label>
-                  <Input
-                    type="text"
-                    placeholder="E.g. 101, 204, 305..."
-                    value={roomNumberInput}
-                    onChange={(e) => setRoomNumberInput(e.target.value)}
-                    className="text-xs h-9 rounded-xl"
-                  />
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-bold text-foreground">
+                      Guest Room Number <span className="text-rose-500">*</span>
+                    </label>
+                    {loadingCartRoomFolio && (
+                      <span className="text-[10.5px] font-semibold text-amber-600 inline-flex items-center gap-1">
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        Fetching bill...
+                      </span>
+                    )}
+                  </div>
+
+                  {activeRooms.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {activeRooms.map((rm) => {
+                        const isSelected = roomNumberInput.trim() === rm.roomNumber;
+                        return (
+                          <button
+                            key={rm.stayId}
+                            type="button"
+                            onClick={() => handleSelectCartRoom(rm.roomNumber)}
+                            className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-all flex items-center gap-1.5 ${
+                              isSelected
+                                ? "bg-amber-500 text-slate-950 border-amber-500 shadow-xs"
+                                : "bg-background border-border text-foreground hover:border-amber-500/60 hover:bg-muted"
+                            }`}
+                          >
+                            <span>Room {rm.roomNumber}</span>
+                            <span className="opacity-75 font-normal truncate max-w-[85px]">
+                              {rm.guestName.split(" ")[0]}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  <div className="flex gap-1.5">
+                    <Input
+                      type="text"
+                      placeholder="E.g. 100, 101, 200..."
+                      value={roomNumberInput}
+                      onChange={(e) => {
+                        setRoomNumberInput(e.target.value);
+                        if (!e.target.value.trim()) setCartRoomFolio(null);
+                      }}
+                      className="text-xs h-9 rounded-xl flex-1"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={!roomNumberInput.trim() || loadingCartRoomFolio}
+                      onClick={() => { void fetchRoomFolioByQuery(roomNumberInput, "CART"); }}
+                      className="h-9 px-3 text-[11px] font-bold rounded-xl shrink-0"
+                    >
+                      {loadingCartRoomFolio ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Fetch Bill"}
+                    </Button>
+                  </div>
+
+                  {cartRoomFolio && cartRoomFolio.found && (
+                    <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs space-y-1.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="font-bold text-foreground truncate">
+                            Room {cartRoomFolio.stay.room_number} • {cartRoomFolio.stay.guest_name}
+                          </p>
+                          <p className="text-[10.5px] text-muted-foreground font-mono">
+                            Folio #{cartRoomFolio.folio.folio_number} • {cartRoomFolio.charges?.length || 0} items
+                          </p>
+                        </div>
+                        <div className="text-right shrink-0">
+                          <span className="text-[10px] block text-muted-foreground">Current Due</span>
+                          <span className="font-mono font-black text-amber-600 dark:text-amber-400">
+                            ₹{Number(cartRoomFolio.folio.balance_due || 0).toFixed(2)}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSearchedRoomFolio(cartRoomFolio);
+                          setFolioSearchQuery(cartRoomFolio.stay.room_number);
+                          setActiveSection("CHECKOUT");
+                        }}
+                        className="w-full py-1 px-2 rounded-lg bg-background/80 hover:bg-background border border-amber-500/30 text-[11px] font-bold text-amber-700 dark:text-amber-300 flex items-center justify-center gap-1 transition"
+                      >
+                        <span>View Full Room Bill &amp; Checkout</span>
+                        <ArrowRight className="w-3 h-3" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -1620,12 +1886,44 @@ export function PosTerminal({
 
           {/* Room Folio Charge Notice */}
           {paymentMethod === "ROOM_CHARGE" && (
-            <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs space-y-1">
-              <p className="font-bold">Post charge to guest room folio</p>
-              <p className="text-[11px] opacity-90">
-                This bill will be added to the guest&apos;s active stay folio and settled during final
-                checkout at the front desk.
-              </p>
+            <div className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 text-xs space-y-2.5">
+              <div>
+                <p className="font-bold">Post charge to guest room folio</p>
+                <p className="text-[11px] opacity-90">
+                  This bill will be added to the guest&apos;s active stay folio and settled during final
+                  checkout at the front desk.
+                </p>
+              </div>
+              {activeRooms.length > 0 && (
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold">
+                    Select Checked-In Room <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {activeRooms.map((rm) => (
+                      <button
+                        key={rm.stayId}
+                        type="button"
+                        onClick={() => handleSelectCartRoom(rm.roomNumber)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+                          roomNumberInput.trim() === rm.roomNumber
+                            ? "bg-amber-500 text-slate-950 border-amber-500"
+                            : "bg-background border-border text-foreground hover:border-amber-500/50"
+                        }`}
+                      >
+                        Room {rm.roomNumber} ({rm.guestName.split(" ")[0]})
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              <Input
+                type="text"
+                placeholder="Room number (e.g. 100, 101, 200)"
+                value={roomNumberInput}
+                onChange={(e) => setRoomNumberInput(e.target.value)}
+                className="text-xs h-8 bg-background text-foreground"
+              />
             </div>
           )}
 

@@ -4,7 +4,7 @@ import { GuestShell } from "@/components/guest/guest-shell";
 import { CartProvider } from "@/components/guest/cart-context";
 
 export const metadata = {
-  title: "StayHub — Guest Portal",
+  title: "Rudrik Hotel PMS — Guest Portal",
   description: "Mobile-first hospitality guest experience and digital concierge.",
 };
 

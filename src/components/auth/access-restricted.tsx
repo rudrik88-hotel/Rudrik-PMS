@@ -26,7 +26,7 @@ export function AccessRestricted({
       <div
         className="max-w-md w-full p-8 rounded-3xl border border-white/10 text-center space-y-6 shadow-2xl relative overflow-hidden"
         style={{
-          background: "linear-gradient(155deg, #0A1428 0%, #0F1D38 60%, #141B3B 100%)",
+          background: "linear-gradient(155deg, #280D14 0%, #0F1D38 60%, #141B3B 100%)",
         }}
       >
         {/* Ambient glow */}
@@ -40,7 +40,7 @@ export function AccessRestricted({
         />
 
         {/* Lock / Shield Icon */}
-        <div className="relative z-10 w-16 h-16 rounded-2xl bg-rose-500/15 border border-rose-500/30 text-rose-400 flex items-center justify-center mx-auto shadow-inner">
+        <div className="relative z-10 w-16 h-16 rounded-2xl bg-rose-500/15 border border-emerald-500/30 text-rose-400 flex items-center justify-center mx-auto shadow-inner">
           <ShieldAlert className="w-8 h-8" />
         </div>
 

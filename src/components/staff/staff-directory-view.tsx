@@ -34,6 +34,7 @@ import {
   Clock,
   ShieldCheck,
   TrendingUp,
+  CalendarCheck2,
 } from "lucide-react";
 import { StaffMember, StaffDepartment, StaffRole } from "@/lib/staff/types";
 import { toggleStaffActiveAction } from "@/lib/staff/actions";
@@ -48,6 +49,7 @@ import { RolePermissionMatrix } from "./role-permission-matrix";
 import { StaffCredentialsView } from "./staff-credentials-view";
 import { ManageAccessModal } from "./manage-access-modal";
 import { MyWorkWorkspace } from "./my-work-workspace";
+import { StaffAttendanceWorkspace } from "./staff-attendance-workspace";
 import { cn } from "@/lib/utils";
 
 interface StaffDirectoryViewProps {
@@ -60,14 +62,14 @@ interface StaffDirectoryViewProps {
 
 export function StaffDirectoryView({
   propertyId,
-  propertyName = "Grand Azure Resort & Spa",
+  propertyName = "Rudrik Hotel PMS",
   initialStaff,
   departments,
   onRefresh,
 }: StaffDirectoryViewProps) {
   const { success, error: toastError } = useToast();
 
-  const [activeTab, setActiveTab] = useState<"directory" | "credentials" | "roles" | "departments" | "my_work">("directory");
+  const [activeTab, setActiveTab] = useState<"directory" | "attendance" | "credentials" | "roles" | "departments" | "my_work">("directory");
   const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
   const [search, setSearch] = useState("");
   const [selectedDept, setSelectedDept] = useState("ALL");
@@ -152,11 +154,11 @@ export function StaffDirectoryView({
   const getAvatarGradient = (name: string) => {
     const gradients = [
       "from-amber-500 to-orange-600",
-      "from-emerald-500 to-teal-600",
-      "from-sky-500 to-blue-600",
-      "from-purple-500 to-indigo-600",
+      "from-[#881326] to-[#A4243B]",
+      "from-rose-500 to-rose-600",
+      "from-purple-500 to-rose-600",
       "from-rose-500 to-pink-600",
-      "from-teal-500 to-emerald-600",
+      "from-rose-500 to-rose-600",
     ];
     let hash = 0;
     for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
@@ -165,135 +167,149 @@ export function StaffDirectoryView({
 
   return (
     <div className="space-y-6">
-      {/* ── 1. EXECUTIVE METRIC KPI CARDS ── */}
+      {/* ── 1. EXECUTIVE METRIC KPI CARDS (Vibrant Colored Strip) ── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Total Headcount */}
-        <div className="p-4.5 rounded-2xl bg-card border shadow-xs space-y-2">
+        <div className="p-4.5 rounded-2xl bg-gradient-to-br from-[#881326]/[0.08] via-card to-[#C59B4E]/[0.05] border border-[#881326]/20 border-t-4 border-t-[#881326] shadow-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-              Total Headcount
+            <span className="text-[11px] font-bold text-[#881326] dark:text-[#E6CA8B] uppercase tracking-wider">
+              Total Staff
             </span>
-            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#881326]/12 text-[#881326] dark:text-[#E6CA8B] flex items-center justify-center">
               <Users className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-black text-foreground">{totalStaff}</span>
-            <span className="text-xs text-muted-foreground font-medium">Registered Staff</span>
+            <span className="text-2xl font-black text-foreground tabular-nums">{totalStaff}</span>
+            <span className="text-xs text-muted-foreground font-medium">Team Members</span>
           </div>
         </div>
 
         {/* Active & On Duty */}
-        <div className="p-4.5 rounded-2xl bg-card border border-emerald-500/30 shadow-xs space-y-2 border-l-4 border-l-emerald-500">
+        <div className="p-4.5 rounded-2xl bg-gradient-to-br from-emerald-500/[0.09] via-card to-teal-500/[0.04] border border-emerald-500/25 border-t-4 border-t-emerald-600 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+            <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               Active On Duty
             </span>
-            <div className="w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
               <UserCheck className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{activeStaff}</span>
+            <span className="text-2xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums">{activeStaff}</span>
             <span className="text-xs text-muted-foreground font-medium">
-              ({totalStaff > 0 ? Math.round((activeStaff / totalStaff) * 100) : 0}% Operational)
+              ({totalStaff > 0 ? Math.round((activeStaff / totalStaff) * 100) : 0}% Active)
             </span>
           </div>
         </div>
 
         {/* On Leave / Standby */}
-        <div className="p-4.5 rounded-2xl bg-card border border-amber-500/30 shadow-xs space-y-2">
+        <div className="p-4.5 rounded-2xl bg-gradient-to-br from-amber-500/[0.10] via-card to-orange-500/[0.04] border border-amber-500/25 border-t-4 border-t-amber-500 shadow-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">
-              On Leave / Standby
+            <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider">
+              On Leave / Off
             </span>
-            <div className="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-500 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center">
               <Briefcase className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-black text-amber-600 dark:text-amber-400">{onLeaveStaff}</span>
-            <span className="text-xs text-muted-foreground font-medium">Off-Duty Employees</span>
+            <span className="text-2xl font-black text-amber-700 dark:text-amber-300 tabular-nums">{onLeaveStaff}</span>
+            <span className="text-xs text-muted-foreground font-medium">Off-Duty Staff</span>
           </div>
         </div>
 
         {/* Operational Departments */}
-        <div className="p-4.5 rounded-2xl bg-card border border-sky-500/30 shadow-xs space-y-2">
+        <div className="p-4.5 rounded-2xl bg-gradient-to-br from-[#C59B4E]/[0.12] via-card to-[#881326]/[0.04] border border-[#C59B4E]/35 border-t-4 border-t-[#C59B4E] shadow-xs space-y-2">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-sky-600 dark:text-sky-400 uppercase tracking-wider">
+            <span className="text-[11px] font-bold text-[#8D6B26] dark:text-[#E6CA8B] uppercase tracking-wider">
               Departments
             </span>
-            <div className="w-8 h-8 rounded-xl bg-sky-500/10 text-sky-500 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-xl bg-[#C59B4E]/20 text-[#8D6B26] dark:text-[#E6CA8B] flex items-center justify-center">
               <Building2 className="w-4 h-4" />
             </div>
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-2xl font-black text-sky-600 dark:text-sky-400">{totalDepts}</span>
-            <span className="text-xs text-muted-foreground font-medium">Operational Units</span>
+            <span className="text-2xl font-black text-[#8D6B26] dark:text-[#E6CA8B] tabular-nums">{totalDepts}</span>
+            <span className="text-xs text-muted-foreground font-medium">Hotel Teams</span>
           </div>
         </div>
       </div>
 
       {/* ── 2. PRIMARY TAB NAVIGATION ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3">
-        <div className="flex flex-wrap items-center gap-1.5 bg-muted/40 p-1 rounded-xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-3.5">
+        <div className="flex flex-wrap items-center gap-1.5 bg-[var(--secondary)] border border-[var(--border)] p-1.5 rounded-xl">
           <button
             type="button"
             onClick={() => setActiveTab("directory")}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5",
+              "px-4 py-2 min-h-[42px] rounded-lg text-[13.5px] font-bold transition flex items-center gap-2 cursor-pointer",
               activeTab === "directory"
-                ? "bg-card text-foreground shadow-xs font-black border"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
-            <Users className="w-3.5 h-3.5 text-amber-500" />
+            <Users className="w-4 h-4" />
             <span>Staff Directory</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-muted font-bold">
+            <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", activeTab === "directory" ? "bg-white/20 text-white" : "bg-[var(--border)] text-[var(--foreground)]")}>
               {filteredStaff.length}
             </span>
           </button>
 
           <button
             type="button"
-            onClick={() => setActiveTab("credentials")}
+            onClick={() => setActiveTab("attendance")}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5",
-              activeTab === "credentials"
-                ? "bg-card text-foreground shadow-xs font-black border"
-                : "text-muted-foreground hover:text-foreground"
+              "px-4 py-2 min-h-[42px] rounded-lg text-[13.5px] font-bold transition flex items-center gap-2 cursor-pointer",
+              activeTab === "attendance"
+                ? "bg-emerald-600 text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
-            <KeyRound className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Portal Logins & Passcodes</span>
+            <CalendarCheck2 className="w-4 h-4" />
+            <span>Attendance &amp; Ledger</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("credentials")}
+            className={cn(
+              "px-4 py-2 min-h-[42px] rounded-lg text-[13.5px] font-bold transition flex items-center gap-2 cursor-pointer",
+              activeTab === "credentials"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
+            )}
+          >
+            <KeyRound className="w-4 h-4" />
+            <span>Logins &amp; Passwords</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("roles")}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5",
+              "px-4 py-2 min-h-[42px] rounded-lg text-[13.5px] font-bold transition flex items-center gap-2 cursor-pointer",
               activeTab === "roles"
-                ? "bg-card text-foreground shadow-xs font-black border"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
-            <ShieldCheck className="w-3.5 h-3.5 text-indigo-500" />
-            <span>Roles & Permissions Matrix</span>
+            <ShieldCheck className="w-4 h-4" />
+            <span>Roles &amp; Access</span>
           </button>
 
           <button
             type="button"
             onClick={() => setActiveTab("departments")}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5",
+              "px-4 py-2 min-h-[42px] rounded-lg text-[13.5px] font-bold transition flex items-center gap-2 cursor-pointer",
               activeTab === "departments"
-                ? "bg-card text-foreground shadow-xs font-black border"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
-            <Building2 className="w-3.5 h-3.5 text-sky-500" />
+            <Building2 className="w-4 h-4" />
             <span>Departments ({departments.length})</span>
           </button>
 
@@ -301,14 +317,14 @@ export function StaffDirectoryView({
             type="button"
             onClick={() => setActiveTab("my_work")}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5",
+              "px-4 py-2 min-h-[42px] rounded-lg text-[13.5px] font-bold transition flex items-center gap-2 cursor-pointer",
               activeTab === "my_work"
-                ? "bg-card text-foreground shadow-xs font-black border"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
-            <Briefcase className="w-3.5 h-3.5 text-indigo-500" />
-            <span>My Operational Work</span>
+            <Briefcase className="w-4 h-4" />
+            <span>My Tasks</span>
           </button>
         </div>
 
@@ -540,7 +556,7 @@ export function StaffDirectoryView({
                           "inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-black transition border shadow-xs",
                           staff.is_active
                             ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
-                            : "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/25"
+                            : "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-emerald-500/30 hover:bg-rose-500/25"
                         )}
                         title="Toggle on-duty status"
                       >
@@ -580,7 +596,7 @@ export function StaffDirectoryView({
                         <span className="text-[10.5px] text-muted-foreground italic">General Hotel Staff</span>
                       )}
 
-                      <span className="px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                      <span className="px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-[#881326]/10 text-[#881326] dark:text-[#E6CA8B] border border-[#881326]/20">
                         {staff.employment_type.replace("_", " ")}
                       </span>
                     </div>
@@ -748,7 +764,7 @@ export function StaffDirectoryView({
                               "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black transition border shadow-xs",
                               staff.is_active
                                 ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30 hover:bg-emerald-500/25"
-                                : "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30 hover:bg-rose-500/25"
+                                : "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-emerald-500/30 hover:bg-rose-500/25"
                             )}
                             title="Click to toggle on-duty status"
                           >
@@ -783,6 +799,15 @@ export function StaffDirectoryView({
             </div>
           )}
         </div>
+      )}
+
+      {activeTab === "attendance" && (
+        <StaffAttendanceWorkspace
+          propertyId={propertyId}
+          propertyName={propertyName}
+          staff={initialStaff}
+          departments={departments}
+        />
       )}
 
       {/* ── 4. TAB 2: STAFF LOGINS & CREDENTIALS ── */}

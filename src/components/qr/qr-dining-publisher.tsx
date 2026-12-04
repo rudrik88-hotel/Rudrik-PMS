@@ -163,7 +163,7 @@ export function QrDiningPublisher() {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-extrabold text-foreground">Digital QR Dining Publisher</h2>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
                 Menu → Guest → Kitchen
               </span>
             </div>
@@ -195,7 +195,7 @@ export function QrDiningPublisher() {
               </Link>
               <Link href="/restaurant/kds">
                 <Button size="sm" variant="outline" className="h-9 text-xs gap-1.5 rounded-xl">
-                  <ChefHat className="w-3.5 h-3.5 text-indigo-500" /> Open KDS
+                  <ChefHat className="w-3.5 h-3.5 text-red-500" /> Open KDS
                 </Button>
               </Link>
               <Link href="/qr-services">
@@ -218,7 +218,7 @@ export function QrDiningPublisher() {
             <div className="text-2xl font-extrabold text-foreground mt-0.5">{visibleCount}</div>
             <span className="text-[10.5px] text-muted-foreground">Catalog items published</span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center font-black">
+          <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-600 flex items-center justify-center font-black">
             <QrCode className="w-5 h-5" />
           </div>
         </Card>

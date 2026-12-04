@@ -112,7 +112,7 @@ export default function BookingConfirmationPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-        <Loader2 className="w-8 h-8 animate-spin text-indigo-600 mb-3" />
+        <Loader2 className="w-8 h-8 animate-spin text-red-600 mb-3" />
         <p className="text-sm font-medium text-slate-600">Retrieving your reservation confirmation...</p>
       </div>
     );
@@ -124,7 +124,7 @@ export default function BookingConfirmationPage() {
       <header className="bg-white border-b border-slate-200 print:hidden">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
+            <div className="w-8 h-8 rounded-xl bg-red-600 text-white flex items-center justify-center shadow-xs">
               <Hotel className="w-4 h-4" />
             </div>
             <span className="font-bold text-slate-900 text-sm">
@@ -146,7 +146,7 @@ export default function BookingConfirmationPage() {
               variant="primary"
               size="sm"
               onClick={() => router.push(`/book/${propertySlug}`)}
-              className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white h-8"
+              className="text-xs bg-red-600 hover:bg-red-700 text-white h-8"
             >
               Book Another Stay
             </Button>
@@ -179,7 +179,7 @@ export default function BookingConfirmationPage() {
               <Button
                 type="submit"
                 disabled={isVerifying}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs rounded-xl"
+                className="bg-red-600 hover:bg-red-700 text-white text-xs rounded-xl"
               >
                 {isVerifying ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Verify"}
               </Button>
@@ -189,7 +189,7 @@ export default function BookingConfirmationPage() {
           confirmation && (
             <div className="space-y-6">
               {/* Success Banner */}
-              <div className="bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 text-white p-6 rounded-3xl shadow-sm text-center space-y-2">
+              <div className="bg-gradient-to-r from-red-600 via-red-600 to-rose-700 text-white p-6 rounded-3xl shadow-sm text-center space-y-2">
                 <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center mx-auto text-white">
                   <CheckCircle2 className="w-7 h-7" />
                 </div>
@@ -275,7 +275,7 @@ export default function BookingConfirmationPage() {
                       </div>
                       <div className="flex justify-between">
                         <span className="font-medium text-slate-500">Payment:</span>
-                        <span className="font-semibold text-indigo-600">Pay at Hotel Front Desk</span>
+                        <span className="font-semibold text-red-600">Pay at Hotel Front Desk</span>
                       </div>
                     </div>
                   </div>

@@ -141,6 +141,7 @@ export async function createRestaurantAction(
   }
 
   revalidatePath("/restaurant");
+  revalidateAllMenuPaths();
   return { success: true, data: { id: data.id } };
 }
 
@@ -711,10 +712,20 @@ export async function createOrderAction(
   let targetGuestId = input.guest_id || null;
   let targetRoomId = input.room_id || null;
 
-  let roomNumberToSearch = input.room_number?.trim();
+  let roomNumberToSearch = input.room_number
+    ?.trim()
+    .replace(/^(room|suite|cottage|tent|villa|rm)\s*#?\s*/i, "")
+    .replace(/^#/, "")
+    .trim();
   if (!roomNumberToSearch && input.notes) {
     const roomMatch = input.notes.match(/\[Room:\s*([^\]]+)\]/i) || input.notes.match(/Room\s*([0-9A-Za-z_-]+)/i);
-    if (roomMatch) roomNumberToSearch = roomMatch[1].trim();
+    if (roomMatch) {
+      roomNumberToSearch = roomMatch[1]
+        .trim()
+        .replace(/^(room|suite|cottage|tent|villa|rm)\s*#?\s*/i, "")
+        .replace(/^#/, "")
+        .trim();
+    }
   }
 
   if (!targetStayId && roomNumberToSearch) {

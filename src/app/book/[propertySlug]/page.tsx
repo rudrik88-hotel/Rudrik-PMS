@@ -124,7 +124,7 @@ export default function PublicBookingPortalPage() {
   if (isLoading && !property) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-        <Loader2 className="w-8 h-8 animate-spin text-indigo-600 mb-3" />
+        <Loader2 className="w-8 h-8 animate-spin text-red-600 mb-3" />
         <p className="text-sm font-medium text-slate-600">Loading hotel booking experience...</p>
       </div>
     );
@@ -136,7 +136,7 @@ export default function PublicBookingPortalPage() {
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-2xs">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center shadow-sm">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#881326] to-[#A4243B] text-white flex items-center justify-center shadow-sm">
               <Hotel className="w-5 h-5" />
             </div>
             <div>
@@ -149,8 +149,8 @@ export default function PublicBookingPortalPage() {
 
           <div className="hidden sm:flex items-center gap-4 text-xs text-slate-600 font-medium">
             {property?.phone && (
-              <a href={`tel:${property.phone}`} className="flex items-center gap-1.5 hover:text-indigo-600 transition-colors">
-                <Phone className="w-3.5 h-3.5 text-indigo-600" />
+              <a href={`tel:${property.phone}`} className="flex items-center gap-1.5 hover:text-red-600 transition-colors">
+                <Phone className="w-3.5 h-3.5 text-red-600" />
                 <span>{property.phone}</span>
               </a>
             )}
@@ -162,10 +162,10 @@ export default function PublicBookingPortalPage() {
       </header>
 
       {/* Hero Section */}
-      <div className="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white py-12 px-4 sm:px-6">
+      <div className="bg-gradient-to-br from-[#18080C] via-[#34101A] to-[#4A1522] text-white py-12 px-4 sm:px-6">
         <div className="max-w-6xl mx-auto space-y-4 text-center sm:text-left">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs text-indigo-200 font-medium">
-            <MapPin className="w-3.5 h-3.5 text-indigo-400" />
+          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-xs text-red-200 font-medium">
+            <MapPin className="w-3.5 h-3.5 text-red-400" />
             <span>{property?.city}, {property?.country}</span>
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white max-w-2xl">
@@ -197,7 +197,7 @@ export default function PublicBookingPortalPage() {
         >
           <div className="space-y-1">
             <label className="text-xs font-bold text-slate-600 flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+              <Calendar className="w-3.5 h-3.5 text-red-600" />
               Check-In Date
             </label>
             <Input
@@ -211,7 +211,7 @@ export default function PublicBookingPortalPage() {
 
           <div className="space-y-1">
             <label className="text-xs font-bold text-slate-600 flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+              <Calendar className="w-3.5 h-3.5 text-red-600" />
               Check-Out Date
             </label>
             <Input
@@ -225,7 +225,7 @@ export default function PublicBookingPortalPage() {
 
           <div className="space-y-1">
             <label className="text-xs font-bold text-slate-600 flex items-center gap-1">
-              <Users className="w-3.5 h-3.5 text-indigo-600" />
+              <Users className="w-3.5 h-3.5 text-red-600" />
               Adults
             </label>
             <Input
@@ -241,7 +241,7 @@ export default function PublicBookingPortalPage() {
 
           <div className="space-y-1">
             <label className="text-xs font-bold text-slate-600 flex items-center gap-1">
-              <Users className="w-3.5 h-3.5 text-indigo-600" />
+              <Users className="w-3.5 h-3.5 text-red-600" />
               Children
             </label>
             <Input
@@ -256,7 +256,7 @@ export default function PublicBookingPortalPage() {
 
           <div className="space-y-1">
             <label className="text-xs font-bold text-slate-600 flex items-center gap-1">
-              <BedDouble className="w-3.5 h-3.5 text-indigo-600" />
+              <BedDouble className="w-3.5 h-3.5 text-red-600" />
               Rooms
             </label>
             <Input
@@ -273,7 +273,7 @@ export default function PublicBookingPortalPage() {
             <Button
               type="submit"
               disabled={isSearching}
-              className="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold h-10 rounded-xl gap-2 shadow-sm"
+              className="w-full bg-red-600 hover:bg-red-700 text-white text-xs font-bold h-10 rounded-xl gap-2 shadow-sm"
             >
               {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
               Search Rooms
@@ -325,7 +325,7 @@ export default function PublicBookingPortalPage() {
                           {room.description || "Luxurious hotel accommodations equipped with premium amenities."}
                         </p>
                       </div>
-                      <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[11px] shrink-0">
+                      <Badge className="bg-red-50 text-red-700 border-red-200 text-[11px] shrink-0">
                         Max {room.maxOccupancy} Guests
                       </Badge>
                     </div>
@@ -361,7 +361,7 @@ export default function PublicBookingPortalPage() {
                     <Button
                       onClick={() => handleSelectRoom(room)}
                       disabled={!room.isAvailable}
-                      className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-10 px-5 rounded-xl gap-1.5 shadow-sm"
+                      className="bg-red-600 hover:bg-red-700 text-white font-bold text-xs h-10 px-5 rounded-xl gap-1.5 shadow-sm"
                     >
                       <span>Book Room</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -379,7 +379,7 @@ export default function PublicBookingPortalPage() {
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs text-slate-600">
             {(property?.amenities || []).map((item) => (
               <div key={item} className="flex items-center gap-2">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
+                <Sparkles className="w-3.5 h-3.5 text-red-600 shrink-0" />
                 <span>{item}</span>
               </div>
             ))}

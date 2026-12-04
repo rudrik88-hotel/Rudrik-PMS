@@ -3,14 +3,20 @@
 import * as React from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { Select, Textarea } from "@/components/ui/input";
+import { Label, Select, Textarea } from "@/components/ui/input";
+import {
+  ChoicePillGroup,
+  FormErrorBanner,
+  StaffPickerGrid,
+  type PillOption,
+} from "@/components/ui/form-shell";
 import {
   HousekeepingTaskType,
   HousekeepingPriority,
   StaffOption,
 } from "@/lib/housekeeping/types";
 import { createHousekeepingTaskAction } from "@/lib/housekeeping/actions";
-import { PlusCircle, Loader2 } from "lucide-react";
+import { PlusCircle, Loader2, Sparkles } from "lucide-react";
 
 interface RoomOption {
   id: string;
@@ -29,6 +35,38 @@ interface NewTaskModalProps {
   onSuccess?: () => void;
 }
 
+const TASK_TYPE_OPTIONS: PillOption<HousekeepingTaskType>[] = [
+  { value: "CLEANING", label: "Standard Clean", hint: "Full room turnover" },
+  { value: "DEEP_CLEAN", label: "Deep Clean", hint: "Thorough sanitization" },
+  { value: "TURNDOWN", label: "Turndown", hint: "Evening refresh" },
+  { value: "LINEN_CHANGE", label: "Linen Change", hint: "Fresh sheets & towels" },
+  { value: "INSPECTION", label: "Inspection", hint: "Supervisor check" },
+  { value: "TOUCHUP", label: "Quick Touchup", hint: "Light tidy up" },
+];
+
+const PRIORITY_OPTIONS: PillOption<HousekeepingPriority>[] = [
+  {
+    value: "LOW",
+    label: "Low",
+    activeClass: "bg-slate-600 text-white border-slate-600",
+  },
+  {
+    value: "NORMAL",
+    label: "Normal",
+    activeClass: "bg-sky-600 text-white border-sky-600",
+  },
+  {
+    value: "HIGH",
+    label: "High",
+    activeClass: "bg-amber-600 text-white border-amber-600",
+  },
+  {
+    value: "URGENT",
+    label: "Urgent (VIP)",
+    activeClass: "bg-rose-600 text-white border-rose-600",
+  },
+];
+
 export function NewTaskModal({
   isOpen,
   onClose,
@@ -44,6 +82,16 @@ export function NewTaskModal({
   const [notes, setNotes] = React.useState<string>("");
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+
+  const staffMembers = React.useMemo(
+    () =>
+      staffList.map((s) => ({
+        id: s.userId,
+        name: s.fullName,
+        subtitle: s.roleCode.replace(/_/g, " "),
+      })),
+    [staffList]
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,102 +128,75 @@ export function NewTaskModal({
       open={isOpen}
       onClose={onClose}
       title="Create Housekeeping Task"
-      description="Schedule a room cleaning, deep clean, or turndown service."
-      size="md"
+      description="Pick the room, choose cleaning type & priority, and assign a housekeeper."
+      icon={<Sparkles className="h-4.5 w-4.5" />}
+      size="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <div className="p-3 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg">
-            {error}
-          </div>
-        )}
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <FormErrorBanner message={error} />
 
         <div>
-          <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
-            Target Room <span className="text-rose-500">*</span>
-          </label>
+          <Label required>Which Room Needs Service?</Label>
           <Select
             value={roomId}
             onChange={(e) => setRoomId(e.target.value)}
             disabled={isSubmitting}
           >
-            <option value="">-- Select Room --</option>
+            <option value="">-- Choose Room --</option>
             {rooms.map((r) => (
               <option key={r.id} value={r.id}>
-                Room {r.roomNumber} ({r.roomTypeName}) — {r.status} / {r.housekeepingStatus}
+                Room {r.roomNumber} ({r.roomTypeName}) — {r.status} · {r.housekeepingStatus}
               </option>
             ))}
           </Select>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
-              Task Type
-            </label>
-            <Select
-              value={taskType}
-              onChange={(e) => setTaskType(e.target.value as HousekeepingTaskType)}
-              disabled={isSubmitting}
-            >
-              <option value="CLEANING">Standard Cleaning</option>
-              <option value="DEEP_CLEAN">Deep Clean</option>
-              <option value="TURNDOWN">Evening Turndown</option>
-              <option value="INSPECTION">Inspection Only</option>
-              <option value="LINEN_CHANGE">Linen Change</option>
-              <option value="TOUCHUP">Touchup / Quick Clean</option>
-            </Select>
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
-              Priority
-            </label>
-            <Select
-              value={priority}
-              onChange={(e) => setPriority(e.target.value as HousekeepingPriority)}
-              disabled={isSubmitting}
-            >
-              <option value="LOW">Low</option>
-              <option value="NORMAL">Normal</option>
-              <option value="HIGH">High (Imminent Arrival)</option>
-              <option value="URGENT">Urgent (VIP / Early Arrival)</option>
-            </Select>
-          </div>
-        </div>
-
         <div>
-          <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
-            Assign To Staff Member (Optional)
-          </label>
-          <Select
-            value={assignedTo}
-            onChange={(e) => setAssignedTo(e.target.value)}
+          <Label>Type of Housekeeping Work</Label>
+          <ChoicePillGroup
+            options={TASK_TYPE_OPTIONS}
+            value={taskType}
+            onChange={setTaskType}
+            columns={3}
             disabled={isSubmitting}
-          >
-            <option value="">-- Unassigned (Available in Pool) --</option>
-            {staffList.map((s) => (
-              <option key={s.userId} value={s.userId}>
-                {s.fullName} ({s.roleCode})
-              </option>
-            ))}
-          </Select>
+          />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
-            Special Instructions / Notes
-          </label>
+          <Label>Urgency / Priority</Label>
+          <ChoicePillGroup
+            options={PRIORITY_OPTIONS}
+            value={priority}
+            onChange={setPriority}
+            columns={4}
+            disabled={isSubmitting}
+          />
+        </div>
+
+        <div>
+          <Label>Assign Housekeeper (Optional)</Label>
+          <StaffPickerGrid
+            members={staffMembers}
+            value={assignedTo}
+            onChange={setAssignedTo}
+            allowUnassigned
+            unassignedLabel="Leave in Team Pool"
+            disabled={isSubmitting}
+          />
+        </div>
+
+        <div>
+          <Label>Special Instructions / Notes</Label>
           <Textarea
             rows={2}
-            placeholder="e.g. Extra pillows requested, replace bathrobes, VIP arrival..."
+            placeholder="e.g. Extra pillows requested, replace bathrobes, VIP early arrival..."
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             disabled={isSubmitting}
           />
         </div>
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
+        <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
           <Button
             type="button"
             variant="outline"
@@ -184,7 +205,7 @@ export function NewTaskModal({
           >
             Cancel
           </Button>
-          <Button type="submit" variant="primary" disabled={isSubmitting}>
+          <Button type="submit" variant="primary" disabled={isSubmitting} className="px-5">
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
@@ -193,7 +214,7 @@ export function NewTaskModal({
             ) : (
               <>
                 <PlusCircle className="h-4 w-4 mr-1.5" />
-                Create Task
+                Create Cleaning Task
               </>
             )}
           </Button>

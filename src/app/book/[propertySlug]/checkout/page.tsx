@@ -146,7 +146,7 @@ export default function PublicBookingCheckoutPage() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-        <Loader2 className="w-8 h-8 animate-spin text-indigo-600 mb-3" />
+        <Loader2 className="w-8 h-8 animate-spin text-red-600 mb-3" />
         <p className="text-sm font-medium text-slate-600">Preparing your reservation checkout...</p>
       </div>
     );
@@ -159,7 +159,7 @@ export default function PublicBookingCheckoutPage() {
         <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <button
             onClick={() => router.back()}
-            className="flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-indigo-600 transition-colors"
+            className="flex items-center gap-2 text-xs font-semibold text-slate-600 hover:text-red-600 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Change Room Selection</span>
@@ -254,12 +254,12 @@ export default function PublicBookingCheckoutPage() {
               </div>
 
               {/* Settlement Model Notice */}
-              <div className="p-3.5 bg-indigo-50/50 border border-indigo-100 rounded-xl text-xs space-y-1">
-                <div className="flex items-center gap-1.5 font-bold text-indigo-950">
-                  <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
+              <div className="p-3.5 bg-red-50/50 border border-red-100 rounded-xl text-xs space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-red-950">
+                  <CreditCard className="w-3.5 h-3.5 text-red-600" />
                   <span>No Prepayment Required • Pay at Hotel</span>
                 </div>
-                <p className="text-[11px] text-indigo-700/90 leading-relaxed">
+                <p className="text-[11px] text-red-700/90 leading-relaxed">
                   Your reservation is guaranteed. You will settle the bill directly at the hotel front desk during check-in or check-out.
                 </p>
               </div>
@@ -271,7 +271,7 @@ export default function PublicBookingCheckoutPage() {
                   id="terms"
                   checked={agreedToTerms}
                   onChange={(e) => setAgreedToTerms(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                  className="mt-0.5 h-4 w-4 rounded border-slate-300 text-red-600 focus:ring-red-500"
                   required
                 />
                 <label htmlFor="terms" className="text-xs text-slate-600 leading-tight">
@@ -284,7 +284,7 @@ export default function PublicBookingCheckoutPage() {
                 <Button
                   type="submit"
                   disabled={isSubmitting || !agreedToTerms}
-                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm h-11 rounded-xl shadow-sm gap-2"
+                  className="w-full bg-red-600 hover:bg-red-700 text-white font-bold text-sm h-11 rounded-xl shadow-sm gap-2"
                 >
                   {isSubmitting ? (
                     <>
@@ -319,7 +319,7 @@ export default function PublicBookingCheckoutPage() {
               <div className="space-y-2 text-xs">
                 <div className="flex justify-between text-slate-600">
                   <span className="flex items-center gap-1.5 font-medium">
-                    <BedDouble className="w-3.5 h-3.5 text-indigo-600" />
+                    <BedDouble className="w-3.5 h-3.5 text-red-600" />
                     Room Type
                   </span>
                   <span className="font-bold text-slate-900">{selectedRoom?.name}</span>
@@ -327,7 +327,7 @@ export default function PublicBookingCheckoutPage() {
 
                 <div className="flex justify-between text-slate-600">
                   <span className="flex items-center gap-1.5 font-medium">
-                    <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                    <Calendar className="w-3.5 h-3.5 text-red-600" />
                     Check-in
                   </span>
                   <span className="font-semibold text-slate-800">{checkInDate}</span>
@@ -335,7 +335,7 @@ export default function PublicBookingCheckoutPage() {
 
                 <div className="flex justify-between text-slate-600">
                   <span className="flex items-center gap-1.5 font-medium">
-                    <Calendar className="w-3.5 h-3.5 text-indigo-600" />
+                    <Calendar className="w-3.5 h-3.5 text-red-600" />
                     Check-out
                   </span>
                   <span className="font-semibold text-slate-800">{checkOutDate}</span>
@@ -343,7 +343,7 @@ export default function PublicBookingCheckoutPage() {
 
                 <div className="flex justify-between text-slate-600">
                   <span className="flex items-center gap-1.5 font-medium">
-                    <Users className="w-3.5 h-3.5 text-indigo-600" />
+                    <Users className="w-3.5 h-3.5 text-red-600" />
                     Guests
                   </span>
                   <span className="font-semibold text-slate-800">
@@ -378,7 +378,7 @@ export default function PublicBookingCheckoutPage() {
 
                   <div className="pt-2 border-t border-slate-200 flex justify-between items-baseline">
                     <span className="text-sm font-bold text-slate-900">Total Due at Hotel</span>
-                    <span className="text-xl font-black text-indigo-600">
+                    <span className="text-xl font-black text-red-600">
                       {pricing.currency} {pricing.totalAmount.toFixed(2)}
                     </span>
                   </div>

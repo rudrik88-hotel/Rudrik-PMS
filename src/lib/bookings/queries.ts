@@ -9,6 +9,10 @@ import {
   BookingFilterOptions,
   RoomTypeAvailability,
 } from "./types";
+import {
+  calculateStayRateSummary,
+  fetchRoomRateOverrides,
+} from "@/lib/rooms/pricing";
 
 interface RawReservationRow {
   id: string;
@@ -427,14 +431,16 @@ export async function getRoomTypeAvailability(
 
   if (roomsErr) throw new Error(`Failed to load rooms: ${roomsErr.message}`);
 
-  // Fetch all overlapping bookings (both assigned rooms and unassigned counts)
-  const { data: bookedItems, error: bookedErr } = await supabase
-    .from("reservation_rooms")
-    .select("room_id, room_type_id")
-    .eq("property_id", propertyId)
-    .eq("is_cancelled", false)
-    .lt("check_in_date", checkOutDate)
-    .gt("check_out_date", checkInDate);
+  const [{ data: bookedItems, error: bookedErr }, overrides] = await Promise.all([
+    supabase
+      .from("reservation_rooms")
+      .select("room_id, room_type_id")
+      .eq("property_id", propertyId)
+      .eq("is_cancelled", false)
+      .lt("check_in_date", checkOutDate)
+      .gt("check_out_date", checkInDate),
+    fetchRoomRateOverrides(supabase, propertyId, checkInDate, checkOutDate),
+  ]);
 
   if (bookedErr) throw new Error(`Failed to load booked items: ${bookedErr.message}`);
 
@@ -448,20 +454,32 @@ export async function getRoomTypeAvailability(
       (r) => r.status !== "OUT_OF_ORDER" && r.status !== "OUT_OF_SERVICE"
     );
 
-    // Reserved count for this type = physical booked + unassigned booked
     const reservedForType = (bookedItems || []).filter((b) => b.room_type_id === t.id).length;
-
-    // Available physical rooms
     const availablePhysical = operationalRooms.filter((r) => !bookedRoomIds.has(r.id));
-
     const totalRooms = operationalRooms.length;
     const availableRooms = Math.max(0, totalRooms - reservedForType);
+    const rackRate = Number(t.base_rate);
+    const stayRate = calculateStayRateSummary({
+      baseRate: rackRate,
+      overrides,
+      roomTypeId: t.id,
+      checkInDate,
+      checkOutDate,
+    });
 
     return {
       roomTypeId: t.id,
       roomTypeName: t.name,
       roomTypeCode: t.code,
-      baseRate: Number(t.base_rate),
+      baseRate: rackRate,
+      effectiveRate: stayRate.averageNightlyRate,
+      hasDynamicPricing: stayRate.hasDynamicPricing,
+      nightlyBreakdown: stayRate.breakdown.map((b) => ({
+        date: b.date,
+        rate: b.rate,
+        isOverride: b.isOverride,
+        label: b.label,
+      })),
       currency: t.currency,
       maxOccupancy: t.max_occupancy,
       totalRooms,
@@ -469,12 +487,22 @@ export async function getRoomTypeAvailability(
       reservedRooms: reservedForType,
       physicalRooms: availablePhysical.map((r) => {
         const floorObj = r.floor as unknown as { name?: string } | null;
+        const roomStayRate = calculateStayRateSummary({
+          baseRate: rackRate,
+          overrides,
+          roomTypeId: t.id,
+          checkInDate,
+          checkOutDate,
+          roomId: r.id,
+        });
         return {
           id: r.id,
           room_number: r.room_number,
           room_name: r.room_name,
           status: r.status,
           floor_name: floorObj?.name || null,
+          effectiveRate: roomStayRate.averageNightlyRate,
+          hasDynamicPricing: roomStayRate.hasDynamicPricing,
         };
       }),
     };

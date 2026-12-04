@@ -102,7 +102,7 @@ export function ExpenseDetailModal({
                     ? "bg-rose-500/10 text-rose-600"
                     : current.status === "PAID"
                     ? "bg-emerald-500/10 text-emerald-600"
-                    : "bg-blue-500/10 text-blue-600"
+                    : "bg-rose-500/10 text-rose-600"
                 }`}
               >
                 {current.status}

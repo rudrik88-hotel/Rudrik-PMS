@@ -2,7 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { signUpAction } from "@/lib/auth/actions";
+import { useAuth } from "@/lib/auth/context";
 import {
   Eye,
   EyeOff,
@@ -17,6 +19,8 @@ import {
 } from "lucide-react";
 
 export default function SignUpPage() {
+  const router = useRouter();
+  const { refreshAuth } = useAuth();
   const [fullName, setFullName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
@@ -54,6 +58,11 @@ export default function SignUpPage() {
       if (result) {
         if (!result.success) {
           setError(result.error || "Failed to register account.");
+        } else if (result.redirectTo) {
+          await refreshAuth(true);
+          router.replace(result.redirectTo);
+          router.refresh();
+          return;
         } else if (result.message) {
           setSuccessMessage(result.message);
         }
@@ -70,8 +79,8 @@ export default function SignUpPage() {
 
   if (successMessage) {
     return (
-      <div className="w-full rounded-3xl bg-[#0D162B]/90 backdrop-blur-2xl border border-white/[0.12] p-7 sm:p-9 shadow-[0_20px_50px_rgba(0,0,0,0.5)] text-center relative overflow-hidden animate-in fade-in">
-        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-400 via-teal-500 to-cyan-500" />
+      <div className="w-full rounded-3xl bg-[#270C13]/90 backdrop-blur-2xl border border-white/[0.12] p-7 sm:p-9 shadow-[0_20px_50px_rgba(0,0,0,0.5)] text-center relative overflow-hidden animate-in fade-in">
+        <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-400 via-red-500 to-rose-500" />
         
         <div className="h-14 w-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/30 text-emerald-400 flex items-center justify-center mx-auto mb-4">
           <CheckCircle2 className="h-7 w-7" />
@@ -85,7 +94,7 @@ export default function SignUpPage() {
         <div className="mt-7 pt-5 border-t border-white/[0.08]">
           <Link
             href="/login"
-            className="text-xs font-bold text-cyan-400 hover:text-cyan-300 hover:underline inline-flex items-center gap-1.5 transition-colors"
+            className="text-xs font-bold text-amber-400 hover:text-amber-300 hover:underline inline-flex items-center gap-1.5 transition-colors"
           >
             Return to Sign In
           </Link>
@@ -95,18 +104,18 @@ export default function SignUpPage() {
   }
 
   return (
-    <div className="w-full rounded-3xl bg-[#0D162B]/90 backdrop-blur-2xl border border-white/[0.12] p-7 sm:p-9 shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-indigo-500 to-purple-500" />
+    <div className="w-full rounded-3xl bg-[#270C13]/90 backdrop-blur-2xl border border-white/[0.12] p-7 sm:p-9 shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-400 via-red-500 to-purple-500" />
 
       <div className="text-center mb-7 space-y-2">
-        <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-indigo-400/30 text-cyan-300 shadow-inner mb-1">
+        <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-gradient-to-br from-red-500/20 to-rose-500/20 border border-red-400/30 text-rose-300 shadow-inner mb-1">
           <Building2 className="h-6 w-6" />
         </div>
         <h1 className="text-2xl font-black text-white tracking-tight">
           Register Hotel Property
         </h1>
         <p className="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
-          Create your StayHub enterprise administrator account
+          Create your Rudrik Hotel PMS administrator account
         </p>
       </div>
 
@@ -126,7 +135,7 @@ export default function SignUpPage() {
             Full Name <span className="text-rose-400">*</span>
           </label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-indigo-400">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-400">
               <User className="h-4 w-4" />
             </div>
             <input
@@ -137,7 +146,7 @@ export default function SignUpPage() {
               placeholder="e.g. Koushik Dey"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="w-full h-10 pl-10 pr-4 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-all"
+              className="w-full h-10 pl-10 pr-4 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400 transition-all"
             />
           </div>
         </div>
@@ -147,7 +156,7 @@ export default function SignUpPage() {
             Work Email Address <span className="text-rose-400">*</span>
           </label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-indigo-400">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-400">
               <Mail className="h-4 w-4" />
             </div>
             <input
@@ -159,7 +168,7 @@ export default function SignUpPage() {
               placeholder="gm@grandpalace.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full h-10 pl-10 pr-4 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-all"
+              className="w-full h-10 pl-10 pr-4 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400 transition-all"
             />
           </div>
         </div>
@@ -178,7 +187,7 @@ export default function SignUpPage() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full h-10 px-3 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-all"
+                className="w-full h-10 px-3 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400 transition-all"
               />
             </div>
           </div>
@@ -196,7 +205,7 @@ export default function SignUpPage() {
                 placeholder="••••••••"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full h-10 px-3 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-all"
+                className="w-full h-10 px-3 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-red-400/40 focus:border-red-400 transition-all"
               />
             </div>
           </div>
@@ -205,7 +214,7 @@ export default function SignUpPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full h-11 mt-3 rounded-xl bg-gradient-to-r from-indigo-500 via-indigo-600 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white font-bold text-xs shadow-[0_4px_20px_rgba(79,70,229,0.35)] active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed group"
+          className="w-full h-11 mt-3 rounded-xl bg-gradient-to-r from-red-500 via-red-600 to-rose-600 hover:from-red-400 hover:to-rose-500 text-white font-bold text-xs shadow-[0_4px_20px_rgba(79,70,229,0.35)] active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed group"
         >
           {loading ? (
             <>
@@ -222,10 +231,10 @@ export default function SignUpPage() {
       </form>
 
       <div className="mt-6 pt-5 border-t border-white/[0.08] text-center text-xs text-slate-400">
-        Already have a StayHub account?{" "}
+        Already have a Rudrik Hotel PMS account?{" "}
         <Link
           href="/login"
-          className="font-bold text-cyan-400 hover:text-cyan-300 hover:underline inline-flex items-center gap-1 transition-colors"
+          className="font-bold text-amber-400 hover:text-amber-300 hover:underline inline-flex items-center gap-1 transition-colors"
         >
           Sign In
         </Link>

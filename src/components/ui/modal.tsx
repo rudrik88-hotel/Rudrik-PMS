@@ -11,6 +11,7 @@ interface ModalProps {
   onClose: () => void;
   title?: string;
   description?: string;
+  icon?: React.ReactNode;
   children: React.ReactNode;
   size?: "sm" | "md" | "lg" | "xl" | "full";
   className?: string;
@@ -25,7 +26,7 @@ const modalSizes = {
   full: "max-w-[95vw]",
 };
 
-const Modal = ({ open, onClose, title, description, children, size = "md", className, hideCloseButton }: ModalProps) => {
+const Modal = ({ open, onClose, title, description, icon, children, size = "md", className, hideCloseButton }: ModalProps) => {
   React.useEffect(() => {
     const handleKey = (e: KeyboardEvent) => { if (e.key === "Escape" && open) onClose(); };
     window.addEventListener("keydown", handleKey);
@@ -49,39 +50,52 @@ const Modal = ({ open, onClose, title, description, children, size = "md", class
     >
       {/* Overlay */}
       <div
-        className="absolute inset-0 bg-black/45 backdrop-blur-[3px]"
+        className="absolute inset-0 bg-[#14060A]/60 backdrop-blur-[4px]"
         onClick={onClose}
         aria-hidden="true"
       />
       {/* Panel */}
       <div
         className={cn(
-          "relative w-full bg-white shadow-[var(--shadow-xl)] animate-scale-in",
-          "flex flex-col max-h-[90vh]",
-          "rounded-[var(--radius-xl)]",
+          "relative w-full bg-[var(--card)] text-[var(--foreground)] border border-[var(--border)] shadow-2xl animate-scale-in overflow-hidden",
+          "flex flex-col max-h-[92vh]",
+          "rounded-2xl",
           modalSizes[size],
           className
         )}
       >
         {(title || !hideCloseButton) && (
-          <div className="flex items-start justify-between px-6 py-4 border-b border-[var(--border)] shrink-0">
-            <div>
-              {title && (
-                <h2 id="modal-title" className="text-[15px] font-semibold text-[var(--foreground)] tracking-tight">
-                  {title}
-                </h2>
+          <div
+            className="flex items-start justify-between px-6 py-4.5 border-b border-[#E6CA8B]/20 shrink-0 text-white"
+            style={{
+              background: "linear-gradient(135deg, #18080C 0%, #280D14 55%, #421420 100%)",
+            }}
+          >
+            <div className="flex items-start gap-3 min-w-0">
+              {icon && (
+                <div className="h-9 w-9 rounded-xl bg-[#E6CA8B]/15 border border-[#E6CA8B]/30 text-[#E6CA8B] flex items-center justify-center shrink-0 mt-0.5">
+                  {icon}
+                </div>
               )}
-              {description && (
-                <p className="text-[12.5px] text-[var(--foreground-muted)] mt-0.5 leading-relaxed">{description}</p>
-              )}
+              <div className="min-w-0">
+                {title && (
+                  <h2 id="modal-title" className="text-[16px] sm:text-[17px] font-extrabold text-white tracking-tight leading-snug">
+                    {title}
+                  </h2>
+                )}
+                {description && (
+                  <p className="text-[12.5px] text-[#F3E7CC]/80 mt-0.5 leading-relaxed">{description}</p>
+                )}
+              </div>
             </div>
             {!hideCloseButton && (
               <button
+                type="button"
                 onClick={onClose}
                 aria-label="Close modal"
-                className="ml-4 shrink-0 rounded-[var(--radius-sm)] p-1.5 text-[var(--foreground-muted)] hover:bg-[var(--secondary)] hover:text-[var(--foreground)] transition-colors"
+                className="ml-4 shrink-0 rounded-xl p-1.5 bg-white/10 text-white/80 hover:bg-white/20 hover:text-white border border-white/10 transition-colors cursor-pointer"
               >
-                <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                <svg width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
                   <path d="M18 6 6 18M6 6l12 12" />
                 </svg>
               </button>

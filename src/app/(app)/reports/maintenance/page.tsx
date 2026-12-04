@@ -19,7 +19,7 @@ import { Wrench, CheckCircle2, Clock, AlertTriangle } from "lucide-react";
 
 export default function MaintenanceReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -31,6 +31,7 @@ export default function MaintenanceReportPage() {
   const [report, setReport] = React.useState<MaintenanceReportData | null>(null);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchMaintenanceReportAction(propertyId, {
@@ -50,6 +51,7 @@ export default function MaintenanceReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchMaintenanceReportAction(propertyId, {
           preset,
@@ -148,7 +150,7 @@ export default function MaintenanceReportPage() {
           title="Avg Resolution Time"
           value={formatDurationHours(report?.summary.averageResolutionTimeHours)}
           subtitle="Ticket open to close"
-          icon={<Clock className="w-4 h-4 text-blue-500" />}
+          icon={<Clock className="w-4 h-4 text-rose-500" />}
         />
 
         <KpiCard

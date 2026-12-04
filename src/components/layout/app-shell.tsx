@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
@@ -10,6 +11,9 @@ import {
   OperationalAlertProvider,
   OperationalAlertOverlay,
 } from "@/components/operational-alerts";
+import { useAuth } from "@/lib/auth/context";
+import type { PermissionKey } from "@/lib/auth/permissions";
+import { schedulePropertyWarmup } from "@/lib/cache/route-loaders";
 
 interface AppShellProps {
   children: React.ReactNode;
@@ -17,9 +21,26 @@ interface AppShellProps {
 }
 
 export function AppShell({ children, contentWidth = "default" }: AppShellProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const { currentProperty, currentRole, hasPermission } = useAuth();
+  const activePropertyId = currentProperty?.property_id;
+
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
   const [isLargeScreen, setIsLargeScreen] = React.useState(true);
+
+  // Background cache warm-up for active property so table pages render immediately on navigation
+  React.useEffect(() => {
+    if (!activePropertyId) return;
+    return schedulePropertyWarmup({
+      propertyId: activePropertyId,
+      currentPath: pathname,
+      roleCode: currentRole,
+      hasPermission: (perm) => hasPermission(perm as PermissionKey),
+      prefetchRouter: (href) => router.prefetch(href),
+    });
+  }, [activePropertyId, pathname, currentRole, hasPermission, router]);
 
   // Track viewport size for correct topbar offset (debounced — old version
   // setState on every resize pixel, thrashing mobile rotate/scroll)
@@ -50,6 +71,8 @@ export function AppShell({ children, contentWidth = "default" }: AppShellProps) 
         style={
           {
             "--topbar-left-offset": currentSidebarWidth,
+            backgroundImage:
+              "radial-gradient(circle at 18% 0%, rgba(197, 155, 78, 0.11) 0%, transparent 42%), radial-gradient(circle at 92% 14%, rgba(136, 19, 38, 0.06) 0%, transparent 38%)",
           } as React.CSSProperties
         }
       >

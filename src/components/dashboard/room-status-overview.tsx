@@ -16,43 +16,43 @@ interface RoomStatusOverviewProps {
 const STATUS_CONFIGS = [
   {
     key: "available" as const,
-    label: "Available",
+    label: "Ready to Sell",
     icon: CheckCircle2,
-    bg: "bg-emerald-50/90 hover:bg-emerald-100/80 border-emerald-200/70",
-    text: "text-emerald-700",
-    numColor: "text-emerald-700",
-    iconColor: "text-emerald-600",
-    bar: "#10B981",
+    bg: "bg-emerald-500/10 hover:bg-emerald-500/15 border-emerald-500/25",
+    text: "text-emerald-700 dark:text-emerald-300",
+    numColor: "text-emerald-700 dark:text-emerald-300",
+    iconColor: "text-emerald-600 dark:text-emerald-400",
+    bar: "#15803D",
   },
   {
     key: "occupied" as const,
-    label: "Occupied",
+    label: "Guest Staying",
     icon: BedDouble,
-    bg: "bg-indigo-50/90 hover:bg-indigo-100/80 border-indigo-200/70",
-    text: "text-indigo-700",
-    numColor: "text-indigo-700",
-    iconColor: "text-indigo-600",
-    bar: "#6366F1",
+    bg: "bg-[#881326]/10 hover:bg-[#881326]/15 border-[#881326]/25",
+    text: "text-[#881326] dark:text-[#F3E7CC]",
+    numColor: "text-[#881326] dark:text-[#F3E7CC]",
+    iconColor: "text-[#881326] dark:text-[#E6CA8B]",
+    bar: "#881326",
   },
   {
     key: "dirty" as const,
-    label: "Cleaning",
+    label: "Needs Cleaning",
     icon: Sparkles,
-    bg: "bg-amber-50/90 hover:bg-amber-100/80 border-amber-200/70",
-    text: "text-amber-800",
-    numColor: "text-amber-800",
-    iconColor: "text-amber-600",
-    bar: "#F59E0B",
+    bg: "bg-amber-500/10 hover:bg-amber-500/15 border-amber-500/25",
+    text: "text-amber-800 dark:text-amber-300",
+    numColor: "text-amber-800 dark:text-amber-300",
+    iconColor: "text-amber-600 dark:text-amber-400",
+    bar: "#C2780A",
   },
   {
     key: "maintenance" as const,
-    label: "Maintenance",
+    label: "Under Repair",
     icon: Wrench,
-    bg: "bg-rose-50/90 hover:bg-rose-100/80 border-rose-200/70",
-    text: "text-rose-700",
-    numColor: "text-rose-700",
-    iconColor: "text-rose-600",
-    bar: "#F43F5E",
+    bg: "bg-rose-500/10 hover:bg-rose-500/15 border-rose-500/25",
+    text: "text-rose-700 dark:text-rose-300",
+    numColor: "text-rose-700 dark:text-rose-300",
+    iconColor: "text-rose-600 dark:text-rose-400",
+    bar: "#B91C1C",
   },
 ];
 
@@ -81,23 +81,23 @@ export function RoomStatusOverview({ summary, loading }: RoomStatusOverviewProps
   const isConfigured = summary.isConfigured && summary.total > 0;
 
   return (
-    <div className="group relative overflow-hidden rounded-2xl bg-white border border-slate-200/80 p-4 sm:p-4.5 shadow-[0_1px_4px_rgba(15,23,42,0.03)] hover:shadow-[0_6px_20px_rgba(15,23,42,0.06)] transition-all duration-200">
+    <div className="group relative overflow-hidden rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 shadow-xs hover:shadow-md transition-all duration-200">
       {/* Header */}
       <div className="flex items-center justify-between mb-3.5">
         <div>
-          <h2 className="text-[14px] font-black text-slate-900 tracking-tight">
-            Room Inventory Matrix
+          <h2 className="text-[15px] font-bold text-[var(--foreground)] tracking-tight">
+            Rooms Right Now
           </h2>
-          <p className="text-[11px] font-medium text-slate-500">
-            Physical room distribution &amp; readiness
+          <p className="text-xs font-medium text-[var(--foreground-muted)]">
+            Which rooms are free, occupied, or need cleaning
           </p>
         </div>
         <Link
           href="/rooms"
-          className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100/80 px-2 py-0.5 rounded-lg border border-indigo-200/60 transition-all shadow-2xs"
+          className="inline-flex items-center gap-1.5 text-xs font-bold text-white bg-[var(--primary)] hover:bg-[var(--primary-hover)] px-3 py-1.5 rounded-lg transition-all shadow-xs"
         >
-          <span>Manage</span>
-          <ArrowUpRight className="h-3 w-3" />
+          <span>View Rooms</span>
+          <ArrowUpRight className="h-3.5 w-3.5" />
         </Link>
       </div>
 

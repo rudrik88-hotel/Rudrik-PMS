@@ -18,12 +18,23 @@ export async function getHousekeepingKPIs(
   supabase: SupabaseClient,
   propertyId: string
 ): Promise<HousekeepingKPIs> {
-  // 1. Fetch room counts
-  const { data: rooms, error: roomsError } = await supabase
-    .from("rooms")
-    .select("status, housekeeping_status, is_active")
-    .eq("property_id", propertyId)
-    .eq("is_active", true);
+  // Fetch room counts and priority task count IN PARALLEL
+  const [roomsRes, tasksRes] = await Promise.all([
+    supabase
+      .from("rooms")
+      .select("status, housekeeping_status, is_active")
+      .eq("property_id", propertyId)
+      .eq("is_active", true),
+    supabase
+      .from("housekeeping_tasks")
+      .select("*", { count: "exact", head: true })
+      .eq("property_id", propertyId)
+      .in("status", ["PENDING", "ASSIGNED", "IN_PROGRESS", "INSPECTION_PENDING"])
+      .in("priority", ["HIGH", "URGENT"]),
+  ]);
+
+  const { data: rooms, error: roomsError } = roomsRes;
+  const { count: priorityCount, error: taskError } = tasksRes;
 
   if (roomsError || !rooms) {
     console.error("Error fetching rooms for housekeeping KPIs:", roomsError);
@@ -57,14 +68,6 @@ export async function getHousekeepingKPIs(
       readyClean++;
     }
   }
-
-  // 2. Fetch active priority tasks count
-  const { count: priorityCount, error: taskError } = await supabase
-    .from("housekeeping_tasks")
-    .select("*", { count: "exact", head: true })
-    .eq("property_id", propertyId)
-    .in("status", ["PENDING", "ASSIGNED", "IN_PROGRESS", "INSPECTION_PENDING"])
-    .in("priority", ["HIGH", "URGENT"]);
 
   if (taskError) {
     console.error("Error fetching priority housekeeping tasks:", taskError);

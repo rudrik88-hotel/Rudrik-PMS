@@ -65,7 +65,7 @@ export function ExpenseAnalyticsCharts({
                 </div>
                 <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-gradient-to-r from-primary to-indigo-400 rounded-full transition-all duration-500"
+                    className="h-full bg-gradient-to-r from-primary to-rose-400 rounded-full transition-all duration-500"
                     style={{ width: `${Math.min(100, Math.max(3, cat.percentage))}%` }}
                   />
                 </div>

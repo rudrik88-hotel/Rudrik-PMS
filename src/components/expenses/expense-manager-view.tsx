@@ -10,12 +10,14 @@ import { ExpenseLedgerTable } from "./expense-ledger-table";
 import { ExpenseDetailModal } from "./expense-detail-modal";
 import { AddEditExpenseModal } from "./add-edit-expense-modal";
 import { VoidExpenseModal } from "./void-expense-modal";
+import { exportExpensesCsvAction } from "@/lib/expenses/actions";
+import { getCachedData, invalidateCache } from "@/lib/cache/pms-data-cache";
 import {
-  fetchExpensesAction,
-  fetchExpenseSummaryAction,
-  fetchExpenseFormDataAction,
-  exportExpensesCsvAction,
-} from "@/lib/expenses/actions";
+  DEFAULT_EXPENSE_FILTERS,
+  expensesFilterSubKey,
+  loadExpensesSnapshot,
+  type ExpensesSnapshot,
+} from "@/lib/cache/route-loaders";
 import type {
   HotelExpense,
   ExpenseCategory,
@@ -52,42 +54,62 @@ export function ExpenseManagerView({
   propertyName,
   currency = "INR",
 }: ExpenseManagerViewProps) {
+  const initialCache = propertyId
+    ? getCachedData<ExpensesSnapshot>(
+        "expenses",
+        propertyId,
+        expensesFilterSubKey(DEFAULT_EXPENSE_FILTERS)
+      )
+    : undefined;
+
   // State for filters & data
   const [filters, setFilters] = React.useState<ExpenseFilterParams>(DEFAULT_FILTERS);
-  const [ledgerData, setLedgerData] = React.useState<ExpensePaginationResult>({
-    items: [],
-    totalCount: 0,
-    page: 1,
-    pageSize: 20,
-    totalPages: 0,
-  });
-  const [analytics, setAnalytics] = React.useState<ExpenseAnalyticsData>({
-    summary: {
-      totalExpenses: 0,
-      thisMonthExpenses: 0,
-      todayExpenses: 0,
-      expenseCount: 0,
-      averageDailyExpense: 0,
-      topCategory: null,
-      largestExpense: null,
-      previousPeriodTotal: 0,
-      changePercentage: 0,
-    },
-    byCategory: [],
-    byDepartment: [],
-    topVendors: [],
-    dailyTrends: [],
-    largestExpenses: [],
-  });
+  const [ledgerData, setLedgerData] = React.useState<ExpensePaginationResult>(
+    () =>
+      initialCache?.ledger ?? {
+        items: [],
+        totalCount: 0,
+        page: 1,
+        pageSize: 20,
+        totalPages: 0,
+      }
+  );
+  const [analytics, setAnalytics] = React.useState<ExpenseAnalyticsData>(
+    () =>
+      initialCache?.analytics ?? {
+        summary: {
+          totalExpenses: 0,
+          thisMonthExpenses: 0,
+          todayExpenses: 0,
+          expenseCount: 0,
+          averageDailyExpense: 0,
+          topCategory: null,
+          largestExpense: null,
+          previousPeriodTotal: 0,
+          changePercentage: 0,
+        },
+        byCategory: [],
+        byDepartment: [],
+        topVendors: [],
+        dailyTrends: [],
+        largestExpenses: [],
+      }
+  );
 
   // Supporting form options
-  const [categories, setCategories] = React.useState<ExpenseCategory[]>([]);
-  const [suppliers, setSuppliers] = React.useState<Array<{ id: string; name: string }>>([]);
-  const [departments, setDepartments] = React.useState<Array<{ id: string; name: string }>>([]);
+  const [categories, setCategories] = React.useState<ExpenseCategory[]>(
+    () => initialCache?.formOptions.categories ?? []
+  );
+  const [suppliers, setSuppliers] = React.useState<Array<{ id: string; name: string }>>(
+    () => initialCache?.formOptions.suppliers ?? []
+  );
+  const [departments, setDepartments] = React.useState<Array<{ id: string; name: string }>>(
+    () => initialCache?.formOptions.departments ?? []
+  );
 
   // Loading & export states
-  const [isLoadingLedger, setIsLoadingLedger] = React.useState(true);
-  const [isLoadingAnalytics, setIsLoadingAnalytics] = React.useState(true);
+  const [isLoadingLedger, setIsLoadingLedger] = React.useState(!initialCache);
+  const [isLoadingAnalytics, setIsLoadingAnalytics] = React.useState(!initialCache);
   const [isExporting, setIsExporting] = React.useState(false);
   const [showAnalyticsSection, setShowAnalyticsSection] = React.useState(true);
 
@@ -97,76 +119,68 @@ export function ExpenseManagerView({
   const [expenseToView, setExpenseToView] = React.useState<HotelExpense | null>(null);
   const [expenseToVoid, setExpenseToVoid] = React.useState<HotelExpense | null>(null);
 
-  // Load Form Options once
-  React.useEffect(() => {
-    let active = true;
-    void fetchExpenseFormDataAction(propertyId).then((res) => {
-      if (active && res.data) {
-        setCategories(res.data.categories);
-        setSuppliers(res.data.suppliers);
-        setDepartments(res.data.departments);
+  // Unified Loader: 1 bundled Server Action + instant SWR hydration
+  const loadWorkspace = React.useCallback(
+    async (force = false) => {
+      if (!propertyId) {
+        setIsLoadingLedger(false);
+        setIsLoadingAnalytics(false);
+        return;
       }
-    });
-    return () => {
-      active = false;
-    };
-  }, [propertyId]);
 
-  // Load Ledger Table
-  const loadLedger = React.useCallback(async () => {
-    setIsLoadingLedger(true);
-    try {
-      const res = await fetchExpensesAction(propertyId, filters);
-      if (res.data) {
-        setLedgerData(res.data);
+      const subKey = expensesFilterSubKey(filters);
+      const cached = !force
+        ? getCachedData<ExpensesSnapshot>("expenses", propertyId, subKey)
+        : undefined;
+
+      if (cached) {
+        setLedgerData(cached.ledger);
+        setAnalytics(cached.analytics);
+        setCategories(cached.formOptions.categories);
+        setSuppliers(cached.formOptions.suppliers);
+        setDepartments(cached.formOptions.departments);
+        setIsLoadingLedger(false);
+        setIsLoadingAnalytics(false);
+      } else {
+        setIsLoadingLedger(true);
+        setIsLoadingAnalytics(true);
       }
-    } catch (err) {
-      console.error("Failed to load expenses ledger:", err);
-    } finally {
-      setIsLoadingLedger(false);
-    }
-  }, [propertyId, filters]);
 
-  // Load Analytics Summary
-  const loadAnalytics = React.useCallback(async () => {
-    setIsLoadingAnalytics(true);
-    try {
-      const res = await fetchExpenseSummaryAction(propertyId, {
-        preset: filters.preset,
-        startDate: filters.startDate,
-        endDate: filters.endDate,
-      });
-      if (res.data) {
-        setAnalytics(res.data);
+      try {
+        if (force) invalidateCache(propertyId, "expenses");
+        const snap = await loadExpensesSnapshot(propertyId, filters, force || Boolean(cached));
+        setLedgerData(snap.ledger);
+        setAnalytics(snap.analytics);
+        setCategories(snap.formOptions.categories);
+        setSuppliers(snap.formOptions.suppliers);
+        setDepartments(snap.formOptions.departments);
+      } catch (err) {
+        console.error("Failed to load expenses workspace:", err);
+      } finally {
+        setIsLoadingLedger(false);
+        setIsLoadingAnalytics(false);
       }
-    } catch (err) {
-      console.error("Failed to load expense analytics:", err);
-    } finally {
-      setIsLoadingAnalytics(false);
-    }
-  }, [propertyId, filters.preset, filters.startDate, filters.endDate]);
+    },
+    [propertyId, filters]
+  );
 
-  // Initial and reactive load
-  React.useEffect(() => {
-    void loadLedger();
-  }, [loadLedger]);
+  const loadLedger = React.useCallback(() => loadWorkspace(true), [loadWorkspace]);
+  const loadAnalytics = React.useCallback(() => loadWorkspace(true), [loadWorkspace]);
 
   React.useEffect(() => {
-    void loadAnalytics();
-  }, [loadAnalytics]);
+    void loadWorkspace(false);
+  }, [loadWorkspace]);
 
   // 45s fallback poll + on-focus sync for fresh data without UI jank
   React.useEffect(() => {
     const timer = setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      void loadLedger();
-      void loadAnalytics();
+      void loadWorkspace(true);
     }, 45000);
 
     const handleFocus = () => {
       if (document.visibilityState === "visible") {
-        void loadLedger();
-        void loadAnalytics();
+        void loadWorkspace(true);
       }
     };
 
@@ -178,7 +192,7 @@ export function ExpenseManagerView({
       window.removeEventListener("focus", handleFocus);
       document.removeEventListener("visibilitychange", handleFocus);
     };
-  }, [loadLedger, loadAnalytics]);
+  }, [loadWorkspace]);
 
   // Filter handlers
   const handleFiltersChange = (newPartial: Partial<ExpenseFilterParams>) => {
@@ -230,7 +244,7 @@ export function ExpenseManagerView({
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10 shadow-2xl"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >
@@ -320,7 +334,7 @@ export function ExpenseManagerView({
               className="h-10 text-xs px-4 gap-2 font-bold shadow-lg"
               style={{
                 background: "linear-gradient(135deg, #D4AF37 0%, #F59E0B 100%)",
-                color: "#08111F",
+                color: "#18080C",
               }}
             >
               <Plus className="w-4 h-4" />

@@ -187,4 +187,39 @@ export interface StaffProfileDetails {
   }>;
 }
 
+export type AttendanceStatus =
+  | "PRESENT"
+  | "ABSENT"
+  | "LATE"
+  | "HALF_DAY"
+  | "ON_LEAVE"
+  | "WEEK_OFF"
+  | "HOLIDAY";
+
+export interface StaffAttendanceRecord {
+  id: string;
+  property_id: string;
+  staff_id: string;
+  attendance_date: string;
+  check_in_at?: string | null;
+  check_out_at?: string | null;
+  status: AttendanceStatus;
+  source?: string | null;
+  notes?: string | null;
+  approved_by?: string | null;
+  approved_at?: string | null;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface MarkAttendanceInput {
+  staffId: string;
+  attendanceDate: string;
+  status: AttendanceStatus;
+  checkInTime?: string | null;
+  checkOutTime?: string | null;
+  notes?: string | null;
+}
+
+
 

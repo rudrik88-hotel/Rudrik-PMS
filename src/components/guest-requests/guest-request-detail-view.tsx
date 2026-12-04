@@ -73,13 +73,13 @@ export function StaffGuestRequestDetailView({
       case "HOUSEKEEPING":
         return <Sparkles className="w-4 h-4 text-emerald-400" />;
       case "MAINTENANCE":
-        return <Wrench className="w-4 h-4 text-blue-400" />;
+        return <Wrench className="w-4 h-4 text-rose-400" />;
       case "ROOM_SERVICE":
       case "FOOD":
       case "DINING":
         return <Utensils className="w-4 h-4 text-amber-400" />;
       case "LAUNDRY":
-        return <Shirt className="w-4 h-4 text-indigo-400" />;
+        return <Shirt className="w-4 h-4 text-red-400" />;
       case "SPA":
         return <Flower2 className="w-4 h-4 text-pink-400" />;
       case "TRANSPORT":
@@ -125,8 +125,8 @@ export function StaffGuestRequestDetailView({
   return (
     <div className="space-y-6">
       {/* 1. Luxury Dossier Hero Header */}
-      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#08111F] via-[#0D172E] to-[#111A3C] p-6 lg:p-8 text-white shadow-xl border border-white/10">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(212,175,55,0.12),transparent_50%)]" />
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#18080C] via-[#280D14] to-[#4A1522] p-6 lg:p-8 text-white shadow-xl border border-[#E6CA8B]/20">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(212,175,55,0.16),transparent_50%)]" />
         
         <div className="relative z-10 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -137,21 +137,14 @@ export function StaffGuestRequestDetailView({
                   <span>All Requests</span>
                 </Button>
               </Link>
-              {request.category === "HOUSEKEEPING" || request.category === "LAUNDRY" ? (
-                <Link href="/housekeeping?tab=guest_requests">
-                  <Button variant="outline" size="sm" className="h-8 px-2.5 gap-1.5 text-emerald-300 border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/20 rounded-xl text-xs">
+              {request.category && (
+                <Link href={`/guest-requests?category=${encodeURIComponent(request.category)}`}>
+                  <Button variant="outline" size="sm" className="h-8 px-2.5 gap-1.5 text-[#E6CA8B] border-[#E6CA8B]/30 bg-white/10 hover:bg-white/15 rounded-xl text-xs">
                     <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Housekeeping Queue</span>
+                    <span>{request.category.replace(/_/g, " ")} Requests</span>
                   </Button>
                 </Link>
-              ) : request.category === "MAINTENANCE" ? (
-                <Link href="/maintenance?tab=guest_requests">
-                  <Button variant="outline" size="sm" className="h-8 px-2.5 gap-1.5 text-blue-300 border-blue-500/30 bg-blue-500/10 hover:bg-blue-500/20 rounded-xl text-xs">
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    <span>Maintenance Queue</span>
-                  </Button>
-                </Link>
-              ) : null}
+              )}
 
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/30 text-[#E5C158] text-xs font-bold tracking-wider uppercase">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#D4AF37]" />
@@ -206,7 +199,7 @@ export function StaffGuestRequestDetailView({
                 {request.status !== "IN_PROGRESS" && (
                   <Button
                     variant="outline"
-                    className="bg-blue-500/20 hover:bg-blue-500/30 text-blue-300 border-blue-500/40 font-semibold text-xs h-9 px-3.5 rounded-xl"
+                    className="bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border-rose-500/40 font-semibold text-xs h-9 px-3.5 rounded-xl"
                     onClick={() => setActionType("START")}
                   >
                     <Play className="w-3.5 h-3.5 mr-1" />
@@ -234,7 +227,7 @@ export function StaffGuestRequestDetailView({
                 <Button
                   variant="outline"
                   size="sm"
-                  className="h-9 px-3 text-xs rounded-xl text-rose-300 border-rose-500/30 hover:bg-rose-500/10 font-semibold"
+                  className="h-9 px-3 text-xs rounded-xl text-rose-300 border-emerald-500/30 hover:bg-rose-500/10 font-semibold"
                   onClick={() => setActionType("REJECT")}
                 >
                   Reject
@@ -486,7 +479,7 @@ export function StaffGuestRequestDetailView({
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-500 flex items-center justify-center shrink-0 border border-blue-500/20">
+                <div className="w-10 h-10 rounded-xl bg-rose-500/10 text-rose-500 flex items-center justify-center shrink-0 border border-rose-500/20">
                   <User className="w-5 h-5" />
                 </div>
                 <div>
@@ -498,7 +491,7 @@ export function StaffGuestRequestDetailView({
               </div>
 
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0 border border-indigo-500/20">
+                <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-500 flex items-center justify-center shrink-0 border border-red-500/20">
                   <Tag className="w-5 h-5" />
                 </div>
                 <div>

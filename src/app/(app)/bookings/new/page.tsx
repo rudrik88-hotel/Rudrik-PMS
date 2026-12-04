@@ -10,19 +10,47 @@ import { createBookingAction } from "@/lib/bookings/actions";
 import { BookingSource, RoomTypeAvailability } from "@/lib/bookings/types";
 import { GuestLookup } from "@/components/guests/guest-lookup";
 import { GuestCRM } from "@/lib/guests/types";
-import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
-import { Input, Textarea, Select } from "@/components/ui/input";
+import { Input, Label, Textarea } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/dashboard/formatters";
+import {
+  ChoicePillGroup,
+  FormErrorBanner,
+  FormHeroBanner,
+  FormSectionCard,
+  QuantityStepper,
+  type PillOption,
+} from "@/components/ui/form-shell";
 import {
   Calendar,
   BedDouble,
   User,
   FileText,
-  ArrowLeft,
   CheckCircle2,
-  AlertCircle,
+  Phone,
+  Mail,
+  Globe,
+  IndianRupee,
+  Sparkles,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { invalidateCache } from "@/lib/cache/pms-data-cache";
+
+const BOOKING_SOURCE_OPTIONS: PillOption<BookingSource>[] = [
+  { value: "DIRECT", label: "Direct Front Desk", hint: "Reception booking" },
+  { value: "WALK_IN", label: "Walk-In", hint: "Guest at counter" },
+  { value: "PHONE", label: "Phone Call", hint: "Reserved by phone" },
+  { value: "WEBSITE", label: "Website", hint: "Direct web booking" },
+  { value: "OTA", label: "OTA / Portal", hint: "MakeMyTrip, Booking, Goibibo" },
+  { value: "CORPORATE", label: "Corporate", hint: "Company stay" },
+  { value: "TRAVEL_AGENT", label: "Travel Agent", hint: "Agency referral" },
+];
+
+function addDaysIso(baseDaysOffset: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + baseDaysOffset);
+  return d.toISOString().split("T")[0];
+}
 
 export default function NewBookingPage() {
   const router = useRouter();
@@ -30,36 +58,26 @@ export default function NewBookingPage() {
   const supabase = React.useMemo(() => createClient(), []);
   const activePropertyId = currentProperty?.property_id;
 
-  // Step 1: Dates
-  const [checkInDate, setCheckInDate] = React.useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 1);
-    return d.toISOString().split("T")[0];
-  });
-  const [checkOutDate, setCheckOutDate] = React.useState(() => {
-    const d = new Date();
-    d.setDate(d.getDate() + 2);
-    return d.toISOString().split("T")[0];
-  });
-
-  // Step 2: Guests count
-  const [adults, setAdults] = React.useState(1);
+  // Step 1: Dates & Occupants
+  const [checkInDate, setCheckInDate] = React.useState(() => addDaysIso(0));
+  const [checkOutDate, setCheckOutDate] = React.useState(() => addDaysIso(1));
+  const [adults, setAdults] = React.useState(2);
   const [children, setChildren] = React.useState(0);
 
-  // Step 3: Room selection
+  // Step 2: Room selection
   const [roomTypes, setRoomTypes] = React.useState<RoomTypeAvailability[]>([]);
   const [loadingAvailability, setLoadingAvailability] = React.useState(false);
   const [selectedRoomTypeId, setSelectedRoomTypeId] = React.useState<string>("");
   const [selectedPhysicalRoomId, setSelectedPhysicalRoomId] = React.useState<string>("");
   const [customRate, setCustomRate] = React.useState<number | "">("");
 
-  // Step 4: Guest information
+  // Step 3: Guest information
   const [selectedGuest, setSelectedGuest] = React.useState<GuestCRM | null>(null);
   const [firstName, setFirstName] = React.useState("");
   const [lastName, setLastName] = React.useState("");
   const [email, setEmail] = React.useState("");
   const [phone, setPhone] = React.useState("");
-  const [nationality, setNationality] = React.useState("");
+  const [nationality, setNationality] = React.useState("Indian");
 
   const handleSelectGuest = (guest: GuestCRM | null) => {
     setSelectedGuest(guest);
@@ -68,11 +86,11 @@ export default function NewBookingPage() {
       setLastName(guest.last_name || "");
       setEmail(guest.email || "");
       setPhone(guest.phone || "");
-      setNationality(guest.nationality || "");
+      setNationality(guest.nationality || "Indian");
     }
   };
 
-  // Step 5: Booking Details
+  // Step 4: Booking Details
   const [bookingSource, setBookingSource] = React.useState<BookingSource>("DIRECT");
   const [specialRequests, setSpecialRequests] = React.useState("");
   const [internalNotes, setInternalNotes] = React.useState("");
@@ -81,7 +99,6 @@ export default function NewBookingPage() {
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  // Calculate nights
   const nights = React.useMemo(() => {
     const d1 = new Date(checkInDate);
     const d2 = new Date(checkOutDate);
@@ -90,21 +107,37 @@ export default function NewBookingPage() {
     return Math.max(1, diff);
   }, [checkInDate, checkOutDate]);
 
-  // Load room availability whenever dates change
+  const applyQuickStay = (startOffsetDays: number, stayNights: number) => {
+    setCheckInDate(addDaysIso(startOffsetDays));
+    setCheckOutDate(addDaysIso(startOffsetDays + stayNights));
+  };
+
+  const selectedRoomTypeIdRef = React.useRef(selectedRoomTypeId);
+  React.useEffect(() => {
+    selectedRoomTypeIdRef.current = selectedRoomTypeId;
+  }, [selectedRoomTypeId]);
+
   const loadAvailability = React.useCallback(async () => {
     if (!activePropertyId || !checkInDate || !checkOutDate) return;
     setLoadingAvailability(true);
     try {
-      const types = await getRoomTypeAvailability(supabase, activePropertyId, checkInDate, checkOutDate);
+      const types = await getRoomTypeAvailability(
+        supabase,
+        activePropertyId,
+        checkInDate,
+        checkOutDate
+      );
       setRoomTypes(types);
 
-      if (!selectedRoomTypeId && types.length > 0) {
-        setSelectedRoomTypeId(types[0].roomTypeId);
-        setCustomRate(types[0].baseRate);
+      const currentTypeId = selectedRoomTypeIdRef.current;
+      if (!currentTypeId && types.length > 0) {
+        const firstAvailable = types.find((t) => t.availableRooms > 0) || types[0];
+        setSelectedRoomTypeId(firstAvailable.roomTypeId);
+        setCustomRate(firstAvailable.effectiveRate);
       } else {
-        const found = types.find((t) => t.roomTypeId === selectedRoomTypeId);
+        const found = types.find((t) => t.roomTypeId === currentTypeId);
         if (found) {
-          setCustomRate(found.baseRate);
+          setCustomRate(found.effectiveRate);
         }
       }
     } catch (err: unknown) {
@@ -112,14 +145,14 @@ export default function NewBookingPage() {
     } finally {
       setLoadingAvailability(false);
     }
-  }, [activePropertyId, checkInDate, checkOutDate, selectedRoomTypeId, supabase]);
+  }, [activePropertyId, checkInDate, checkOutDate, supabase]);
 
   React.useEffect(() => {
     let isMounted = true;
     if (!authLoading && activePropertyId) {
       void Promise.resolve().then(() => {
         if (!isMounted) return;
-        loadAvailability();
+        void loadAvailability();
       });
     }
     return () => {
@@ -132,13 +165,13 @@ export default function NewBookingPage() {
     setSelectedPhysicalRoomId("");
     const found = roomTypes.find((t) => t.roomTypeId === typeId);
     if (found) {
-      setCustomRate(found.baseRate);
+      setCustomRate(found.effectiveRate);
     }
   };
 
   const selectedType = roomTypes.find((t) => t.roomTypeId === selectedRoomTypeId);
   const currency = currentProperty?.currency || "INR";
-  const effectiveRate = Number(customRate) || (selectedType?.baseRate || 0);
+  const effectiveRate = Number(customRate) || (selectedType?.effectiveRate || selectedType?.baseRate || 0);
   const totalAmount = effectiveRate * nights;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -189,6 +222,10 @@ export default function NewBookingPage() {
     setSubmitting(false);
 
     if (res.success && res.data) {
+      invalidateCache(activePropertyId, "bookings-list");
+      invalidateCache(activePropertyId, "bookings-month");
+      invalidateCache(activePropertyId, "front-desk");
+      invalidateCache(activePropertyId, "dashboard");
       router.push(`/bookings/${res.data.bookingId}`);
     } else {
       setError(res.error || "Failed to create reservation.");
@@ -197,59 +234,84 @@ export default function NewBookingPage() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto pb-12">
-      {/* Header */}
-      <PageHeader
-        title="Create New Reservation"
-        description="Book a new guest stay, allocate room inventory, and lock in rates."
-        breadcrumbs={[
-          { label: "Bookings", href: "/bookings" },
-          { label: "New Booking" },
-        ]}
-        actions={
-          <Link href="/bookings">
-            <Button variant="outline" size="sm" className="gap-1.5">
-              <ArrowLeft className="h-4 w-4" />
-              Back to Bookings
-            </Button>
-          </Link>
+      <FormHeroBanner
+        badgeText="New Guest Reservation"
+        title="Book a Room"
+        description="Pick stay dates, tap an available room category, fill in guest details, and confirm."
+        icon={<Calendar className="h-5.5 w-5.5" />}
+        backHref="/bookings"
+        backLabel="All Bookings"
+        rightSlot={
+          <div className="px-4 py-2.5 rounded-xl bg-white/10 border border-[#E6CA8B]/30 text-right">
+            <p className="text-[10px] font-bold uppercase tracking-wider text-[#E6CA8B]">
+              Estimated Total ({nights} {nights === 1 ? "Night" : "Nights"})
+            </p>
+            <p className="text-xl font-black text-white mt-0.5 tabular-nums">
+              {formatCurrency(totalAmount, currency)}
+            </p>
+          </div>
         }
       />
 
-      {error && (
-        <div className="flex items-start gap-3 p-4 bg-rose-50 border border-rose-200 rounded-[var(--radius-lg)] text-rose-800 text-sm">
-          <AlertCircle className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
-          <div>
-            <h4 className="font-semibold text-rose-900">Reservation Validation Error</h4>
-            <p className="mt-0.5 text-xs text-rose-700">{error}</p>
-          </div>
-        </div>
-      )}
+      <FormErrorBanner message={error} />
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Section 1: Stay Dates & Occupants */}
-        <div className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-white p-5 shadow-xs space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-[var(--border)]">
-            <Calendar className="h-4 w-4 text-[var(--primary)]" />
-            <h3 className="font-semibold text-sm text-[var(--foreground)]">Stay Dates & Occupants</h3>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Step 1: Stay Dates & Occupants */}
+        <FormSectionCard
+          step={1}
+          accent="sky"
+          icon={<Calendar className="h-4.5 w-4.5" />}
+          title="Stay Dates & Number of Guests"
+          subtitle="Choose check-in and check-out dates, or tap a quick shortcut below."
+          headerRight={
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+              {nights} Night{nights > 1 ? "s" : ""} Stay
+            </span>
+          }
+        >
+          {/* Quick Date Presets */}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--foreground-muted)] mr-1">
+              Quick Dates:
+            </span>
+            {[
+              { label: "Check-In Today (1 Night)", offset: 0, nights: 1 },
+              { label: "Check-In Today (2 Nights)", offset: 0, nights: 2 },
+              { label: "Tomorrow (1 Night)", offset: 1, nights: 1 },
+              { label: "3 Nights Package", offset: 1, nights: 3 },
+            ].map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                onClick={() => applyQuickStay(preset.offset, preset.nights)}
+                className="px-3 py-1.5 rounded-full text-xs font-semibold bg-[var(--secondary)] hover:bg-sky-500/15 hover:text-sky-700 dark:hover:text-sky-300 border border-[var(--border)] transition-colors cursor-pointer"
+              >
+                {preset.label}
+              </button>
+            ))}
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                Check-in Date <span className="text-red-500">*</span>
-              </label>
+              <Label required>Check-In Date</Label>
               <Input
                 type="date"
                 value={checkInDate}
-                onChange={(e) => setCheckInDate(e.target.value)}
+                onChange={(e) => {
+                  const nextIn = e.target.value;
+                  setCheckInDate(nextIn);
+                  if (checkOutDate <= nextIn) {
+                    const d = new Date(nextIn);
+                    d.setDate(d.getDate() + 1);
+                    setCheckOutDate(d.toISOString().split("T")[0]);
+                  }
+                }}
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                Check-out Date <span className="text-red-500">*</span>
-              </label>
+              <Label required>Check-Out Date</Label>
               <Input
                 type="date"
                 value={checkOutDate}
@@ -260,338 +322,372 @@ export default function NewBookingPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                Adults (Age 12+) <span className="text-red-500">*</span>
-              </label>
-              <Input
-                type="number"
-                min="1"
-                max="10"
+              <Label required>Adults (Age 12+)</Label>
+              <QuantityStepper
                 value={adults}
-                onChange={(e) => setAdults(parseInt(e.target.value) || 1)}
-                required
+                min={1}
+                max={10}
+                onChange={setAdults}
+                unitLabel={adults === 1 ? "adult" : "adults"}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                Children
-              </label>
-              <Input
-                type="number"
-                min="0"
-                max="6"
+              <Label>Children</Label>
+              <QuantityStepper
                 value={children}
-                onChange={(e) => setChildren(parseInt(e.target.value) || 0)}
+                min={0}
+                max={6}
+                onChange={setChildren}
+                unitLabel={children === 1 ? "child" : "children"}
               />
             </div>
           </div>
+        </FormSectionCard>
 
-          <div className="pt-2 text-xs text-[var(--foreground-muted)] flex items-center gap-2">
-            <span className="font-medium text-slate-800">Stay Duration:</span>
-            <span className="bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-mono font-semibold">
-              {nights} Night{nights > 1 ? "s" : ""}
-            </span>
-          </div>
-        </div>
-
-        {/* Section 2: Room Category & Assignment */}
-        <div className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-white p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
-            <div className="flex items-center gap-2">
-              <BedDouble className="h-4 w-4 text-[var(--primary)]" />
-              <h3 className="font-semibold text-sm text-[var(--foreground)]">Room Category & Assignment</h3>
-            </div>
-            {loadingAvailability && (
-              <span className="text-xs text-[var(--primary)] animate-pulse">
-                Checking availability...
+        {/* Step 2: Room Category & Assignment */}
+        <FormSectionCard
+          step={2}
+          accent="garnet"
+          icon={<BedDouble className="h-4.5 w-4.5" />}
+          title="Choose Room Category & Room Number"
+          subtitle="Tap an available room category card to check rates and pick an optional room number."
+          headerRight={
+            loadingAvailability && (
+              <span className="text-xs font-bold text-[#881326] dark:text-[#E6CA8B] animate-pulse">
+                Checking live rooms...
               </span>
-            )}
-          </div>
-
+            )
+          }
+        >
           {roomTypes.length === 0 ? (
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-[var(--radius-md)] text-xs text-slate-600">
-              No room types configured. Please configure room categories in{" "}
-              <Link href="/rooms/types" className="text-[var(--primary)] underline font-medium">
+            <div className="p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl text-xs text-amber-800 dark:text-amber-200">
+              No room categories configured yet. Configure categories in{" "}
+              <Link href="/rooms/types" className="text-[#881326] dark:text-[#E6CA8B] underline font-bold">
                 Room Types
               </Link>{" "}
               first.
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
               {roomTypes.map((t) => {
                 const isSelected = selectedRoomTypeId === t.roomTypeId;
                 const isSoldOut = t.availableRooms === 0;
 
                 return (
-                  <div
+                  <button
                     key={t.roomTypeId}
-                    onClick={() => !isSoldOut && handleRoomTypeChange(t.roomTypeId)}
-                    className={`p-3.5 rounded-[var(--radius-lg)] border transition-all cursor-pointer ${
+                    type="button"
+                    disabled={isSoldOut}
+                    onClick={() => handleRoomTypeChange(t.roomTypeId)}
+                    className={cn(
+                      "p-4 rounded-xl border text-left transition-all cursor-pointer relative",
                       isSelected
-                        ? "border-[var(--primary)] bg-indigo-50/40 ring-2 ring-indigo-200"
+                        ? "border-[#881326] bg-[#881326]/[0.06] dark:bg-[#881326]/20 ring-2 ring-[#881326]/25 shadow-sm"
                         : isSoldOut
-                        ? "border-slate-200 bg-slate-50 opacity-60 cursor-not-allowed"
-                        : "border-[var(--border)] bg-white hover:border-slate-300"
-                    }`}
+                        ? "border-[var(--border)] bg-[var(--secondary)]/50 opacity-55 cursor-not-allowed"
+                        : "border-[var(--border)] bg-[var(--surface)] hover:border-[var(--border-strong)]"
+                    )}
                   >
-                    <div className="flex items-start justify-between gap-1 mb-1">
-                      <span className="font-semibold text-xs text-[var(--foreground)]">
-                        {t.roomTypeName}
-                      </span>
-                      <span className="text-[10px] font-mono px-1 py-0.5 rounded bg-slate-100 text-slate-700">
-                        {t.roomTypeCode}
-                      </span>
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="text-sm font-extrabold text-[var(--foreground)] block">
+                          {t.roomTypeName}
+                        </span>
+                        <span className="text-[10.5px] font-mono text-[var(--foreground-muted)]">
+                          {t.roomTypeCode}
+                        </span>
+                      </div>
+                      {isSelected && (
+                        <CheckCircle2 className="h-5 w-5 text-[#881326] dark:text-[#E6CA8B] shrink-0" />
+                      )}
                     </div>
 
-                    <div className="text-xs font-bold text-[var(--foreground)] mt-2">
-                      {formatCurrency(t.baseRate, currency)}{" "}
-                      <span className="text-[10px] font-normal text-[var(--foreground-muted)]">
+                    <div className="text-base font-black text-[#881326] dark:text-[#E6CA8B] mt-3 tabular-nums flex items-center gap-1.5 flex-wrap">
+                      <span>{formatCurrency(t.effectiveRate, currency)}</span>
+                      <span className="text-[11px] font-medium text-[var(--foreground-muted)]">
                         / night
                       </span>
+                      {t.hasDynamicPricing && (
+                        <span className="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                          Date Pricing
+                        </span>
+                      )}
                     </div>
 
-                    <div className="flex items-center justify-between mt-3 pt-2 border-t border-[var(--border)] text-[11px]">
-                      <span className="text-[var(--foreground-muted)]">Max {t.maxOccupancy} Guests</span>
+                    <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-[var(--border)] text-[11.5px]">
+                      <span className="text-[var(--foreground-muted)] font-medium">
+                        Max {t.maxOccupancy} Guests
+                      </span>
                       <span
-                        className={`font-semibold ${
-                          t.availableRooms > 0 ? "text-emerald-700" : "text-rose-600"
-                        }`}
+                        className={cn(
+                          "font-bold px-2 py-0.5 rounded-full text-[10.5px]",
+                          t.availableRooms > 0
+                            ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
+                            : "bg-rose-50 text-rose-600 dark:bg-rose-950/60 dark:text-rose-300"
+                        )}
                       >
-                        {t.availableRooms > 0 ? `${t.availableRooms} Available` : "Sold Out"}
+                        {t.availableRooms > 0 ? `${t.availableRooms} Free` : "Sold Out"}
                       </span>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
           )}
 
-          {/* Physical Room Assignment (Optional) */}
           {selectedType && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-[var(--border)]">
+            <div className="space-y-4 pt-3 border-t border-[var(--border)]">
               <div>
-                <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                  Specific Physical Room (Optional)
-                </label>
-                <Select
-                  value={selectedPhysicalRoomId}
-                  onChange={(e) => setSelectedPhysicalRoomId(e.target.value)}
-                >
-                  <option value="">-- Unassigned (Assign at Front Desk) --</option>
-                  {selectedType.physicalRooms.map((rm) => (
-                    <option key={rm.id} value={rm.id}>
-                      Room {rm.room_number} {rm.room_name ? `(${rm.room_name})` : ""}{" "}
-                      {rm.floor_name ? `• ${rm.floor_name}` : ""}
-                    </option>
-                  ))}
-                </Select>
-                <p className="text-[11px] text-[var(--foreground-muted)] mt-1">
-                  You can allocate a physical room number now or leave unassigned for front desk arrival allocation.
-                </p>
+                <Label>Pick Room Number Now (Optional)</Label>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedPhysicalRoomId("");
+                      setCustomRate(selectedType.effectiveRate);
+                    }}
+                    className={cn(
+                      "px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer",
+                      selectedPhysicalRoomId === ""
+                        ? "bg-[#881326] text-white border-[#881326] shadow-xs"
+                        : "bg-[var(--secondary)] text-[var(--foreground-muted)] border-[var(--border)] hover:text-[var(--foreground)]"
+                    )}
+                  >
+                    Assign Later at Check-In
+                  </button>
+                  {selectedType.physicalRooms.map((rm) => {
+                    const selected = selectedPhysicalRoomId === rm.id;
+                    return (
+                      <button
+                        key={rm.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedPhysicalRoomId(rm.id);
+                          setCustomRate(rm.effectiveRate);
+                        }}
+                        className={cn(
+                          "px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer",
+                          selected
+                            ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                            : "bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)] hover:border-emerald-500/50"
+                        )}
+                      >
+                        Room {rm.room_number}
+                        {rm.room_name ? ` · ${rm.room_name}` : ""}
+                        {rm.hasDynamicPricing ? ` (${formatCurrency(rm.effectiveRate, currency)})` : ""}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                  Nightly Rate Override ({currency})
-                </label>
+              <div className="max-w-sm">
+                <Label>Nightly Tariff Override ({currency})</Label>
                 <Input
                   type="number"
                   min="0"
                   step="0.01"
+                  leftElement={<IndianRupee className="h-4 w-4 text-[var(--primary)]" />}
                   value={customRate}
-                  onChange={(e) => setCustomRate(e.target.value === "" ? "" : parseFloat(e.target.value))}
+                  onChange={(e) =>
+                    setCustomRate(e.target.value === "" ? "" : parseFloat(e.target.value))
+                  }
                 />
-                <p className="text-[11px] text-[var(--foreground-muted)] mt-1">
-                  Defaults to category base rate ({formatCurrency(selectedType.baseRate, currency)}).
+                <p className="text-[11px] text-[var(--foreground-muted)] mt-1.5">
+                  Standard category rate is {formatCurrency(selectedType.baseRate, currency)}.{" "}
+                  {selectedType.hasDynamicPricing
+                    ? `Date-wise pricing averages ${formatCurrency(selectedType.effectiveRate, currency)}/night across these dates.`
+                    : "Adjust only for custom negotiated deals."}
                 </p>
+                {selectedType.hasDynamicPricing && selectedType.nightlyBreakdown.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-1.5">
+                    {selectedType.nightlyBreakdown.slice(0, 10).map((night) => (
+                      <span
+                        key={night.date}
+                        className={cn(
+                          "px-2 py-0.5 rounded-md text-[10.5px] font-semibold border tabular-nums",
+                          night.isOverride
+                            ? "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30"
+                            : "bg-[var(--secondary)] text-[var(--foreground-muted)] border-[var(--border)]"
+                        )}
+                      >
+                        {night.date.slice(5)}: {formatCurrency(night.rate, currency)}
+                        {night.label ? ` (${night.label})` : ""}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           )}
-        </div>
+        </FormSectionCard>
 
-        {/* Section 3: Guest Profile Details */}
-        <div className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-white p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
-            <div className="flex items-center gap-2">
-              <User className="h-4 w-4 text-[var(--primary)]" />
-              <h3 className="font-semibold text-sm text-[var(--foreground)]">Primary Guest Details</h3>
-            </div>
-            {selectedGuest && (
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-medium border border-emerald-200">
-                Existing Guest Selected
+        {/* Step 3: Primary Guest Details */}
+        <FormSectionCard
+          step={3}
+          accent="emerald"
+          icon={<User className="h-4.5 w-4.5" />}
+          title="Guest Contact Information"
+          subtitle="Search a returning guest by phone/name, or type details for a new guest."
+          headerRight={
+            selectedGuest && (
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 text-xs font-bold border border-emerald-200 dark:border-emerald-800">
+                <Sparkles className="h-3.5 w-3.5" />
+                Returning Guest Linked
               </span>
-            )}
-          </div>
-
+            )
+          }
+        >
           <div>
-            <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-              Search Existing Guest (CRM Lookup)
-            </label>
+            <Label>Search Existing Guest (Optional)</Label>
             <GuestLookup
               propertyId={activePropertyId || ""}
               selectedGuest={selectedGuest}
               onSelectGuest={handleSelectGuest}
-              placeholder="Type guest name, email, or phone number to search CRM..."
+              placeholder="Search returning guest by name, phone number, or email..."
             />
           </div>
 
-          <div className="pt-2 border-t border-[var(--border)]">
-            <p className="text-xs font-medium text-[var(--foreground-muted)] mb-3">
-              {selectedGuest ? "Guest details auto-populated from CRM (editable):" : "Or enter guest contact details directly to register:"}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[var(--border)]">
             <div>
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                First Name <span className="text-red-500">*</span>
-              </label>
+              <Label required>First Name</Label>
               <Input
                 value={firstName}
                 onChange={(e) => setFirstName(e.target.value)}
-                placeholder="e.g. John"
+                leftElement={<User className="h-4 w-4" />}
+                placeholder="e.g. Anirban"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                Last Name <span className="text-red-500">*</span>
-              </label>
+              <Label required>Last Name</Label>
               <Input
                 value={lastName}
                 onChange={(e) => setLastName(e.target.value)}
-                placeholder="e.g. Doe"
+                leftElement={<User className="h-4 w-4" />}
+                placeholder="e.g. Chatterjee"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                Email Address
-              </label>
-              <Input
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="e.g. john.doe@example.com"
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                Phone Number
-              </label>
+              <Label>Phone Number</Label>
               <Input
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
+                leftElement={<Phone className="h-4 w-4" />}
                 placeholder="e.g. +91 98765 43210"
               />
             </div>
 
+            <div>
+              <Label>Email Address</Label>
+              <Input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                leftElement={<Mail className="h-4 w-4" />}
+                placeholder="e.g. guest@example.com"
+              />
+            </div>
+
             <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                Nationality
-              </label>
+              <Label>Nationality</Label>
               <Input
                 value={nationality}
                 onChange={(e) => setNationality(e.target.value)}
-                placeholder="e.g. Indian, American, British"
+                leftElement={<Globe className="h-4 w-4" />}
+                placeholder="e.g. Indian"
               />
             </div>
           </div>
-        </div>
+        </FormSectionCard>
 
-        {/* Section 4: Channel & Notes */}
-        <div className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-white p-5 shadow-xs space-y-4">
-          <div className="flex items-center gap-2 pb-3 border-b border-[var(--border)]">
-            <FileText className="h-4 w-4 text-[var(--primary)]" />
-            <h3 className="font-semibold text-sm text-[var(--foreground)]">Booking Source & Notes</h3>
+        {/* Step 4: Booking Source & Notes */}
+        <FormSectionCard
+          step={4}
+          accent="amber"
+          icon={<FileText className="h-4.5 w-4.5" />}
+          title="Booking Source & Notes"
+          subtitle="Tap how this reservation came in and add any special guest requests."
+        >
+          <div>
+            <Label>Where Did This Booking Come From?</Label>
+            <ChoicePillGroup
+              options={BOOKING_SOURCE_OPTIONS}
+              value={bookingSource}
+              onChange={setBookingSource}
+              columns={3}
+            />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                Booking Source
-              </label>
-              <Select
-                value={bookingSource}
-                onChange={(e) => setBookingSource(e.target.value as BookingSource)}
-              >
-                <option value="DIRECT">Direct (Front Desk Walk-in / Direct Call)</option>
-                <option value="WALK_IN">Walk-In Guest</option>
-                <option value="PHONE">Phone Reservation</option>
-                <option value="EMAIL">Email Inquiry</option>
-                <option value="WEBSITE">Direct Brand Website</option>
-                <option value="OTA">Online Travel Agent (OTA)</option>
-                <option value="CORPORATE">Corporate Contract</option>
-                <option value="TRAVEL_AGENT">Travel Agent</option>
-                <option value="OTHER">Other Channels</option>
-              </Select>
-            </div>
-
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
             <div>
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                Special Requests (Guest Facing)
-              </label>
+              <Label>Guest Special Requests</Label>
               <Textarea
                 value={specialRequests}
                 onChange={(e) => setSpecialRequests(e.target.value)}
-                placeholder="e.g. Quiet room requested, high floor, extra pillows..."
+                placeholder="Early check-in, ground floor room, extra pillow, temple pickup..."
                 rows={3}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-                Internal Staff Notes (Private)
-              </label>
+              <Label>Private Staff Notes</Label>
               <Textarea
                 value={internalNotes}
                 onChange={(e) => setInternalNotes(e.target.value)}
-                placeholder="e.g. VIP returning customer, corporate billing approval pending..."
+                placeholder="Internal reception remarks (hidden from guest)..."
                 rows={3}
               />
             </div>
           </div>
-        </div>
+        </FormSectionCard>
 
-        {/* Section 5: Rate Calculation & Confirm */}
-        <div className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-white p-5 shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
-            <span className="font-semibold text-sm text-[var(--foreground)]">Reservation Summary & Subtotal</span>
-            <span className="text-xs text-[var(--foreground-muted)]">
-              {nights} night{nights > 1 ? "s" : ""} × {formatCurrency(effectiveRate, currency)}
-            </span>
+        {/* Step 5: Summary & Confirm */}
+        <div
+          className="rounded-2xl p-5 sm:p-6 border border-[#E6CA8B]/30 shadow-xl text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+          style={{
+            background: "linear-gradient(135deg, #18080C 0%, #280D14 55%, #421420 100%)",
+          }}
+        >
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#E6CA8B]">
+              Reservation Summary · {nights} Night{nights > 1 ? "s" : ""} × {formatCurrency(effectiveRate, currency)}
+            </p>
+            <div className="flex items-baseline gap-3 mt-1">
+              <span className="text-2xl sm:text-3xl font-black text-white tabular-nums">
+                {formatCurrency(totalAmount, currency)}
+              </span>
+              <span className="text-xs text-[#F3E7CC]/75">
+                {selectedType?.roomTypeName || "Select a room category"}
+              </span>
+            </div>
           </div>
 
-          <div className="flex items-baseline justify-between pt-2">
-            <div>
-              <div className="text-xs text-[var(--foreground-muted)]">Estimated Room Subtotal</div>
-              <div className="text-xs text-slate-500">Taxes, incidentals & billing folios handled in Phase 16</div>
-            </div>
-            <div className="text-2xl font-bold text-[var(--foreground)]">
-              {formatCurrency(totalAmount, currency)}
-            </div>
-          </div>
-
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--border)]">
+          <div className="flex items-center gap-3 shrink-0">
             <Link href="/bookings">
-              <Button type="button" variant="outline" size="sm" disabled={submitting}>
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                disabled={submitting}
+                className="border-white/25 bg-white/10 text-white hover:bg-white/20"
+              >
                 Cancel
               </Button>
             </Link>
             <Button
               type="submit"
-              variant="primary"
-              size="sm"
+              size="md"
               disabled={submitting || !selectedRoomTypeId || roomTypes.length === 0}
-              className="gap-1.5"
+              className="gap-2 font-extrabold bg-gradient-to-r from-[#D4AF37] via-[#E6CA8B] to-[#F3E7CC] text-[#18080C] hover:brightness-105 shadow-lg px-6"
             >
-              <CheckCircle2 className="h-4 w-4" />
-              {submitting ? "Confirming Reservation..." : "Confirm & Create Booking"}
+              <CheckCircle2 className="h-4.5 w-4.5" />
+              {submitting ? "Creating Booking..." : "Confirm & Create Booking"}
             </Button>
           </div>
         </div>

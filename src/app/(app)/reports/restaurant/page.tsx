@@ -20,7 +20,7 @@ import { UtensilsCrossed, DollarSign, CheckCircle2, ShoppingBag } from "lucide-r
 
 export default function RestaurantReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -32,6 +32,7 @@ export default function RestaurantReportPage() {
   const [report, setReport] = React.useState<RestaurantReportData | null>(null);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchRestaurantReportAction(propertyId, {
@@ -51,6 +52,7 @@ export default function RestaurantReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchRestaurantReportAction(propertyId, {
           preset,
@@ -143,7 +145,7 @@ export default function RestaurantReportPage() {
           value={report?.summary.totalOrders.current || 0}
           metric={report?.summary.totalOrders}
           subtitle="All order types"
-          icon={<UtensilsCrossed className="w-4 h-4 text-indigo-500" />}
+          icon={<UtensilsCrossed className="w-4 h-4 text-red-500" />}
           variant="indigo"
         />
 
@@ -151,7 +153,7 @@ export default function RestaurantReportPage() {
           title="Completed Orders"
           value={report?.summary.completedOrders || 0}
           subtitle="Fulfilled and billed"
-          icon={<CheckCircle2 className="w-4 h-4 text-blue-500" />}
+          icon={<CheckCircle2 className="w-4 h-4 text-rose-500" />}
         />
 
         <KpiCard
@@ -185,7 +187,7 @@ export default function RestaurantReportPage() {
                     <td className="py-2 px-4 font-semibold text-foreground">{o.orderType}</td>
                     <td className="py-2 px-3 font-mono">{o.orderCount}</td>
                     <td className="py-2 px-3 font-mono font-medium text-foreground">{formatCurrency(o.grossSales, currency)}</td>
-                    <td className="py-2 px-4 text-right font-medium text-indigo-600">{o.percentage}%</td>
+                    <td className="py-2 px-4 text-right font-medium text-red-600">{o.percentage}%</td>
                   </tr>
                 ))
               ) : (

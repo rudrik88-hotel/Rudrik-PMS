@@ -28,7 +28,7 @@ import type {
 
 export default function OwnerBusinessIntelligencePage() {
   const { currentProperty, loading: authLoading } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Property";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("THIS_MONTH");
@@ -39,8 +39,9 @@ export default function OwnerBusinessIntelligencePage() {
   const [isExporting, setIsExporting] = React.useState(false);
   const [report, setReport] = React.useState<OwnerBusinessReportData | null>(null);
 
-  // Load report data
+  // Load report data (do not overwrite startDate/endDate state inside fetch to avoid double-fetch)
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     try {
       const res = await fetchOwnerBusinessReportAction(propertyId, {
         preset,
@@ -50,8 +51,6 @@ export default function OwnerBusinessIntelligencePage() {
       });
       if (res.data) {
         setReport(res.data);
-        if (!startDate) setStartDate(res.data.dateRange.startDate);
-        if (!endDate) setEndDate(res.data.dateRange.endDate);
       }
     } catch (err) {
       console.error("Failed to load owner business report:", err);
@@ -61,9 +60,10 @@ export default function OwnerBusinessIntelligencePage() {
   }, [propertyId, preset, comparison, startDate, endDate]);
 
   React.useEffect(() => {
+    if (!propertyId) return;
     setIsLoading(true);
     void loadData();
-  }, [loadData]);
+  }, [propertyId, loadData]);
 
   // Reports are loaded on-demand when filters change (see loadData dependency above).
   // A 60s fallback refresh ensures data stays fresh without hammering the server.

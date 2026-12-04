@@ -43,7 +43,7 @@ import {
 
 export default function StaffReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -64,6 +64,7 @@ export default function StaffReportPage() {
   const [isDrawerOpen, setIsDrawerOpen] = React.useState(false);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchStaffReportAction(propertyId, {
@@ -83,6 +84,7 @@ export default function StaffReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchStaffReportAction(propertyId, {
           preset,
@@ -203,7 +205,7 @@ export default function StaffReportPage() {
         return <Badge showDot={false} className="bg-red-500/10 text-red-700 dark:text-red-400 border border-red-500/30 text-[10px]">Absent</Badge>;
       case "ON_LEAVE":
       case "LEAVE":
-        return <Badge showDot={false} className="bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/30 text-[10px]">On Leave</Badge>;
+        return <Badge showDot={false} className="bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-emerald-500/30 text-[10px]">On Leave</Badge>;
       default:
         return <Badge showDot={false} className="text-muted-foreground text-[10px] border">Not Logged</Badge>;
     }
@@ -252,9 +254,9 @@ export default function StaffReportPage() {
         <div className="p-4 rounded-xl border border-border/70 bg-card shadow-xs">
           <div className="flex items-center justify-between text-muted-foreground mb-1">
             <span className="text-xs font-medium">Assigned Work</span>
-            <Briefcase className="w-4 h-4 text-blue-500" />
+            <Briefcase className="w-4 h-4 text-rose-500" />
           </div>
-          <p className="text-2xl font-bold font-mono text-blue-600 dark:text-blue-400">
+          <p className="text-2xl font-bold font-mono text-rose-600 dark:text-rose-400">
             {report?.summary.currentlyAssignedCount || 0}
           </p>
           <span className="text-[11px] text-muted-foreground">Queued tasks</span>
@@ -431,7 +433,7 @@ export default function StaffReportPage() {
             <CardHeader className="p-4 pb-2 border-b border-border/50 bg-muted/20">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-sm font-bold flex items-center gap-2">
-                  <Bell className="w-4 h-4 text-blue-500" />
+                  <Bell className="w-4 h-4 text-rose-500" />
                   Guest Services
                 </CardTitle>
                 <Badge showDot={false} className="text-[10px] uppercase font-mono border border-border">
@@ -682,7 +684,7 @@ export default function StaffReportPage() {
                       </Badge>
                     </td>
                     <td className="py-2.5 px-3">{getAttendanceBadge(staff.attendanceToday)}</td>
-                    <td className="py-2.5 px-3 text-center font-mono font-semibold text-blue-600 dark:text-blue-400">
+                    <td className="py-2.5 px-3 text-center font-mono font-semibold text-rose-600 dark:text-rose-400">
                       {staff.assignedCount}
                     </td>
                     <td className="py-2.5 px-3 text-center font-mono font-semibold text-amber-600 dark:text-amber-400">

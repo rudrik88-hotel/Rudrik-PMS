@@ -8,6 +8,7 @@ export interface AuthActionResult {
   success: boolean;
   error?: string;
   message?: string;
+  redirectTo?: string;
 }
 
 /**
@@ -19,7 +20,11 @@ export async function signInAction(
 ): Promise<AuthActionResult> {
   const email = formData.get("email") as string;
   const password = formData.get("password") as string;
-  const redirectTo = (formData.get("redirectTo") as string) || "/dashboard";
+  const rawRedirect = (formData.get("redirectTo") as string) || "/dashboard";
+  const redirectTo =
+    rawRedirect.startsWith("/") && !rawRedirect.startsWith("//")
+      ? rawRedirect
+      : "/dashboard";
 
   if (!email || !password) {
     return { success: false, error: "Please provide both email and password." };
@@ -36,8 +41,7 @@ export async function signInAction(
     return { success: false, error: error.message };
   }
 
-  // Redirect to target path upon successful sign-in
-  redirect(redirectTo);
+  return { success: true, redirectTo };
 }
 
 /**
@@ -82,7 +86,7 @@ export async function signUpAction(
 
   // If user session exists immediately (email confirmation disabled), proceed to onboarding
   if (data.session) {
-    redirect("/onboarding");
+    return { success: true, redirectTo: "/onboarding" };
   }
 
   // If email confirmation is required:
@@ -167,7 +171,7 @@ export async function resetPasswordAction(
     return { success: false, error: error.message };
   }
 
-  redirect("/dashboard");
+  return { success: true, redirectTo: "/dashboard" };
 }
 
 /**
@@ -177,7 +181,9 @@ export async function switchActivePropertyAction(propertyId: string): Promise<vo
   const cookieStore = await cookies();
   cookieStore.set("stayhub_active_property_id", propertyId, {
     path: "/",
-    httpOnly: true,
+    // Must be readable by client-side AuthProvider on reload/hydration
+    httpOnly: false,
     sameSite: "lax",
+    maxAge: 60 * 60 * 24 * 30,
   });
 }

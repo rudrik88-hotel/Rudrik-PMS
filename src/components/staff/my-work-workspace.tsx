@@ -449,10 +449,10 @@ export function MyWorkWorkspace() {
     <div className="space-y-6">
       {/* ── WORKSPACE HERO BANNER ── */}
       <div
-        className="relative overflow-hidden rounded-[var(--radius-2xl)] p-6 sm:p-7 border border-white/10"
+        className="relative overflow-hidden rounded-[var(--radius-2xl)] p-6 sm:p-7 border border-[#E6CA8B]/20"
         style={{
-          background: "linear-gradient(135deg, #091224 0%, #0F1D3D 50%, #152654 100%)",
-          boxShadow: "0 16px 40px rgba(10,20,45,0.25)",
+          background: "linear-gradient(135deg, #18080C 0%, #280D14 50%, #4A1522 100%)",
+          boxShadow: "0 16px 40px rgba(7,23,18,0.32)",
         }}
       >
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -461,14 +461,14 @@ export function MyWorkWorkspace() {
               src={profile?.avatar_url || undefined}
               name={profile?.full_name || user?.email || "Staff"}
               size="lg"
-              className="border-2 border-white/20 shadow-md ring-2 ring-indigo-500/30"
+              className="border-2 border-white/20 shadow-md ring-2 ring-red-500/30"
             />
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className="text-xl sm:text-2xl font-black text-white tracking-tight font-heading">
                   {profile?.full_name || user?.email?.split("@")[0]}
                 </span>
-                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+                <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-red-500/20 text-red-300 border border-red-400/30">
                   {currentRole || "Staff Member"}
                 </span>
               </div>
@@ -511,12 +511,12 @@ export function MyWorkWorkspace() {
 
       {/* ── WORKLOAD SUMMARY KPIS ── */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
-        <div className="stayhub-card p-4 flex items-center gap-3.5 border-l-4 border-l-indigo-500">
-          <div className="h-10 w-10 rounded-xl bg-indigo-500/10 text-indigo-600 flex items-center justify-center shrink-0">
+        <div className="stayhub-card p-4 flex items-center gap-3.5 border-l-4 border-l-rose-600 bg-gradient-to-br from-[var(--card)] to-rose-50/75 dark:to-rose-950/20">
+          <div className="h-10.5 w-10.5 rounded-xl bg-rose-600/15 text-rose-700 dark:text-rose-300 flex items-center justify-center shrink-0">
             <Clock className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[10.5px] font-bold text-[var(--foreground-muted)] uppercase tracking-wider">
+            <p className="text-[11px] font-bold text-[var(--foreground-muted)] uppercase tracking-wider">
               Pending / Assigned
             </p>
             <p className="text-2xl font-black text-[var(--foreground)] font-mono">
@@ -525,12 +525,12 @@ export function MyWorkWorkspace() {
           </div>
         </div>
 
-        <div className="stayhub-card p-4 flex items-center gap-3.5 border-l-4 border-l-amber-500">
-          <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center shrink-0">
+        <div className="stayhub-card p-4 flex items-center gap-3.5 border-l-4 border-l-amber-600 bg-gradient-to-br from-[var(--card)] to-amber-50/75 dark:to-amber-950/20">
+          <div className="h-10.5 w-10.5 rounded-xl bg-amber-600/15 text-amber-800 dark:text-amber-300 flex items-center justify-center shrink-0">
             <Play className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[10.5px] font-bold text-[var(--foreground-muted)] uppercase tracking-wider">
+            <p className="text-[11px] font-bold text-[var(--foreground-muted)] uppercase tracking-wider">
               In Progress
             </p>
             <p className="text-2xl font-black text-[var(--foreground)] font-mono">
@@ -539,12 +539,12 @@ export function MyWorkWorkspace() {
           </div>
         </div>
 
-        <div className="stayhub-card p-4 flex items-center gap-3.5 border-l-4 border-l-emerald-500">
-          <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
+        <div className="stayhub-card p-4 flex items-center gap-3.5 border-l-4 border-l-emerald-600 bg-gradient-to-br from-[var(--card)] to-emerald-50/75 dark:to-emerald-950/20">
+          <div className="h-10.5 w-10.5 rounded-xl bg-emerald-600/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
             <CheckCircle2 className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[10.5px] font-bold text-[var(--foreground-muted)] uppercase tracking-wider">
+            <p className="text-[11px] font-bold text-[var(--foreground-muted)] uppercase tracking-wider">
               Completed Today
             </p>
             <p className="text-2xl font-black text-[var(--foreground)] font-mono">
@@ -553,15 +553,15 @@ export function MyWorkWorkspace() {
           </div>
         </div>
 
-        <div className="stayhub-card p-4 flex items-center gap-3.5 border-l-4 border-l-cyan-500">
-          <div className="h-10 w-10 rounded-xl bg-cyan-500/10 text-cyan-600 flex items-center justify-center shrink-0">
+        <div className="stayhub-card p-4 flex items-center gap-3.5 border-l-4 border-l-sky-600 bg-gradient-to-br from-[var(--card)] to-sky-50/75 dark:to-sky-950/20">
+          <div className="h-10.5 w-10.5 rounded-xl bg-sky-600/15 text-sky-700 dark:text-sky-300 flex items-center justify-center shrink-0">
             <CheckCheck className="h-5 w-5" />
           </div>
           <div>
-            <p className="text-[10.5px] font-bold text-[var(--foreground-muted)] uppercase tracking-wider">
+            <p className="text-[11px] font-bold text-[var(--foreground-muted)] uppercase tracking-wider">
               Total Resolved
             </p>
-            <p className="text-2xl font-black text-cyan-600 dark:text-cyan-400 font-mono">
+            <p className="text-2xl font-black text-sky-800 dark:text-sky-300 font-mono">
               {metrics.totalResolvedAllTime}
             </p>
           </div>
@@ -570,19 +570,19 @@ export function MyWorkWorkspace() {
 
       {/* ── DOMAIN & STATUS FILTER TABS ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-card border border-border/80 shadow-xs">
+        <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)] shadow-xs">
           <button
             type="button"
             onClick={() => setActiveDomainTab("ALL")}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer",
+              "px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer",
               activeDomainTab === "ALL"
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                ? "bg-[var(--primary)] text-white shadow-xs"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]"
             )}
           >
             <span>All Tasks</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white/20">
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/15">
               {housekeepingTasks.length + maintenanceOrders.length + guestRequests.length}
             </span>
           </button>
@@ -591,15 +591,15 @@ export function MyWorkWorkspace() {
             type="button"
             onClick={() => setActiveDomainTab("HOUSEKEEPING")}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer",
+              "px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer",
               activeDomainTab === "HOUSEKEEPING"
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                ? "bg-emerald-700 text-white shadow-xs"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]"
             )}
           >
-            <Sparkles className="h-3.5 w-3.5 text-emerald-500" />
+            <Sparkles className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Housekeeping</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-muted text-foreground">
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[var(--secondary)] text-[var(--foreground)]">
               {housekeepingTasks.length}
             </span>
           </button>
@@ -608,15 +608,15 @@ export function MyWorkWorkspace() {
             type="button"
             onClick={() => setActiveDomainTab("MAINTENANCE")}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer",
+              "px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer",
               activeDomainTab === "MAINTENANCE"
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                ? "bg-amber-700 text-white shadow-xs"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]"
             )}
           >
-            <Wrench className="h-3.5 w-3.5 text-indigo-500" />
+            <Wrench className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
             <span>Maintenance</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-muted text-foreground">
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[var(--secondary)] text-[var(--foreground)]">
               {maintenanceOrders.length}
             </span>
           </button>
@@ -625,28 +625,30 @@ export function MyWorkWorkspace() {
             type="button"
             onClick={() => setActiveDomainTab("GUEST_REQUESTS")}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer",
+              "px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer",
               activeDomainTab === "GUEST_REQUESTS"
-                ? "bg-primary text-primary-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                ? "bg-[#881326] text-white shadow-xs"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]"
             )}
           >
-            <Bell className="h-3.5 w-3.5 text-amber-500" />
+            <Bell className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
             <span>Guest Requests</span>
-            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-muted text-foreground">
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[var(--secondary)] text-[var(--foreground)]">
               {guestRequests.length}
             </span>
           </button>
         </div>
 
         {/* Status Filter */}
-        <div className="flex items-center gap-1.5 p-1 rounded-xl bg-card border border-border/80 text-xs font-semibold">
+        <div className="flex items-center gap-1.5 p-1.5 rounded-xl bg-[var(--card)] border border-[var(--card-border)] shadow-xs text-xs font-semibold">
           <button
             type="button"
             onClick={() => setActiveStatusFilter("ALL")}
             className={cn(
-              "px-2.5 py-1 rounded-lg transition-all cursor-pointer",
-              activeStatusFilter === "ALL" ? "bg-muted text-foreground font-bold" : "text-muted-foreground hover:text-foreground"
+              "px-3 py-1.5 rounded-lg transition-all cursor-pointer",
+              activeStatusFilter === "ALL"
+                ? "bg-[var(--secondary)] text-[var(--foreground)] font-extrabold"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
             All Statuses
@@ -655,8 +657,10 @@ export function MyWorkWorkspace() {
             type="button"
             onClick={() => setActiveStatusFilter("ACTIVE")}
             className={cn(
-              "px-2.5 py-1 rounded-lg transition-all cursor-pointer",
-              activeStatusFilter === "ACTIVE" ? "bg-indigo-500/20 text-indigo-400 font-bold" : "text-muted-foreground hover:text-foreground"
+              "px-3 py-1.5 rounded-lg transition-all cursor-pointer",
+              activeStatusFilter === "ACTIVE"
+                ? "bg-rose-600/15 text-rose-800 dark:text-rose-300 font-extrabold"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
             Assigned ({metrics.totalAssigned})
@@ -665,8 +669,10 @@ export function MyWorkWorkspace() {
             type="button"
             onClick={() => setActiveStatusFilter("IN_PROGRESS")}
             className={cn(
-              "px-2.5 py-1 rounded-lg transition-all cursor-pointer",
-              activeStatusFilter === "IN_PROGRESS" ? "bg-amber-500/20 text-amber-400 font-bold" : "text-muted-foreground hover:text-foreground"
+              "px-3 py-1.5 rounded-lg transition-all cursor-pointer",
+              activeStatusFilter === "IN_PROGRESS"
+                ? "bg-amber-600/15 text-amber-800 dark:text-amber-300 font-extrabold"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
             In Progress ({metrics.totalInProgress})
@@ -675,8 +681,10 @@ export function MyWorkWorkspace() {
             type="button"
             onClick={() => setActiveStatusFilter("COMPLETED")}
             className={cn(
-              "px-2.5 py-1 rounded-lg transition-all cursor-pointer",
-              activeStatusFilter === "COMPLETED" ? "bg-emerald-500/20 text-emerald-400 font-bold" : "text-muted-foreground hover:text-foreground"
+              "px-3 py-1.5 rounded-lg transition-all cursor-pointer",
+              activeStatusFilter === "COMPLETED"
+                ? "bg-emerald-600/15 text-emerald-800 dark:text-emerald-300 font-extrabold"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
             Resolved ({metrics.totalResolvedAllTime})
@@ -719,7 +727,7 @@ export function MyWorkWorkspace() {
             {(activeDomainTab === "ALL" || activeDomainTab === "HOUSEKEEPING") && filteredHk.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-600 dark:text-[#F3E7CC]/85 flex items-center gap-2">
                     <Sparkles className="h-4 w-4 text-emerald-500" />
                     <span>Housekeeping Tasks ({filteredHk.length})</span>
                   </h3>
@@ -751,7 +759,7 @@ export function MyWorkWorkspace() {
                                     ? "bg-rose-500/20 text-rose-600"
                                     : t.priority === "HIGH"
                                     ? "bg-amber-500/20 text-amber-700"
-                                    : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400"
+                                    : "bg-slate-100 text-slate-600 dark:bg-[#241116] dark:text-[#E6CA8B]/80"
                                 )}
                               >
                                 {t.priority}
@@ -767,7 +775,7 @@ export function MyWorkWorkspace() {
                                   ? "bg-purple-500/20 text-purple-700"
                                   : t.status === "COMPLETED"
                                   ? "bg-emerald-500/20 text-emerald-700"
-                                  : "bg-blue-500/20 text-blue-700"
+                                  : "bg-rose-500/20 text-rose-700"
                               )}
                             >
                               {t.status.replace("_", " ")}
@@ -826,8 +834,8 @@ export function MyWorkWorkspace() {
             {(activeDomainTab === "ALL" || activeDomainTab === "MAINTENANCE") && filteredMaint.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-2">
-                    <Wrench className="h-4 w-4 text-indigo-500" />
+                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-600 dark:text-[#F3E7CC]/85 flex items-center gap-2">
+                    <Wrench className="h-4 w-4 text-red-500" />
                     <span>Maintenance Work Orders ({filteredMaint.length})</span>
                   </h3>
                 </div>
@@ -857,7 +865,7 @@ export function MyWorkWorkspace() {
                                   ? "bg-purple-500/20 text-purple-700"
                                   : w.status === "RESOLVED"
                                   ? "bg-emerald-500/20 text-emerald-700"
-                                  : "bg-blue-500/20 text-blue-700"
+                                  : "bg-rose-500/20 text-rose-700"
                               )}
                             >
                               {w.status.replace("_", " ")}
@@ -870,7 +878,7 @@ export function MyWorkWorkspace() {
                                 Room {w.room.room_number}
                               </span>
                             ) : (
-                              <span className="font-semibold text-indigo-600">Facility / Common Area</span>
+                              <span className="font-semibold text-red-600">Facility / Common Area</span>
                             )}
                             <span>•</span>
                             <span className="uppercase text-[10px] font-bold text-slate-500">{w.category}</span>
@@ -923,7 +931,7 @@ export function MyWorkWorkspace() {
             {(activeDomainTab === "ALL" || activeDomainTab === "GUEST_REQUESTS") && filteredGuest.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-600 dark:text-slate-300 flex items-center gap-2">
+                  <h3 className="text-sm font-black uppercase tracking-wider text-slate-600 dark:text-[#F3E7CC]/85 flex items-center gap-2">
                     <Bell className="h-4 w-4 text-amber-500" />
                     <span>Guest Service Requests ({filteredGuest.length})</span>
                   </h3>
@@ -947,7 +955,7 @@ export function MyWorkWorkspace() {
                                   ? "bg-amber-500 text-slate-950"
                                   : r.status === "COMPLETED"
                                   ? "bg-emerald-500/20 text-emerald-700"
-                                  : "bg-blue-500/20 text-blue-700"
+                                  : "bg-rose-500/20 text-rose-700"
                               )}
                             >
                               {r.status}
@@ -1009,14 +1017,14 @@ export function MyWorkWorkspace() {
 
             {/* Empty State */}
             {!hasAnyItems && (
-              <div className="stayhub-card p-12 text-center">
-                <div className="h-12 w-12 rounded-2xl bg-emerald-500/10 text-emerald-500 flex items-center justify-center mx-auto mb-3">
-                  <CheckCircle2 className="h-6 w-6" />
+              <div className="stayhub-card p-12 text-center bg-gradient-to-b from-[var(--card)] to-[var(--surface)]">
+                <div className="h-14 w-14 rounded-2xl bg-emerald-600/14 border border-emerald-600/25 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mx-auto mb-3.5 shadow-2xs">
+                  <CheckCircle2 className="h-7 w-7" />
                 </div>
-                <h3 className="text-base font-bold text-[var(--foreground)] font-heading">
+                <h3 className="text-lg font-extrabold text-[var(--foreground)] font-heading">
                   {activeStatusFilter === "COMPLETED" ? "No Resolved Tasks Yet" : "You Have No Tasks In This View"}
                 </h3>
-                <p className="text-xs text-[var(--foreground-muted)] max-w-sm mx-auto mt-1">
+                <p className="text-sm text-[var(--foreground-muted)] max-w-md mx-auto mt-1.5 leading-relaxed">
                   {activeStatusFilter === "COMPLETED"
                     ? "When you finish tasks and work orders, they will show up here as your resolved tickets history."
                     : "You are all caught up! When a task is assigned or updated, it will appear here in real time."}

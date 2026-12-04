@@ -1,204 +1,334 @@
 import {
-  LayoutDashboard,
-  CalendarDays,
-  MonitorCheck,
+  LayoutGrid,
+  ClipboardList,
+  UserCircle2,
+  ConciergeBell,
+  CalendarRange,
   BedDouble,
+  BadgeIndianRupee,
   Users,
-  Sparkles,
-  Wrench,
-  UtensilsCrossed,
-  ChefHat,
+  BellRing,
+  Boxes,
   QrCode,
+  Utensils,
+  Flame,
+  SlidersHorizontal,
+  BookOpenText,
+  ReceiptIndianRupee,
+  WalletCards,
   UsersRound,
-  Receipt,
-  Wallet,
-  TrendingUp,
-  Settings,
-  Bell,
+  CalendarCheck2,
+  BarChart3,
+  Settings2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { PermissionKey } from "@/lib/auth/permissions";
 
 // ============================================================
-// NAVIGATION CONFIG — StayHub
-//
-// Central source of truth for all navigation items.
-// RBAC filters items dynamically via `permission` field.
-// Active state matching uses `matchPaths` in addition to `href`.
+// NAVIGATION CONFIG — Rudrik Hotel PMS
+// Crisp architectural icons paired with distinct, balanced
+// per-page color accents for clear visual recognition.
 // ============================================================
+
+export type NavColorTone =
+  | "gold"
+  | "emerald"
+  | "sky"
+  | "violet"
+  | "rose"
+  | "amber"
+  | "teal"
+  | "indigo";
+
+export interface NavToneStyle {
+  iconBox: string;
+  activeIconBox: string;
+  activeRowBg: string;
+  activeRail: string;
+  dot: string;
+}
+
+export const NAV_COLOR_TONES: Record<NavColorTone, NavToneStyle> = {
+  gold: {
+    iconBox: "bg-[#E6CA8B]/12 text-[#E6CA8B] group-hover:bg-[#E6CA8B]/20",
+    activeIconBox: "bg-[#E6CA8B]/24 text-[#F6E3B4] border border-[#E6CA8B]/35",
+    activeRowBg: "bg-gradient-to-r from-[#E6CA8B]/18 via-[#E6CA8B]/8 to-transparent border-[#E6CA8B]/25",
+    activeRail: "bg-[#E6CA8B]",
+    dot: "bg-[#E6CA8B]",
+  },
+  emerald: {
+    iconBox: "bg-emerald-400/12 text-emerald-300 group-hover:bg-emerald-400/20",
+    activeIconBox: "bg-emerald-400/24 text-emerald-200 border border-emerald-400/35",
+    activeRowBg: "bg-gradient-to-r from-emerald-500/20 via-emerald-500/8 to-transparent border-emerald-400/25",
+    activeRail: "bg-emerald-400",
+    dot: "bg-emerald-400",
+  },
+  sky: {
+    iconBox: "bg-sky-400/12 text-sky-300 group-hover:bg-sky-400/20",
+    activeIconBox: "bg-sky-400/24 text-sky-200 border border-sky-400/35",
+    activeRowBg: "bg-gradient-to-r from-sky-500/20 via-sky-500/8 to-transparent border-sky-400/25",
+    activeRail: "bg-sky-400",
+    dot: "bg-sky-400",
+  },
+  violet: {
+    iconBox: "bg-violet-400/12 text-violet-300 group-hover:bg-violet-400/20",
+    activeIconBox: "bg-violet-400/24 text-violet-200 border border-violet-400/35",
+    activeRowBg: "bg-gradient-to-r from-violet-500/20 via-violet-500/8 to-transparent border-violet-400/25",
+    activeRail: "bg-violet-400",
+    dot: "bg-violet-400",
+  },
+  rose: {
+    iconBox: "bg-rose-400/12 text-rose-300 group-hover:bg-rose-400/20",
+    activeIconBox: "bg-rose-400/24 text-rose-200 border border-rose-400/35",
+    activeRowBg: "bg-gradient-to-r from-rose-500/22 via-rose-500/8 to-transparent border-rose-400/25",
+    activeRail: "bg-rose-400",
+    dot: "bg-rose-400",
+  },
+  amber: {
+    iconBox: "bg-amber-400/12 text-amber-300 group-hover:bg-amber-400/20",
+    activeIconBox: "bg-amber-400/24 text-amber-200 border border-amber-400/35",
+    activeRowBg: "bg-gradient-to-r from-amber-500/20 via-amber-500/8 to-transparent border-amber-400/25",
+    activeRail: "bg-amber-400",
+    dot: "bg-amber-400",
+  },
+  teal: {
+    iconBox: "bg-teal-400/12 text-teal-300 group-hover:bg-teal-400/20",
+    activeIconBox: "bg-teal-400/24 text-teal-200 border border-teal-400/35",
+    activeRowBg: "bg-gradient-to-r from-teal-500/20 via-teal-500/8 to-transparent border-teal-400/25",
+    activeRail: "bg-teal-400",
+    dot: "bg-teal-400",
+  },
+  indigo: {
+    iconBox: "bg-indigo-400/12 text-indigo-300 group-hover:bg-indigo-400/20",
+    activeIconBox: "bg-indigo-400/24 text-indigo-200 border border-indigo-400/35",
+    activeRowBg: "bg-gradient-to-r from-indigo-500/20 via-indigo-500/8 to-transparent border-indigo-400/25",
+    activeRail: "bg-indigo-400",
+    dot: "bg-indigo-400",
+  },
+};
 
 export interface NavItem {
   label: string;
+  description: string;
   href: string;
   icon: LucideIcon;
-  /** Badge count (e.g. pending bookings) — optional */
+  tone: NavColorTone;
   badge?: number;
-  /** Additional paths that should trigger "active" state for this item */
   matchPaths?: string[];
-  /** RBAC permission key */
   permission?: PermissionKey;
 }
 
 export interface NavGroup {
   label: string;
+  tone: NavColorTone;
   items: NavItem[];
 }
 
 export const navigationConfig: NavGroup[] = [
   {
-    label: "Overview",
+    label: "Daily Overview",
+    tone: "gold",
     items: [
       {
         label: "Dashboard",
+        description: "Today's overview & quick tasks",
         href: "/dashboard",
-        icon: LayoutDashboard,
+        icon: LayoutGrid,
+        tone: "gold",
         permission: "dashboard.view",
       },
       {
         label: "My Operational Work",
+        description: "Assigned duties & shift checklist",
         href: "/staff/my-work",
-        icon: Sparkles,
+        icon: ClipboardList,
+        tone: "teal",
       },
       {
         label: "My Profile",
+        description: "Attendance log & account details",
         href: "/staff/profile",
-        icon: Users,
+        icon: UserCircle2,
+        tone: "indigo",
       },
     ],
   },
   {
-    label: "Operations",
+    label: "Stays & Front Office",
+    tone: "sky",
     items: [
       {
-        label: "Bookings",
-        href: "/bookings",
-        icon: CalendarDays,
-        matchPaths: ["/bookings/calendar", "/bookings/new"],
-        badge: 3,
-        permission: "bookings.view",
-      },
-      {
-        label: "Guest Requests",
-        href: "/guest-requests",
-        icon: Bell,
-        matchPaths: ["/guest-requests"],
-        permission: "guest_requests.view",
-      },
-      {
         label: "Front Desk",
+        description: "Check-ins, check-outs & walk-ins",
         href: "/front-desk",
-        icon: MonitorCheck,
+        icon: ConciergeBell,
+        tone: "emerald",
         permission: "front_desk.view",
       },
       {
+        label: "Bookings",
+        description: "Reservations & stay calendar",
+        href: "/bookings",
+        icon: CalendarRange,
+        tone: "sky",
+        matchPaths: ["/bookings/calendar", "/bookings/new"],
+        permission: "bookings.view",
+      },
+      {
         label: "Rooms",
+        description: "Room status & availability",
         href: "/rooms",
         icon: BedDouble,
-        matchPaths: ["/rooms/calendar", "/rooms/floor-view"],
+        tone: "violet",
+        matchPaths: ["/rooms/calendar", "/rooms/floor-view", "/rooms/types", "/rooms/floors"],
+        permission: "rooms.view",
+      },
+      {
+        label: "Room Pricing",
+        description: "Date-wise & seasonal room rates",
+        href: "/rooms/pricing",
+        icon: BadgeIndianRupee,
+        tone: "amber",
         permission: "rooms.view",
       },
       {
         label: "Guests",
+        description: "Guest directory & stay history",
         href: "/guests",
         icon: Users,
+        tone: "indigo",
         permission: "guests.view",
       },
-      {
-        label: "Housekeeping",
-        href: "/housekeeping",
-        icon: Sparkles,
-        matchPaths: ["/housekeeping/inspections"],
-        permission: "housekeeping.view",
-      },
-      {
-        label: "Maintenance",
-        href: "/maintenance",
-        icon: Wrench,
-        matchPaths: ["/maintenance/new"],
-        permission: "maintenance.view",
-      },
     ],
   },
   {
-    label: "POS & Menu",
+    label: "Room Care & Services",
+    tone: "emerald",
     items: [
       {
-        label: "POS (Billing)",
-        href: "/pos",
-        icon: UtensilsCrossed,
-        permission: "pos.view",
+        label: "Guest Requests",
+        description: "All QR requests: housekeeping, repairs & concierge",
+        href: "/guest-requests",
+        icon: BellRing,
+        tone: "rose",
+        matchPaths: ["/guest-requests"],
+        permission: "guest_requests.view",
       },
       {
-        label: "Kitchen (KDS)",
-        href: "/kitchen",
-        icon: ChefHat,
-        matchPaths: ["/kitchen", "/restaurant/kds"],
-        permission: "kitchen.view",
+        label: "Inventory",
+        description: "Stock, supplies & room issues",
+        href: "/inventory",
+        icon: Boxes,
+        tone: "teal",
+        permission: "inventory.view",
       },
-      {
-        label: "POS Configuration",
-        href: "/pos-configuration",
-        icon: Settings,
-        permission: "pos.config",
-      },
-      {
-        label: "Menu Configuration",
-        href: "/menu-configuration",
-        icon: ChefHat,
-        permission: "menu.config",
-      },
-    ],
-  },
-  {
-    label: "Guest Experience",
-    items: [
       {
         label: "QR Services",
+        description: "Room QR codes & guest portal",
         href: "/qr-services",
         icon: QrCode,
-        matchPaths: ["/qr-services/rooms", "/qr-services/tables", "/qr-services/requests", "/qr-services/dining"],
+        tone: "violet",
+        matchPaths: [
+          "/qr-services/rooms",
+          "/qr-services/tables",
+          "/qr-services/requests",
+          "/qr-services/dining",
+        ],
         permission: "qr_services.view",
       },
     ],
   },
   {
-    label: "Business",
+    label: "Dining & Kitchen",
+    tone: "rose",
     items: [
       {
-        label: "Staff",
-        href: "/staff",
-        icon: UsersRound,
-        matchPaths: ["/staff/my-work", "/staff/profile"],
-        permission: "staff.view",
+        label: "POS (Billing)",
+        description: "Food orders & restaurant tables",
+        href: "/pos",
+        icon: Utensils,
+        tone: "rose",
+        matchPaths: ["/restaurant/tables", "/restaurant/orders"],
+        permission: "pos.view",
       },
       {
+        label: "Kitchen (KDS)",
+        description: "Live kitchen order queue",
+        href: "/kitchen",
+        icon: Flame,
+        tone: "amber",
+        matchPaths: ["/kitchen", "/restaurant/kds"],
+        permission: "kitchen.view",
+      },
+      {
+        label: "POS Configuration",
+        description: "POS sections, tables & items",
+        href: "/pos-configuration",
+        icon: SlidersHorizontal,
+        tone: "sky",
+        permission: "pos.config",
+      },
+      {
+        label: "Menu Configuration",
+        description: "Dishes, categories & prices",
+        href: "/menu-configuration",
+        icon: BookOpenText,
+        tone: "teal",
+        permission: "menu.config",
+      },
+    ],
+  },
+  {
+    label: "Finance, Team & Setup",
+    tone: "amber",
+    items: [
+      {
         label: "Billing",
+        description: "Folios, payments & GST invoices",
         href: "/billing",
-        icon: Wallet,
+        icon: ReceiptIndianRupee,
+        tone: "emerald",
         matchPaths: ["/billing/folios", "/billing/invoices", "/billing/payments"],
         permission: "billing.view",
       },
       {
         label: "Expenses",
+        description: "Hotel costs, bills & vendors",
         href: "/expenses",
-        icon: Receipt,
+        icon: WalletCards,
+        tone: "amber",
         permission: "expenses.view",
       },
       {
+        label: "Staff",
+        description: "Team directory, attendance & roles",
+        href: "/staff",
+        icon: UsersRound,
+        tone: "indigo",
+        permission: "staff.view",
+      },
+      {
+        label: "Attendance",
+        description: "Daily calendar roll call & staff ledger",
+        href: "/staff/attendance",
+        icon: CalendarCheck2,
+        tone: "emerald",
+        permission: "attendance.view",
+      },
+      {
         label: "Reports",
+        description: "Revenue, occupancy & insights",
         href: "/reports",
-        icon: TrendingUp,
+        icon: BarChart3,
+        tone: "sky",
         permission: "reports.view",
       },
-    ],
-  },
-  {
-    label: "System",
-    items: [
       {
         label: "Settings",
+        description: "Aiosell sync, branches & rules",
         href: "/settings",
-        icon: Settings,
+        icon: Settings2,
+        tone: "gold",
         permission: "settings.view",
       },
     ],
@@ -207,32 +337,72 @@ export const navigationConfig: NavGroup[] = [
 
 /**
  * Determines if a nav item is active given the current pathname.
- * Matches the item's href exactly, or checks if the pathname starts
- * with the href (for nested routes), or matches any of the `matchPaths`.
+ * Uses longest-specific path semantics so `/staff/my-work` does not highlight `/staff`.
  */
 export function isNavItemActive(item: NavItem, pathname: string): boolean {
   if (pathname === item.href) return true;
-  // Allow sub-routes like /bookings/123 to keep Bookings active
-  if (pathname.startsWith(item.href + "/")) return true;
-  // Explicit match paths (e.g. /bookings/calendar)
   if (item.matchPaths?.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
     return true;
   }
+  if (
+    item.href === "/staff" &&
+    (pathname.startsWith("/staff/my-work") ||
+      pathname.startsWith("/staff/profile") ||
+      pathname.startsWith("/staff/attendance"))
+  ) {
+    return false;
+  }
+  if (item.href === "/rooms" && pathname.startsWith("/rooms/pricing")) {
+    return false;
+  }
+  if (pathname.startsWith(item.href + "/")) return true;
   return false;
 }
 
 /**
+ * Resolves the active navigation group & item for Topbar page indicator & breadcrumbs.
+ */
+export function findActiveNavContext(
+  pathname: string
+): { group: NavGroup; item: NavItem; subPageLabel?: string } | null {
+  for (const group of navigationConfig) {
+    for (const item of group.items) {
+      if (isNavItemActive(item, pathname)) {
+        let subPageLabel: string | undefined;
+        if (pathname !== item.href) {
+          if (pathname.startsWith("/bookings/new")) subPageLabel = "New Booking";
+          else if (pathname.startsWith("/bookings/calendar")) subPageLabel = "Calendar View";
+          else if (pathname.startsWith("/guests/new")) subPageLabel = "Add Guest";
+          else if (pathname.startsWith("/billing/folios")) subPageLabel = "Guest Folios";
+          else if (pathname.startsWith("/billing/invoices")) subPageLabel = "Tax Invoices";
+          else if (pathname.startsWith("/billing/payments")) subPageLabel = "Payments Ledger";
+          else if (pathname.startsWith("/restaurant/tables")) subPageLabel = "Dining Tables";
+          else if (pathname.startsWith("/restaurant/orders")) subPageLabel = "Orders Ledger";
+          else if (pathname.startsWith("/restaurant/kds")) subPageLabel = "Kitchen Display";
+          else if (pathname.startsWith("/reports/")) {
+            const slug = pathname.replace("/reports/", "").split("/")[0];
+            subPageLabel = slug
+              ? slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
+              : undefined;
+          }
+        }
+        return { group, item, subPageLabel };
+      }
+    }
+  }
+  return null;
+}
+
+/**
  * Filters the navigation tree based on the user's role and resolved permission set.
- * If the role is SUPER_ADMIN or HOTEL_OWNER, all navigation items are displayed.
- * Otherwise, items requiring a permission key are checked against `hasPermissionFn`.
- * If all items in a group are hidden, the entire group is filtered out.
  */
 export function getFilteredNavigation(
   groups: NavGroup[],
   hasPermissionFn: (key: PermissionKey) => boolean,
-  roleCode?: string | null
+  roleCode?: string | null,
+  isLoading?: boolean
 ): NavGroup[] {
-  if (roleCode === "SUPER_ADMIN" || roleCode === "HOTEL_OWNER") {
+  if ((isLoading && !roleCode) || roleCode === "SUPER_ADMIN" || roleCode === "HOTEL_OWNER") {
     return groups;
   }
 

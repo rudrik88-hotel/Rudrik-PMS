@@ -150,14 +150,14 @@ export default function RoomCalendarPage() {
       />
 
       {/* Legend Bar */}
-      <div className="flex items-center gap-4 p-3 bg-white border border-[var(--border)] rounded-[var(--radius-lg)] text-xs text-[var(--foreground-muted)] shadow-xs">
+      <div className="flex items-center gap-4 p-3 bg-[var(--card)] border border-[var(--border)] rounded-[var(--radius-lg)] text-xs text-[var(--foreground-muted)] shadow-xs">
         <span className="font-semibold text-[var(--foreground)]">Legend:</span>
         <div className="flex items-center gap-1.5">
           <span className="h-3 w-3 rounded bg-emerald-100 border border-emerald-300" />
           <span>Available</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded bg-indigo-100 border border-indigo-300" />
+          <span className="h-3 w-3 rounded bg-red-100 border border-red-300" />
           <span>Booked (Confirmed)</span>
         </div>
         <div className="flex items-center gap-1.5">
@@ -201,7 +201,7 @@ export default function RoomCalendarPage() {
                       <th
                         key={idx}
                         className={`py-2 px-2 text-center min-w-[70px] border-r border-[var(--border)] last:border-r-0 ${
-                          isToday ? "bg-indigo-50 font-bold text-[var(--primary)]" : "text-[var(--foreground-muted)]"
+                          isToday ? "bg-red-50 font-bold text-[var(--primary)]" : "text-[var(--foreground-muted)]"
                         }`}
                       >
                         <div className="text-[10px] uppercase">{dayName}</div>
@@ -220,7 +220,7 @@ export default function RoomCalendarPage() {
                   return (
                     <tr key={room.id} className="hover:bg-slate-50 transition-colors">
                       {/* Fixed Room Col */}
-                      <td className="py-2.5 px-3 sticky left-0 bg-white z-10 border-r border-[var(--border)] font-medium">
+                      <td className="py-2.5 px-3 sticky left-0 bg-[var(--card)] z-10 border-r border-[var(--border)] font-medium">
                         <div className="flex items-center justify-between gap-1">
                           <span className="font-mono font-bold text-[13px] text-[var(--foreground)]">
                             {room.room_number}
@@ -263,7 +263,7 @@ export default function RoomCalendarPage() {
                                 title={`Booked: ${booking.confirmationNumber} (${booking.guestName})`}
                                 className={`h-full w-full rounded flex items-center justify-center text-[10px] font-semibold truncate px-1 transition-transform hover:scale-[1.03] ${
                                   booking.status === "CONFIRMED"
-                                    ? "bg-indigo-100 text-indigo-900 border border-indigo-200"
+                                    ? "bg-red-100 text-red-900 border border-red-200"
                                     : "bg-amber-100 text-amber-900 border border-amber-200"
                                 }`}
                               >

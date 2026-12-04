@@ -262,7 +262,7 @@ export default function KitchenHistoryPage() {
                               ? "bg-emerald-500/10 text-emerald-600"
                               : isCancelled
                               ? "bg-rose-500/10 text-rose-600"
-                              : "bg-indigo-500/10 text-indigo-600"
+                              : "bg-red-500/10 text-red-600"
                           }`}
                         >
                           {t.status}

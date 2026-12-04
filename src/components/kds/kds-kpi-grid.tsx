@@ -40,7 +40,7 @@ export function KdsKpiGrid({ kpis }: KdsKpiGridProps) {
 
       {/* In Progress Tickets */}
       <Card className="p-3.5 border-border bg-card flex items-center gap-3">
-        <div className="h-10 w-10 rounded-lg bg-indigo-500/10 text-indigo-600 flex items-center justify-center shrink-0">
+        <div className="h-10 w-10 rounded-lg bg-red-500/10 text-red-600 flex items-center justify-center shrink-0">
           <ChefHat className="h-5 w-5" />
         </div>
         <div>

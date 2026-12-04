@@ -54,20 +54,20 @@ export function ReportNav() {
   const accessibleRoutes = getAccessibleReportRoutes(currentRole || "GENERAL_MANAGER");
 
   return (
-    <div className="w-full overflow-x-auto scrollbar-none py-1 border-b border-border/50">
-      <div className="flex items-center gap-1.5 min-w-max pb-1">
+    <div className="w-full overflow-x-auto scrollbar-none bg-[var(--card)] border border-[var(--border)] rounded-2xl p-2 shadow-xs">
+      <div className="flex items-center gap-1.5 min-w-max">
         {accessibleRoutes.map((route) => {
           const isActive = pathname === route.href;
-          const icon = ICON_MAP[route.href] || <LayoutDashboard className="w-3.5 h-3.5" />;
+          const icon = ICON_MAP[route.href] || <LayoutDashboard className="w-4 h-4" />;
 
           return (
             <Link
               key={route.href}
               href={route.href}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`inline-flex items-center gap-2 px-3.5 py-2 min-h-[38px] rounded-xl text-[13px] font-bold transition-all whitespace-nowrap ${
                 isActive
-                  ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                  : "text-muted-foreground hover:text-foreground hover:bg-muted/80"
+                  ? "bg-gradient-to-r from-[#881326] to-[#A4243B] text-white shadow-sm"
+                  : "text-muted-foreground hover:text-foreground hover:bg-[#881326]/8 dark:hover:bg-white/10"
               }`}
             >
               {icon}

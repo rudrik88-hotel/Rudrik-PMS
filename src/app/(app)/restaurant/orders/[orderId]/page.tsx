@@ -186,7 +186,7 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >
@@ -282,7 +282,7 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
         <div className="lg:col-span-2 space-y-5">
           {/* Cancellation Notice */}
           {order.status === "CANCELLED" && (
-            <div className="p-4 bg-rose-500/10 border border-rose-500/30 rounded-xl text-xs space-y-1">
+            <div className="p-4 bg-rose-500/10 border border-emerald-500/30 rounded-xl text-xs space-y-1">
               <div className="flex items-center gap-2 font-bold text-rose-600 dark:text-rose-400">
                 <AlertTriangle className="h-4 w-4" />
                 <span>Order Voided / Cancelled</span>
@@ -298,7 +298,7 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
             <div className="stayhub-card p-5 space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
                 <div className="flex items-center gap-2.5">
-                  <div className="p-2 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                  <div className="p-2 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400">
                     <ChefHat className="h-4 w-4" />
                   </div>
                   <div>
@@ -317,9 +317,9 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
                       kitchenTicket.status === "READY"
                         ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
                         : kitchenTicket.status === "IN_PROGRESS"
-                        ? "bg-indigo-500/20 text-indigo-700 dark:text-indigo-300"
+                        ? "bg-red-500/20 text-red-700 dark:text-red-300"
                         : kitchenTicket.status === "COMPLETED"
-                        ? "bg-slate-500/20 text-slate-700 dark:text-slate-300"
+                        ? "bg-slate-500/20 text-slate-700 dark:text-[#F3E7CC]/85"
                         : "bg-amber-500/20 text-amber-700 dark:text-amber-300"
                     }`}
                   >
@@ -354,7 +354,7 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
                         kItem.status === "READY"
                           ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
                           : kItem.status === "IN_PROGRESS"
-                          ? "bg-indigo-500/20 text-indigo-700 dark:text-indigo-300"
+                          ? "bg-red-500/20 text-red-700 dark:text-red-300"
                           : kItem.status === "COMPLETED"
                           ? "bg-slate-500/20 text-slate-400"
                           : "bg-amber-500/20 text-amber-700 dark:text-amber-300"

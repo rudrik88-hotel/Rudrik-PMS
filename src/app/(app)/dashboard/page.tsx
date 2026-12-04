@@ -2,11 +2,13 @@
 
 import * as React from "react";
 import { useAuth } from "@/lib/auth/context";
-import { getDashboardData } from "@/lib/dashboard/metrics";
 import type { DashboardData } from "@/lib/dashboard/types";
+import { getCachedData, invalidateCache } from "@/lib/cache/pms-data-cache";
+import { loadDashboardSnapshot } from "@/lib/cache/route-loaders";
 import {
   DashboardHeader,
   DashboardKpiGrid,
+  QuickTaskLaunchpad,
   RoomStatusOverview,
   TodayArrivalsDepartures,
   OperationalAttention,
@@ -19,27 +21,27 @@ import { Hotel } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { MyWorkWorkspace } from "@/components/staff/my-work-workspace";
 
-// In-memory instant client cache for 0ms navigation transition
-const dashboardCache = new Map<string, DashboardData>();
-
 export default function DashboardPage() {
   const router = useRouter();
   const { currentProperty, currentRole, loading: authLoading } = useAuth();
   const activePropertyId = currentProperty?.property_id;
 
   const [dashboardData, setDashboardData] = React.useState<DashboardData | null>(() => {
-    if (activePropertyId && dashboardCache.has(activePropertyId)) {
-      return dashboardCache.get(activePropertyId)!;
-    }
-    return null;
+    return activePropertyId
+      ? getCachedData<DashboardData>("dashboard", activePropertyId, "default") ?? null
+      : null;
   });
 
   const [dataLoading, setDataLoading] = React.useState(() => {
-    return !(activePropertyId && dashboardCache.has(activePropertyId));
+    return !(activePropertyId && getCachedData<DashboardData>("dashboard", activePropertyId, "default"));
   });
 
   const [refreshing, setRefreshing] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const hasDashboardDataRef = React.useRef(Boolean(dashboardData));
+  React.useEffect(() => {
+    hasDashboardDataRef.current = Boolean(dashboardData);
+  }, [dashboardData]);
 
   const loadData = React.useCallback(
     async (isManualRefresh = false) => {
@@ -49,52 +51,50 @@ export default function DashboardPage() {
         return;
       }
 
+      const cached = !isManualRefresh
+        ? getCachedData<DashboardData>("dashboard", activePropertyId, "default")
+        : undefined;
+
       if (isManualRefresh) {
         setRefreshing(true);
-      } else if (!dashboardCache.has(activePropertyId)) {
+        invalidateCache(activePropertyId, "dashboard");
+      } else if (!cached) {
         setDataLoading(true);
       }
       setError(null);
 
       try {
-        const response = await getDashboardData(activePropertyId);
-        if (response.success && response.data) {
-          setDashboardData(response.data);
-          dashboardCache.set(activePropertyId, response.data);
-        } else if (!dashboardData) {
-          setError(response.error || "Failed to load dashboard data.");
-        }
+        const fresh = await loadDashboardSnapshot(activePropertyId, isManualRefresh);
+        setDashboardData(fresh);
       } catch (err) {
         console.error("Dashboard fetch error:", err);
-        if (!dashboardData) {
-          setError("An unexpected network error occurred while updating the dashboard.");
+        if (!hasDashboardDataRef.current) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : "An unexpected network error occurred while updating the dashboard."
+          );
         }
       } finally {
         setDataLoading(false);
         setRefreshing(false);
       }
     },
-    [activePropertyId, dashboardData]
+    [activePropertyId]
   );
 
   // Property Switch / Initial Load Effect
   React.useEffect(() => {
-    let isMounted = true;
-
     if (!authLoading && activePropertyId) {
-      // Check cache first for instant render
-      if (dashboardCache.has(activePropertyId)) {
-        setDashboardData(dashboardCache.get(activePropertyId)!);
+      const cached = getCachedData<DashboardData>("dashboard", activePropertyId, "default");
+      if (cached) {
+        setDashboardData(cached);
         setDataLoading(false);
       }
       void loadData();
     } else if (!authLoading && !activePropertyId) {
       setDataLoading(false);
     }
-
-    return () => {
-      isMounted = false;
-    };
   }, [authLoading, activePropertyId, loadData]);
 
   // Efficient 30s background refresh + instant on-focus sync
@@ -233,7 +233,7 @@ export default function DashboardPage() {
         }}
       />
 
-      <div className="relative z-10 space-y-3.5">
+      <div className="relative z-10 space-y-4">
         {/* 1. Header with Property Context, Timezone Date & Quick Actions */}
         <DashboardHeader
           property={propertyInfo}
@@ -241,7 +241,10 @@ export default function DashboardPage() {
           isRefreshing={refreshing}
         />
 
-        {/* 2. 6 Primary KPI Cards */}
+        {/* 2. Large Friendly Daily Action Launchpad */}
+        <QuickTaskLaunchpad />
+
+        {/* 3. 6 Primary KPI Cards */}
         <DashboardKpiGrid metrics={metrics} loading={dataLoading && !dashboardData} />
       </div>
 

@@ -7,6 +7,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { hasBookingPermission, BookingPermission } from "./permissions";
 import { CreateBookingInput, UpdateBookingInput, ReservationStatus } from "./types";
+import { syncAiosellInventoryNonBlocking } from "@/lib/integrations/aiosell/sync";
 
 interface ActionResponse<T = unknown> {
   success: boolean;
@@ -305,6 +306,8 @@ export async function createBookingAction(
       };
     }
 
+    void syncAiosellInventoryNonBlocking(input.propertyId, input.checkInDate, input.checkOutDate);
+
     return {
       success: true,
       data: {
@@ -339,7 +342,7 @@ export async function cancelBookingAction(
 
     const supabase = await createClient();
 
-    const { error } = await supabase
+    const { data: cancelledRes, error } = await supabase
       .from("reservations")
       .update({
         status: "CANCELLED",
@@ -349,10 +352,16 @@ export async function cancelBookingAction(
         updated_at: new Date().toISOString(),
       })
       .eq("id", bookingId)
-      .eq("property_id", propertyId);
+      .eq("property_id", propertyId)
+      .select("check_in_date, check_out_date")
+      .maybeSingle();
 
     if (error) {
       return { success: false, error: `Failed to cancel reservation: ${error.message}` };
+    }
+
+    if (cancelledRes?.check_in_date && cancelledRes?.check_out_date) {
+      void syncAiosellInventoryNonBlocking(propertyId, cancelledRes.check_in_date, cancelledRes.check_out_date);
     }
 
     return { success: true };
@@ -420,14 +429,20 @@ export async function changeBookingStatusAction(
       updatePayload.cancelled_at = new Date().toISOString();
     }
 
-    const { error } = await supabase
+    const { data: updatedRes, error } = await supabase
       .from("reservations")
       .update(updatePayload)
       .eq("id", bookingId)
-      .eq("property_id", propertyId);
+      .eq("property_id", propertyId)
+      .select("check_in_date, check_out_date")
+      .maybeSingle();
 
     if (error) {
       return { success: false, error: `Failed to update status: ${error.message}` };
+    }
+
+    if (updatedRes?.check_in_date && updatedRes?.check_out_date) {
+      void syncAiosellInventoryNonBlocking(propertyId, updatedRes.check_in_date, updatedRes.check_out_date);
     }
 
     return { success: true };
@@ -619,6 +634,10 @@ export async function updateBookingAction(
     if (updateErr) {
       return { success: false, error: `Failed to update reservation: ${updateErr.message}` };
     }
+
+    const syncStart = currentRes.check_in_date < checkIn ? currentRes.check_in_date : checkIn;
+    const syncEnd = currentRes.check_out_date > checkOut ? currentRes.check_out_date : checkOut;
+    void syncAiosellInventoryNonBlocking(input.propertyId, syncStart, syncEnd);
 
     return { success: true };
   } catch (err: unknown) {

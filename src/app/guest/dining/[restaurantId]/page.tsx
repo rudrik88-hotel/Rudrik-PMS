@@ -4,6 +4,8 @@ import { getActiveGuestSession } from "@/lib/guest-portal/actions";
 import { getGuestRestaurantMenu } from "@/lib/guest-ordering/queries";
 import { DiningMenuView } from "@/components/guest/dining-menu-view";
 
+export const dynamic = "force-dynamic";
+
 interface RestaurantMenuPageProps {
   params: Promise<{
     restaurantId: string;

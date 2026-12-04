@@ -20,7 +20,7 @@ import { Users, UserPlus, HeartHandshake, Globe } from "lucide-react";
 
 export default function GuestAnalyticsReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -32,6 +32,7 @@ export default function GuestAnalyticsReportPage() {
   const [report, setReport] = React.useState<GuestAnalyticsReportData | null>(null);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchGuestAnalyticsReportAction(propertyId, {
@@ -51,6 +52,7 @@ export default function GuestAnalyticsReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchGuestAnalyticsReportAction(propertyId, {
           preset,
@@ -131,7 +133,7 @@ export default function GuestAnalyticsReportPage() {
           value={report?.summary.totalGuests.current || 0}
           metric={report?.summary.totalGuests}
           subtitle="Registered guest profiles"
-          icon={<Users className="w-4 h-4 text-indigo-500" />}
+          icon={<Users className="w-4 h-4 text-red-500" />}
           variant="indigo"
         />
 

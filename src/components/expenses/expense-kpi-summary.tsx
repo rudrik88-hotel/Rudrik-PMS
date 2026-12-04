@@ -74,7 +74,7 @@ export function ExpenseKpiSummaryView({
           <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
             This Month
           </span>
-          <div className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 flex items-center justify-center">
             <Calendar className="w-4 h-4" />
           </div>
         </div>
@@ -110,7 +110,7 @@ export function ExpenseKpiSummaryView({
           <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
             Expense Count
           </span>
-          <div className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+          <div className="w-8 h-8 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
             <Layers className="w-4 h-4" />
           </div>
         </div>

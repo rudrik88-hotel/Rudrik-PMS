@@ -36,9 +36,9 @@ export function OperationsIntelligenceSection({
               Housekeeping
             </CardTitle>
           </div>
-          <Link href="/housekeeping">
+          <Link href="/guest-requests?category=HOUSEKEEPING">
             <span className="text-[11px] text-primary hover:underline flex items-center gap-0.5 font-medium">
-              Console <ArrowRight className="w-3 h-3" />
+              Requests <ArrowRight className="w-3 h-3" />
             </span>
           </Link>
         </CardHeader>
@@ -74,9 +74,9 @@ export function OperationsIntelligenceSection({
               Maintenance
             </CardTitle>
           </div>
-          <Link href="/maintenance">
+          <Link href="/guest-requests?category=MAINTENANCE">
             <span className="text-[11px] text-primary hover:underline flex items-center gap-0.5 font-medium">
-              Console <ArrowRight className="w-3 h-3" />
+              Requests <ArrowRight className="w-3 h-3" />
             </span>
           </Link>
         </CardHeader>
@@ -113,7 +113,7 @@ export function OperationsIntelligenceSection({
       <Card className="border-border/80 shadow-xs flex flex-col justify-between">
         <CardHeader className="py-3 px-4 border-b border-border/50 bg-muted/20 flex flex-row items-center justify-between">
           <div className="flex items-center gap-2">
-            <UsersRound className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+            <UsersRound className="w-4 h-4 text-red-600 dark:text-red-400" />
             <CardTitle className="text-xs font-bold uppercase tracking-wider text-foreground">
               Staff & Payroll
             </CardTitle>

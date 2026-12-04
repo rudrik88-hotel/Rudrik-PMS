@@ -45,7 +45,7 @@ export function RoomTable({ rooms, currency, onOpenStatusModal, onDeactivateRoom
             {rooms.map((room) => {
               const typeName = room.room_type?.name || "Standard";
               const floorName = room.floor?.name || "Ground Floor";
-              const rate = room.room_type?.base_rate || 0;
+              const rate = room.effective_rate_today ?? room.room_type?.base_rate ?? 0;
               const occupancy = room.max_occupancy || room.room_type?.max_occupancy || 2;
               const isOccupied = room.status === "OCCUPIED";
               const accentColor = STATUS_BORDER_COLOR[room.status] || "var(--foreground-subtle)";
@@ -129,6 +129,11 @@ export function RoomTable({ rooms, currency, onOpenStatusModal, onDeactivateRoom
                   <td className="py-3 px-4 whitespace-nowrap font-medium text-[var(--foreground)]">
                     <span className="font-bold">{formatCurrency(rate, currency)}</span>
                     <span className="text-[10px] text-[var(--foreground-muted)] ml-1">/night</span>
+                    {room.is_rate_overridden_today && (
+                      <span className="ml-1.5 text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+                        {room.rate_override_label || "Date Rate"}
+                      </span>
+                    )}
                   </td>
 
                   {/* Capacity */}
@@ -155,7 +160,7 @@ export function RoomTable({ rooms, currency, onOpenStatusModal, onDeactivateRoom
                       <button
                         type="button"
                         onClick={() => onSelectRoom?.(room)}
-                        className="h-7 w-7 flex items-center justify-center text-[var(--foreground-muted)] hover:text-indigo-600 hover:bg-indigo-50 rounded-[var(--radius-md)] transition-colors"
+                        className="h-7 w-7 flex items-center justify-center text-[var(--foreground-muted)] hover:text-red-600 hover:bg-red-50 rounded-[var(--radius-md)] transition-colors"
                         title="Inspect Live Guest, Bill & Requests"
                       >
                         <Eye className="h-3.5 w-3.5" />

@@ -99,7 +99,7 @@ export function BusinessTrendsSection({
                       {formatCurrency(t.operatingResult, currency)}
                     </td>
                     <td className="px-4 py-2.5 text-center">
-                      <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400">
+                      <span className="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400">
                         {t.occupancyRate}%
                       </span>
                     </td>

@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'Payments Ledger | StayHub Billing',
+  title: 'Payments Ledger | Rudrik Hotel PMS',
   description: 'View recorded payments, payment methods, transaction references, and refund statuses.',
 };
 
@@ -23,7 +23,7 @@ export default async function PaymentsPage() {
       case "UPI":
         return <QrCode className="w-3.5 h-3.5 text-amber-500" />;
       case "CARD":
-        return <CreditCard className="w-3.5 h-3.5 text-blue-500" />;
+        return <CreditCard className="w-3.5 h-3.5 text-rose-500" />;
       case "BANK_TRANSFER":
         return <Building className="w-3.5 h-3.5 text-purple-500" />;
       default:
@@ -37,14 +37,14 @@ export default async function PaymentsPage() {
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10 shadow-2xl"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >
         {/* Ambient radial glows */}
         <div
           className="absolute -top-20 -right-20 h-64 w-64 rounded-full pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(81,70,229,0.18) 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(16,185,129,0.22) 0%, transparent 70%)" }}
         />
         <div
           className="absolute bottom-0 left-0 h-40 w-80 rounded-full pointer-events-none"
@@ -117,7 +117,7 @@ export default async function PaymentsPage() {
                 className="h-10 text-xs px-4 gap-2 font-bold shadow-lg"
                 style={{
                   background: "linear-gradient(135deg, #D4AF37 0%, #F59E0B 100%)",
-                  color: "#08111F",
+                  color: "#18080C",
                 }}
               >
                 All Bills Feed
@@ -212,7 +212,7 @@ export default async function PaymentsPage() {
                             pay.status === "COMPLETED"
                               ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
                               : pay.status === "VOIDED"
-                              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30"
+                              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-emerald-500/30"
                               : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30"
                           )}
                         >

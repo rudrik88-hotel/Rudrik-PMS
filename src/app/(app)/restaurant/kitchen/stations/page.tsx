@@ -31,6 +31,10 @@ export default function KitchenStationsPage() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
   const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
   const [stations, setStations] = useState<KitchenStation[]>([]);
+  const selectedRestaurantIdRef = React.useRef<string | null>(null);
+  useEffect(() => {
+    selectedRestaurantIdRef.current = selectedRestaurant?.id ?? null;
+  }, [selectedRestaurant]);
 
   const loadData = useCallback(async () => {
     if (!propertyId) return;
@@ -42,8 +46,9 @@ export default function KitchenStationsPage() {
       setRestaurants(rests);
 
       if (rests.length > 0) {
-        const activeRest = selectedRestaurant
-          ? rests.find((r) => r.id === selectedRestaurant.id) || rests[0]
+        const currentSelectedId = selectedRestaurantIdRef.current;
+        const activeRest = currentSelectedId
+          ? rests.find((r) => r.id === currentSelectedId) || rests[0]
           : rests[0];
         setSelectedRestaurant(activeRest);
 
@@ -58,7 +63,7 @@ export default function KitchenStationsPage() {
     } finally {
       setLoading(false);
     }
-  }, [propertyId, selectedRestaurant]);
+  }, [propertyId]);
 
   useEffect(() => {
     if (!authLoading && propertyId) {

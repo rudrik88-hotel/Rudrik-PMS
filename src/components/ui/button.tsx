@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
   [
-    "inline-flex items-center justify-center gap-1.5 font-medium select-none",
+    "inline-flex items-center justify-center gap-2 font-semibold select-none cursor-pointer",
     "transition-all duration-[var(--transition-fast)]",
     "disabled:pointer-events-none disabled:opacity-50",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] focus-visible:ring-offset-2",
@@ -13,15 +13,15 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Deep indigo primary — main CTAs
+        // Primary Royal Garnet Claret — main CTAs
         primary: [
           "bg-[var(--primary)] text-white shadow-[var(--shadow-xs)]",
           "hover:bg-[var(--primary-hover)] active:bg-[var(--primary-active)]",
           "hover:shadow-[var(--shadow-sm)]",
         ],
-        // White with subtle border — secondary actions
+        // Surface button with subtle border — secondary actions
         secondary: [
-          "bg-white text-[var(--secondary-foreground)] border border-[var(--border)]",
+          "bg-[var(--card)] text-[var(--secondary-foreground)] border border-[var(--border)]",
           "hover:bg-[var(--surface-hover)] hover:border-[var(--border-strong)]",
           "shadow-[var(--shadow-xs)]",
         ],
@@ -57,14 +57,14 @@ const buttonVariants = cva(
         ],
       },
       size: {
-        xs:       "h-7  px-2.5 text-xs  rounded-[var(--radius-sm)]",
-        sm:       "h-8  px-3   text-sm",
-        md:       "h-9  px-4   text-sm",
-        lg:       "h-10 px-5   text-sm  font-semibold",
-        xl:       "h-11 px-6   text-base font-semibold",
-        icon:     "h-9  w-9   p-0",
-        "icon-sm":"h-8  w-8   p-0",
-        "icon-lg":"h-10 w-10  p-0",
+        xs:        "h-8  px-3   text-xs     font-semibold rounded-[var(--radius-sm)]",
+        sm:        "h-9  px-3.5 text-[13px] font-semibold",
+        md:        "h-10 px-4   text-sm     font-semibold",
+        lg:        "h-11 px-5   text-[15px] font-semibold",
+        xl:        "h-12 px-6   text-base   font-bold",
+        icon:      "h-10 w-10  p-0",
+        "icon-sm": "h-9  w-9   p-0",
+        "icon-lg": "h-11 w-11  p-0",
       },
     },
     defaultVariants: {

@@ -68,29 +68,30 @@ export function PropertySelector({
           aria-haspopup="listbox"
           aria-label={`Selected property: ${activeName}`}
           className={cn(
-            "flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left bg-white/[0.07] hover:bg-white/[0.12] border border-white/[0.12] shadow-inner transition-all duration-150",
-            isOpen && "bg-white/[0.14] ring-2 ring-indigo-400/30 border-indigo-400"
+            "flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left bg-white/[0.07] hover:bg-white/[0.12] border border-[#E6CA8B]/25 shadow-inner transition-all duration-150 cursor-pointer",
+            isOpen && "bg-white/[0.14] ring-2 ring-[#E6CA8B]/30 border-[#E6CA8B]"
           )}
         >
-          <div className="h-6.5 w-6.5 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white text-[10px] font-black shrink-0 shadow-sm shadow-indigo-950/40">
+          <div className="relative h-7 w-7 rounded-lg bg-gradient-to-br from-[#881326] to-[#A4243B] ring-1 ring-[#E6CA8B]/40 flex items-center justify-center text-white text-[10px] font-black shrink-0 shadow-sm shadow-red-950/40">
             {activeInitials}
+            <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-emerald-400 ring-2 ring-[#18080C]" />
           </div>
-          <div className="hidden md:block max-w-[160px]">
-            <p className="text-xs font-bold text-slate-100 truncate leading-tight">
+          <div className="hidden md:block max-w-[165px]">
+            <p className="text-xs font-bold text-white truncate leading-tight">
               {activeName}
             </p>
-            <p className="text-[10.5px] font-medium text-slate-400 truncate leading-tight mt-0.5">
+            <p className="text-[10.5px] font-medium text-[#E6CA8B]/80 truncate leading-tight mt-0.5">
               {activeLocation}
             </p>
           </div>
-          <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0 ml-0.5" />
+          <ChevronDown className="h-3.5 w-3.5 text-[#E6CA8B] shrink-0 ml-0.5" />
         </button>
 
         {isOpen && (
           <div
             role="listbox"
             aria-label="Accessible properties"
-            className="absolute left-0 mt-2 w-72 rounded-2xl bg-[#0A1124] border border-white/[0.12] shadow-2xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150 backdrop-blur-2xl"
+            className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#18080C] border border-[#E6CA8B]/25 shadow-2xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150 backdrop-blur-2xl"
           >
             <div className="px-3 py-1.5 border-b border-white/[0.08] flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
@@ -126,21 +127,21 @@ export function PropertySelector({
                       }}
                       className={cn(
                         "w-full flex items-center gap-2.5 px-3 py-2 text-left hover:bg-white/[0.08] transition-colors",
-                        isSelected && "bg-indigo-600/20 text-white"
+                        isSelected && "bg-[#881326]/30 text-white"
                       )}
                     >
-                      <div className="h-7 w-7 rounded-lg bg-indigo-500 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+                      <div className="h-7 w-7 rounded-lg bg-[#881326] flex items-center justify-center text-white text-[10px] font-bold shrink-0 ring-1 ring-[#E6CA8B]/40">
                         {initials}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className={cn("text-[13px] font-medium truncate", isSelected ? "text-indigo-400 font-semibold" : "text-slate-200")}>
+                        <p className={cn("text-[13px] font-medium truncate", isSelected ? "text-[#E6CA8B] font-semibold" : "text-slate-200")}>
                           {prop.property_name}
                         </p>
                         <p className="text-[11px] text-slate-400 truncate">
-                          {prop.city}, {prop.state} · <span className="text-indigo-400 font-medium">{prop.role_name}</span>
+                          {prop.city}, {prop.state} · <span className="text-[#E6CA8B]/90 font-medium">{prop.role_name}</span>
                         </p>
                       </div>
-                      {isSelected && <Check className="h-4 w-4 text-indigo-400 shrink-0" />}
+                      {isSelected && <Check className="h-4 w-4 text-[#E6CA8B] shrink-0" />}
                     </button>
                   );
                 })
@@ -151,7 +152,7 @@ export function PropertySelector({
               <Link
                 href="/onboarding"
                 onClick={() => setIsOpen(false)}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-[12px] font-medium text-indigo-400 hover:bg-white/[0.08] transition-colors"
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-[12px] font-medium text-red-400 hover:bg-white/[0.08] transition-colors"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Register Another Property</span>
@@ -171,7 +172,7 @@ export function PropertySelector({
           type="button"
           onClick={() => setIsOpen(!isOpen)}
           aria-label={`Current property: ${activeName}`}
-          className="h-9 w-9 rounded-[var(--radius)] bg-indigo-600 flex items-center justify-center text-white text-[11px] font-bold transition-transform hover:scale-105"
+          className="h-9 w-9 rounded-[var(--radius)] bg-red-600 flex items-center justify-center text-white text-[11px] font-bold transition-transform hover:scale-105"
           title={activeName}
         >
           {activeInitials}
@@ -219,7 +220,7 @@ export function PropertySelector({
                         isSelected && "bg-[var(--sidebar-item-active-bg)]"
                       )}
                     >
-                      <div className="h-7 w-7 rounded-[var(--radius-sm)] bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+                      <div className="h-7 w-7 rounded-[var(--radius-sm)] bg-red-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
                         {initials}
                       </div>
                       <div className="flex-1 min-w-0">
@@ -237,7 +238,7 @@ export function PropertySelector({
               <Link
                 href="/onboarding"
                 onClick={() => setIsOpen(false)}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-indigo-300 hover:text-white transition-colors"
+                className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-red-300 hover:text-white transition-colors"
               >
                 <Plus className="h-3 w-3" />
                 <span>Add Property</span>
@@ -263,7 +264,7 @@ export function PropertySelector({
           isOpen && "bg-white/10 ring-1 ring-white/20"
         )}
       >
-        <div className="h-8 w-8 rounded-[var(--radius-sm)] bg-indigo-600 flex items-center justify-center shrink-0 text-white text-[11px] font-bold">
+        <div className="h-8 w-8 rounded-[var(--radius-sm)] bg-red-600 flex items-center justify-center shrink-0 text-white text-[11px] font-bold">
           {activeInitials}
         </div>
         <div className="flex-1 min-w-0">
@@ -325,7 +326,7 @@ export function PropertySelector({
                       isSelected && "bg-[var(--sidebar-item-active-bg)]"
                     )}
                   >
-                    <div className="h-7 w-7 rounded-[var(--radius-sm)] bg-indigo-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
+                    <div className="h-7 w-7 rounded-[var(--radius-sm)] bg-red-600 flex items-center justify-center text-white text-[10px] font-bold shrink-0">
                       {initials}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -343,7 +344,7 @@ export function PropertySelector({
             <Link
               href="/onboarding"
               onClick={() => setIsOpen(false)}
-              className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-indigo-300 hover:text-white transition-colors"
+              className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-red-300 hover:text-white transition-colors"
             >
               <Plus className="h-3 w-3" />
               <span>Register Another Property</span>

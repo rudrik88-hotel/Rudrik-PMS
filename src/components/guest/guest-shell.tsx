@@ -54,16 +54,16 @@ export function GuestShell({ children, session }: GuestShellProps) {
   const showFloatingCart = totalItems > 0 && !pathname.startsWith("/guest/cart");
 
   return (
-    <div className="min-h-screen bg-[#070D18] text-slate-900 flex flex-col font-sans selection:bg-[#D4AF37]/30">
+    <div className="min-h-screen bg-[#0D0608] text-slate-900 flex flex-col font-sans selection:bg-[#D4AF37]/30">
       {/* Mobile Max-Width Container (390px - 480px, responsive on tablet/desktop) */}
       <div className="w-full max-w-md md:max-w-lg mx-auto flex-1 flex flex-col bg-[#FAF8F5] border-x border-[#EAE3D2] shadow-2xl relative min-h-screen">
         
         {/* Luxury Hospitality Global Header */}
-        <header className="sticky top-0 z-40 bg-[#070D18]/95 backdrop-blur-xl border-b border-[#D4AF37]/20 px-4 py-2.5 flex items-center justify-between transition-colors shadow-sm">
+        <header className="sticky top-0 z-40 bg-[#0D0608]/95 backdrop-blur-xl border-b border-[#D4AF37]/20 px-4 py-2.5 flex items-center justify-between transition-colors shadow-sm">
           <div className="flex items-center space-x-2.5 min-w-0">
             {/* Property Luxury Monogram Mark */}
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#D4AF37] via-[#F3E5AB] to-[#AA7C11] p-[1px] shadow-md shadow-amber-500/20 shrink-0">
-              <div className="w-full h-full rounded-[11px] bg-[#070D18] flex items-center justify-center">
+              <div className="w-full h-full rounded-[11px] bg-[#0D0608] flex items-center justify-center">
                 <Compass className="w-4 h-4 text-[#E4C980]" />
               </div>
             </div>
@@ -76,7 +76,11 @@ export function GuestShell({ children, session }: GuestShellProps) {
               <div className="flex items-center gap-1.5 text-[9.5px] font-medium text-slate-300/90">
                 <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 <span className="truncate text-[#E4C980]/90">
-                  {isVerifiedStay ? `Suite ${session?.room_number} · In-House` : "Digital Concierge"}
+                  {isVerifiedStay
+                    ? `Room ${session?.room_number} · In-House`
+                    : session?.qr_type === "RESTAURANT_TABLE" && session?.table_number
+                    ? `Table ${session.table_number} · ${session.restaurant_name || "Dine-In"}`
+                    : "Digital Concierge"}
                 </span>
               </div>
             </div>
@@ -87,7 +91,7 @@ export function GuestShell({ children, session }: GuestShellProps) {
             {session?.front_desk_phone && (
               <a
                 href={`tel:${session.front_desk_phone}`}
-                className="w-7 h-7 rounded-full bg-white/10 border border-[#D4AF37]/35 text-[#E4C980] hover:bg-[#D4AF37] hover:text-[#070D18] flex items-center justify-center shadow-2xs transition-all active:scale-95 duration-75 tap-active"
+                className="w-7 h-7 rounded-full bg-white/10 border border-[#D4AF37]/35 text-[#E4C980] hover:bg-[#D4AF37] hover:text-[#0D0608] flex items-center justify-center shadow-2xs transition-all active:scale-95 duration-75 tap-active"
                 title="Call Front Desk Concierge"
                 aria-label="Call Front Desk Concierge"
               >
@@ -117,12 +121,12 @@ export function GuestShell({ children, session }: GuestShellProps) {
           <div className="fixed bottom-20 left-0 right-0 z-40 max-w-md md:max-w-lg mx-auto px-4 pointer-events-none animate-in fade-in slide-in-from-bottom-3 duration-300">
             <Link
               href="/guest/cart"
-              className="pointer-events-auto flex items-center justify-between p-3.5 rounded-2xl bg-gradient-to-r from-[#0B1526] via-[#111D31] to-[#0B1526] text-white border border-[#D4AF37]/50 shadow-[0_10px_30px_rgba(0,0,0,0.5)] active:scale-95 duration-75 tap-active transition group relative overflow-hidden"
+              className="pointer-events-auto flex items-center justify-between p-3.5 rounded-2xl bg-gradient-to-r from-[#18080C] via-[#280D14] to-[#18080C] text-white border border-[#D4AF37]/50 shadow-[0_10px_30px_rgba(0,0,0,0.5)] active:scale-95 duration-75 tap-active transition group relative overflow-hidden"
             >
               <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#D4AF37] via-[#F3E5AB] to-[#D4AF37]" />
               <div className="flex items-center gap-3 pt-0.5">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#D4AF37] to-[#AA7C11] text-[#0B1526] flex items-center justify-center font-bold text-xs shadow-md shadow-amber-500/30">
-                  <ShoppingBag className="w-4 h-4 text-[#0B1526]" />
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#D4AF37] to-[#AA7C11] text-[#18080C] flex items-center justify-center font-bold text-xs shadow-md shadow-amber-500/30">
+                  <ShoppingBag className="w-4 h-4 text-[#18080C]" />
                 </div>
                 <div>
                   <p className="text-xs font-bold text-white tracking-wide">
@@ -134,7 +138,7 @@ export function GuestShell({ children, session }: GuestShellProps) {
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-xs font-bold text-[#E4C980] group-hover:bg-[#D4AF37] group-hover:text-[#0B1526] transition-colors">
+              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#D4AF37]/20 border border-[#D4AF37]/40 text-xs font-bold text-[#E4C980] group-hover:bg-[#D4AF37] group-hover:text-[#18080C] transition-colors">
                 <span>Review Order</span>
                 <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
               </div>
@@ -144,7 +148,7 @@ export function GuestShell({ children, session }: GuestShellProps) {
 
         {/* Bottom Mobile Navigation Bar — Luxury Floating Glass Dock */}
         <nav className="fixed bottom-0 left-0 right-0 z-40 max-w-md md:max-w-lg mx-auto px-3 pb-3 pt-1 pointer-events-none">
-          <div className="pointer-events-auto bg-[#070D18]/94 backdrop-blur-2xl border border-[#D4AF37]/35 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.55)] px-2 py-1.5 ring-1 ring-white/10">
+          <div className="pointer-events-auto bg-[#0D0608]/94 backdrop-blur-2xl border border-[#D4AF37]/35 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.55)] px-2 py-1.5 ring-1 ring-white/10">
             <div className="grid grid-cols-5 items-center">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -162,7 +166,7 @@ export function GuestShell({ children, session }: GuestShellProps) {
                     <div
                       className={`p-1.5 rounded-xl transition-all duration-150 flex items-center justify-center ${
                         isActive
-                          ? "bg-gradient-to-br from-[#D4AF37] via-[#F3E5AB] to-[#AA7C11] text-[#0B1526] shadow-lg shadow-amber-500/35 scale-105"
+                          ? "bg-gradient-to-br from-[#D4AF37] via-[#F3E5AB] to-[#AA7C11] text-[#18080C] shadow-lg shadow-amber-500/35 scale-105"
                           : "group-hover:bg-white/5 text-slate-400 group-hover:text-slate-200"
                       }`}
                     >

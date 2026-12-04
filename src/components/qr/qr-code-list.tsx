@@ -213,7 +213,7 @@ export function QrCodeList({
                   className={`h-1.5 w-full ${
                     isRoom
                       ? "bg-gradient-to-r from-amber-500 via-amber-400 to-yellow-500"
-                      : "bg-gradient-to-r from-indigo-500 via-purple-500 to-blue-500"
+                      : "bg-gradient-to-r from-red-500 via-purple-500 to-rose-500"
                   }`}
                 />
 
@@ -225,7 +225,7 @@ export function QrCodeList({
                         className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border shadow-2xs ${
                           isRoom
                             ? "bg-amber-500/10 border-amber-500/20 text-amber-600 dark:text-amber-400"
-                            : "bg-indigo-500/10 border-indigo-500/20 text-indigo-600 dark:text-indigo-400"
+                            : "bg-red-500/10 border-red-500/20 text-red-600 dark:text-red-400"
                         }`}
                       >
                         {isRoom ? <BedDouble className="w-5 h-5" /> : <Building2 className="w-5 h-5" />}
@@ -265,7 +265,7 @@ export function QrCodeList({
                   {/* Visual QR Simulation Badge */}
                   <div className="p-3 rounded-xl bg-secondary/40 border border-border/60 flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-white dark:bg-slate-900 border border-border flex items-center justify-center shrink-0 shadow-2xs">
+                      <div className="w-8 h-8 rounded-lg bg-white dark:bg-[#160B0E] border border-border flex items-center justify-center shrink-0 shadow-2xs">
                         <QrCode className="w-5 h-5 text-foreground" />
                       </div>
                       <div className="min-w-0">
@@ -329,7 +329,7 @@ export function QrCodeList({
                         <button
                           onClick={() => handleDeactivate(qr)}
                           disabled={deactivatingId === qr.id}
-                          className="p-2 rounded-xl border border-border text-muted-foreground hover:text-rose-500 hover:border-rose-500/30 hover:bg-secondary/80 transition-colors shadow-2xs"
+                          className="p-2 rounded-xl border border-border text-muted-foreground hover:text-rose-500 hover:border-emerald-500/30 hover:bg-secondary/80 transition-colors shadow-2xs"
                           title="Deactivate QR Code"
                         >
                           {deactivatingId === qr.id ? (

@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { hasBillingPermission, BillingPermission } from "./permissions";
+import { fetchActiveCheckedInRoomsWithSupabase } from "./active-rooms-helper";
 
 interface AuthCheckResult {
   userId: string;
@@ -550,6 +551,14 @@ export async function voidInvoiceAction(
   return { success: true };
 }
 
+function normalizeRoomSearchQuery(rawQuery: string): string {
+  return rawQuery
+    .trim()
+    .replace(/^(room|suite|cottage|tent|villa|rm)\s*#?\s*/i, "")
+    .replace(/^#/, "")
+    .trim();
+}
+
 /**
  * Action: Search Active Room Folio (for POS Room Bill & Checkout)
  */
@@ -562,10 +571,11 @@ export async function searchActiveRoomFolioAction(
     return { success: false, error: authCheck.error };
   }
 
+  const normalizedQuery = normalizeRoomSearchQuery(query);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("search_active_room_folio", {
     p_property_id: propertyId,
-    p_query: query.trim(),
+    p_query: normalizedQuery || query.trim(),
   });
 
   if (error) {
@@ -573,4 +583,22 @@ export async function searchActiveRoomFolioAction(
   }
 
   return { success: true, data };
+}
+
+/**
+ * Action: Fetch all currently checked-in rooms and live folio balances for POS
+ */
+export async function getActiveCheckedInRoomsForPosAction(propertyId: string) {
+  const authCheck = await checkStaffBillingAuth(propertyId, "FOLIO_VIEW");
+  if (authCheck.error || !authCheck.user) {
+    return { success: false as const, error: authCheck.error, rooms: [] };
+  }
+
+  const supabase = await createClient();
+  const { rooms, error } = await fetchActiveCheckedInRoomsWithSupabase(supabase, propertyId);
+  if (error) {
+    return { success: false as const, error, rooms: [] };
+  }
+
+  return { success: true as const, rooms };
 }

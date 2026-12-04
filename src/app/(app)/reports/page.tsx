@@ -6,10 +6,9 @@ import { ReportHeader } from "@/components/reports/report-header";
 import { ReportNav } from "@/components/reports/report-nav";
 import { KpiCard } from "@/components/reports/kpi-card";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import {
-  fetchDashboardReportAction,
-  exportReportCsvAction,
-} from "@/lib/reports/actions";
+import { exportReportCsvAction } from "@/lib/reports/actions";
+import { getCachedData } from "@/lib/cache/pms-data-cache";
+import { loadReportsSnapshot, reportsSubKey } from "@/lib/cache/route-loaders";
 import { formatCurrency, formatPercentage } from "@/lib/reports/formatters";
 import type {
   DashboardReportData,
@@ -39,29 +38,49 @@ export default function ReportsDashboardPage() {
 }
 
 function ReportsDashboardContent() {
-  const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
-  const propertyName = currentProperty?.property_name || "StayHub Grand";
+  const { currentProperty, loading: authLoading } = useAuth();
+  const propertyId = currentProperty?.property_id || "";
+  const propertyName = currentProperty?.property_name || "Rudrik Hotel PMS";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
   const [comparison, setComparison] = React.useState<ComparisonPreset>("PREVIOUS_PERIOD");
-  const [startDate, setStartDate] = React.useState<string>("2026-08-27");
-  const [endDate, setEndDate] = React.useState<string>("2026-09-26");
-  const [isLoading, setIsLoading] = React.useState(true);
+  const [startDate, setStartDate] = React.useState<string>("");
+  const [endDate, setEndDate] = React.useState<string>("");
+  const initialCache = propertyId
+    ? getCachedData<DashboardReportData | null>(
+        "reports-dashboard",
+        propertyId,
+        reportsSubKey("LAST_30_DAYS", "PREVIOUS_PERIOD", "", "")
+      )
+    : undefined;
+  const [isLoading, setIsLoading] = React.useState(!initialCache);
   const [isExporting, setIsExporting] = React.useState(false);
-  const [report, setReport] = React.useState<DashboardReportData | null>(null);
+  const [report, setReport] = React.useState<DashboardReportData | null>(() => initialCache ?? null);
 
-  const loadData = React.useCallback(async () => {
-    setIsLoading(true);
+  const loadData = React.useCallback(async (force = false) => {
+    if (!propertyId) return;
+    const subKey = reportsSubKey(preset, comparison, startDate, endDate);
+    const cached = !force
+      ? getCachedData<DashboardReportData | null>("reports-dashboard", propertyId, subKey)
+      : undefined;
+
+    if (cached) {
+      setReport(cached);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
     try {
-      const res = await fetchDashboardReportAction(propertyId, {
+      const data = await loadReportsSnapshot(
+        propertyId,
         preset,
         comparison,
         startDate,
         endDate,
-      });
-      if (res.data) {
-        setReport(res.data);
+        force || Boolean(cached)
+      );
+      if (data) {
+        setReport(data);
       }
     } catch (err) {
       console.error("Failed to load dashboard report:", err);
@@ -71,31 +90,9 @@ function ReportsDashboardContent() {
   }, [propertyId, preset, comparison, startDate, endDate]);
 
   React.useEffect(() => {
-    let isMounted = true;
-    async function load() {
-      try {
-        const res = await fetchDashboardReportAction(propertyId, {
-          preset,
-          comparison,
-          startDate,
-          endDate,
-        });
-        if (isMounted && res.data) {
-          setReport(res.data);
-          setStartDate(res.data.dateRange.startDate);
-          setEndDate(res.data.dateRange.endDate);
-        }
-      } catch (err) {
-        console.error("Failed to load dashboard report:", err);
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    }
-    load();
-    return () => {
-      isMounted = false;
-    };
-  }, [propertyId, preset, comparison, startDate, endDate]);
+    if (authLoading || !propertyId) return;
+    void Promise.resolve().then(() => loadData(false));
+  }, [authLoading, propertyId, loadData]);
 
   const handleExportCsv = async () => {
     if (!report) return;
@@ -117,7 +114,7 @@ function ReportsDashboardContent() {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.setAttribute("download", `stayhub_dashboard_report_${startDate}_${endDate}.csv`);
+        link.setAttribute("download", `rudrik_dashboard_report_${startDate}_${endDate}.csv`);
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -132,7 +129,7 @@ function ReportsDashboardContent() {
   const currency = report?.propertyContext.currency || "INR";
 
   return (
-    <div className="flex flex-col gap-6 p-6 max-w-7xl mx-auto w-full">
+    <div className="flex flex-col gap-6 pb-10 w-full">
       {/* Header with global controls */}
       <ReportHeader
         title="Reports & Analytics"
@@ -165,7 +162,7 @@ function ReportsDashboardContent() {
           value={formatPercentage(report?.kpis.occupancy.current)}
           metric={report?.kpis.occupancy}
           subtitle="Sellable rooms basis"
-          icon={<BedDouble className="w-4 h-4 text-indigo-500" />}
+          icon={<BedDouble className="w-4 h-4 text-red-500" />}
           variant="indigo"
         />
 
@@ -201,7 +198,7 @@ function ReportsDashboardContent() {
           value={formatCurrency(report?.kpis.roomRevenue.current, currency)}
           metric={report?.kpis.roomRevenue}
           subtitle="Authoritative room charges"
-          icon={<BedDouble className="w-4 h-4 text-indigo-400" />}
+          icon={<BedDouble className="w-4 h-4 text-red-400" />}
         />
 
         <KpiCard
@@ -217,14 +214,14 @@ function ReportsDashboardContent() {
           value={report?.kpis.inHouseGuests.current || 0}
           metric={report?.kpis.inHouseGuests}
           subtitle="Active stay headcount"
-          icon={<Users className="w-4 h-4 text-blue-500" />}
+          icon={<Users className="w-4 h-4 text-rose-500" />}
         />
 
         <KpiCard
           title="Arrivals / Departures"
           value={`${report?.kpis.arrivals.current || 0} / ${report?.kpis.departures.current || 0}`}
           subtitle="Front desk movements"
-          icon={<Luggage className="w-4 h-4 text-sky-500" />}
+          icon={<Luggage className="w-4 h-4 text-rose-500" />}
         />
       </div>
 
@@ -320,7 +317,7 @@ function ReportsDashboardContent() {
                   </div>
                   <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
                     <div
-                      className={`h-full ${i === 0 ? "bg-indigo-600" : i === 1 ? "bg-amber-500" : "bg-emerald-500"}`}
+                      className={`h-full ${i === 0 ? "bg-red-600" : i === 1 ? "bg-amber-500" : "bg-red-500"}`}
                       style={{ width: `${s.percentage}%` }}
                     />
                   </div>

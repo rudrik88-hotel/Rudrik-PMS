@@ -20,7 +20,9 @@ import {
   UnifiedBillCategory,
   UnifiedBillPaymentStatus,
   UnifiedBillItem,
+  ActiveCheckedInRoomSummary,
 } from "./types";
+import { fetchActiveCheckedInRoomsWithSupabase } from "./active-rooms-helper";
 
 /**
  * Fetch real-time Billing & Financial KPIs for a property
@@ -29,62 +31,57 @@ export async function getBillingKPIs(propertyId: string): Promise<BillingKPIs> {
   const supabase = createClient();
   const today = new Date().toISOString().slice(0, 10);
 
-  // 1. Today's Revenue (Completed Payments today)
-  const { data: todayPayments } = await supabase
-    .from("folio_payments")
-    .select("amount")
-    .eq("property_id", propertyId)
-    .eq("status", "COMPLETED")
-    .gte("paid_at", `${today}T00:00:00.000Z`);
+  // Execute all 6 billing KPI queries concurrently
+  const [
+    { data: todayPayments },
+    { data: todayRefunds },
+    { data: openFolios },
+    { data: activeCharges },
+    { data: allPayments },
+    { data: allRefunds },
+  ] = await Promise.all([
+    supabase
+      .from("folio_payments")
+      .select("amount")
+      .eq("property_id", propertyId)
+      .eq("status", "COMPLETED")
+      .gte("paid_at", `${today}T00:00:00.000Z`),
+    supabase
+      .from("folio_refunds")
+      .select("amount")
+      .eq("property_id", propertyId)
+      .eq("status", "COMPLETED")
+      .gte("refunded_at", `${today}T00:00:00.000Z`),
+    supabase
+      .from("guest_folios")
+      .select("id, status")
+      .eq("property_id", propertyId)
+      .in("status", ["OPEN", "SETTLED"]),
+    supabase
+      .from("folio_charges")
+      .select("total_amount")
+      .eq("property_id", propertyId)
+      .is("voided_at", null),
+    supabase
+      .from("folio_payments")
+      .select("amount")
+      .eq("property_id", propertyId)
+      .in("status", ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"]),
+    supabase
+      .from("folio_refunds")
+      .select("amount")
+      .eq("property_id", propertyId)
+      .eq("status", "COMPLETED"),
+  ]);
 
   const todayRevenue = (todayPayments || []).reduce((acc, p) => acc + Number(p.amount || 0), 0);
   const todayPaymentsCount = (todayPayments || []).length;
-
-  // 2. Today's Refunds
-  const { data: todayRefunds } = await supabase
-    .from("folio_refunds")
-    .select("amount")
-    .eq("property_id", propertyId)
-    .eq("status", "COMPLETED")
-    .gte("refunded_at", `${today}T00:00:00.000Z`);
-
   const todayRefundsTotal = (todayRefunds || []).reduce((acc, r) => acc + Number(r.amount || 0), 0);
-
-  // 3. Open Folios & Outstanding Balance
-  const { data: openFolios } = await supabase
-    .from("guest_folios")
-    .select("id, status")
-    .eq("property_id", propertyId)
-    .in("status", ["OPEN", "SETTLED"]);
-
   const openFoliosCount = (openFolios || []).filter((f) => f.status === "OPEN").length;
   const settledFoliosCount = (openFolios || []).filter((f) => f.status === "SETTLED").length;
-
-  // Calculate gross charges and payments across property for open folios
-  const { data: activeCharges } = await supabase
-    .from("folio_charges")
-    .select("total_amount")
-    .eq("property_id", propertyId)
-    .is("voided_at", null);
-
   const totalCharges = (activeCharges || []).reduce((acc, c) => acc + Number(c.total_amount || 0), 0);
-
-  const { data: allPayments } = await supabase
-    .from("folio_payments")
-    .select("amount")
-    .eq("property_id", propertyId)
-    .in("status", ["COMPLETED", "PARTIALLY_REFUNDED", "REFUNDED"]);
-
   const totalPaid = (allPayments || []).reduce((acc, p) => acc + Number(p.amount || 0), 0);
-
-  const { data: allRefunds } = await supabase
-    .from("folio_refunds")
-    .select("amount")
-    .eq("property_id", propertyId)
-    .eq("status", "COMPLETED");
-
   const totalRefunded = (allRefunds || []).reduce((acc, r) => acc + Number(r.amount || 0), 0);
-
   const outstandingBalance = Math.max(0, totalCharges - (totalPaid - totalRefunded));
 
   return {
@@ -926,14 +923,13 @@ export async function getUnifiedBills(
 }
 
 /**
- * Calculate extended KPIs across all bill sources
+ * Compute extended KPIs synchronously from base KPIs + already-fetched unified bills
+ * so callers can run getBillingKPIs in parallel with getUnifiedBills.
  */
-export async function getUnifiedBillingKPIs(
-  propertyId: string,
+export function computeUnifiedBillingKPIs(
+  baseKpis: BillingKPIs,
   unifiedBills: UnifiedBill[]
-): Promise<UnifiedBillingKPIs> {
-  const baseKpis = await getBillingKPIs(propertyId);
-
+): UnifiedBillingKPIs {
   let totalBilledAmount = 0;
   let posSalesTotal = 0;
   let posOrdersCount = 0;
@@ -976,5 +972,28 @@ export async function getUnifiedBillingKPIs(
     invoicesTotal,
     invoicesCount,
   };
+}
+
+/**
+ * Calculate extended KPIs across all bill sources
+ */
+export async function getUnifiedBillingKPIs(
+  propertyId: string,
+  unifiedBills: UnifiedBill[]
+): Promise<UnifiedBillingKPIs> {
+  const baseKpis = await getBillingKPIs(propertyId);
+  return computeUnifiedBillingKPIs(baseKpis, unifiedBills);
+}
+
+/**
+ * Fetch all active CHECKED_IN rooms with guest name & live folio balance for POS quick selection
+ */
+export async function getActiveCheckedInRooms(
+  propertyId: string
+): Promise<ActiveCheckedInRoomSummary[]> {
+  if (!propertyId) return [];
+  const supabase = createClient();
+  const { rooms } = await fetchActiveCheckedInRoomsWithSupabase(supabase, propertyId);
+  return rooms;
 }
 

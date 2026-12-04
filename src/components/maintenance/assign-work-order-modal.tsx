@@ -3,11 +3,13 @@
 import * as React from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { Input, Label, Textarea } from "@/components/ui/input";
+import { StaffPickerGrid } from "@/components/ui/form-shell";
 import { useToast } from "@/components/ui/toast";
 import { assignWorkOrderAction } from "@/lib/maintenance/actions";
 import { MaintenanceWorkOrder } from "@/lib/maintenance/types";
 import { StaffOption } from "@/lib/maintenance/queries";
-import { UserCheck } from "lucide-react";
+import { UserCheck, Wrench } from "lucide-react";
 
 interface AssignWorkOrderModalProps {
   isOpen: boolean;
@@ -59,10 +61,20 @@ function AssignWorkOrderModalInner({
   const [notes, setNotes] = React.useState<string>("");
   const [loading, setLoading] = React.useState<boolean>(false);
 
+  const staffMembers = React.useMemo(
+    () =>
+      staff.map((s) => ({
+        id: s.id,
+        name: s.fullName,
+        subtitle: s.role.replace(/_/g, " "),
+      })),
+    [staff]
+  );
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assignedTo) {
-      error("Validation Error", "Please select a staff member to assign.");
+      error("Validation Error", "Please tap a technician or staff member to assign.");
       return;
     }
 
@@ -95,66 +107,64 @@ function AssignWorkOrderModalInner({
     <Modal
       open={isOpen}
       onClose={onClose}
-      title="Assign Work Order"
-      description={`Assign technician for "${workOrder.title}" ${
-        workOrder.room ? `in Room ${workOrder.room.room_number}` : "(Property Area)"
-      }.`}
-      size="md"
+      title="Assign Repair Work"
+      description={
+        workOrder.room
+          ? `Room ${workOrder.room.room_number} · ${workOrder.title}`
+          : workOrder.title
+      }
+      icon={<Wrench className="h-4.5 w-4.5" />}
+      size="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-        {/* Staff Selection */}
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <div className="p-3.5 rounded-xl bg-[var(--secondary)]/70 border border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-sm font-extrabold text-[var(--foreground)]">{workOrder.title}</p>
+            <p className="text-[11.5px] text-[var(--foreground-muted)]">
+              {workOrder.room ? `Room ${workOrder.room.room_number}` : "Common Property Area"}
+            </p>
+          </div>
+          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
+            {workOrder.category} · {workOrder.priority}
+          </span>
+        </div>
+
         <div>
-          <label className="block text-xs font-semibold text-[var(--foreground)] uppercase tracking-wider mb-1">
-            Technician / Staff Member <span className="text-rose-500">*</span>
-          </label>
-          <select
+          <Label required>Tap Technician / Staff to Assign</Label>
+          <StaffPickerGrid
+            members={staffMembers}
             value={assignedTo}
-            onChange={(e) => setAssignedTo(e.target.value)}
-            className="w-full h-10 px-3 rounded-lg border border-[var(--border)] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent text-[var(--foreground)]"
-            required
-          >
-            <option value="">Select Technician...</option>
-            {staff.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.fullName} ({s.role.replace("_", " ")})
-              </option>
-            ))}
-          </select>
-        </div>
-
-        {/* Scheduled Due Date */}
-        <div>
-          <label className="block text-xs font-semibold text-[var(--foreground)] uppercase tracking-wider mb-1">
-            Scheduled Due Date / Time
-          </label>
-          <input
-            type="datetime-local"
-            value={scheduledFor}
-            onChange={(e) => setScheduledFor(e.target.value)}
-            className="w-full h-10 px-3 rounded-lg border border-[var(--border)] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent text-[var(--foreground)]"
+            onChange={setAssignedTo}
+            disabled={loading}
           />
         </div>
 
-        {/* Handover / Assignment Notes */}
-        <div>
-          <label className="block text-xs font-semibold text-[var(--foreground)] uppercase tracking-wider mb-1">
-            Handover / Priority Notes
-          </label>
-          <textarea
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            rows={2}
-            placeholder="Special instructions or access codes for the technician..."
-            className="w-full px-3 py-2 rounded-lg border border-[var(--border)] bg-white text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)] focus:border-transparent text-[var(--foreground)]"
-          />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <Label>Target Completion Date &amp; Time</Label>
+            <Input
+              type="datetime-local"
+              value={scheduledFor}
+              onChange={(e) => setScheduledFor(e.target.value)}
+            />
+          </div>
+
+          <div>
+            <Label>Technician Instructions</Label>
+            <Textarea
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              rows={2}
+              placeholder="Room key info, parts needed, or timing..."
+            />
+          </div>
         </div>
 
-        {/* Actions */}
-        <div className="flex items-center justify-end gap-3 pt-3 border-t border-[var(--border)]">
+        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
           <Button type="button" variant="outline" onClick={onClose} disabled={loading}>
             Cancel
           </Button>
-          <Button type="submit" variant="primary" loading={loading}>
+          <Button type="submit" variant="primary" loading={loading} className="px-5">
             <UserCheck className="h-4 w-4 mr-1.5" />
             Assign Technician
           </Button>

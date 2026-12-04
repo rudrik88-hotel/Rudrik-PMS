@@ -119,6 +119,14 @@ export interface RoomTypeAvailability {
   roomTypeName: string;
   roomTypeCode: string;
   baseRate: number;
+  effectiveRate: number;
+  hasDynamicPricing: boolean;
+  nightlyBreakdown: {
+    date: string;
+    rate: number;
+    isOverride: boolean;
+    label: string | null;
+  }[];
   currency: string;
   maxOccupancy: number;
   totalRooms: number;
@@ -130,6 +138,8 @@ export interface RoomTypeAvailability {
     room_name: string | null;
     status: string;
     floor_name: string | null;
+    effectiveRate: number;
+    hasDynamicPricing: boolean;
   }[];
 }
 

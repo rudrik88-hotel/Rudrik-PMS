@@ -19,7 +19,7 @@ import { Boxes, Trash2, Sliders, UtensilsCrossed } from "lucide-react";
 
 export default function InventoryConsumptionReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -31,6 +31,7 @@ export default function InventoryConsumptionReportPage() {
   const [report, setReport] = React.useState<InventoryConsumptionReportData | null>(null);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchInventoryConsumptionReportAction(propertyId, {
@@ -50,6 +51,7 @@ export default function InventoryConsumptionReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchInventoryConsumptionReportAction(propertyId, {
           preset,
@@ -132,7 +134,7 @@ export default function InventoryConsumptionReportPage() {
           title="Total Consumption"
           value={report?.summary.totalConsumptionQty || 0}
           subtitle="Stock units consumed"
-          icon={<Boxes className="w-4 h-4 text-blue-500" />}
+          icon={<Boxes className="w-4 h-4 text-rose-500" />}
           variant="indigo"
         />
 

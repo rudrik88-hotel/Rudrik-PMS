@@ -27,50 +27,86 @@ import {
   getRestaurantTables,
 } from "@/lib/restaurant/queries";
 import { TableMap } from "@/components/restaurant";
+import { getCachedData } from "@/lib/cache/pms-data-cache";
+import {
+  loadRestaurantTablesSnapshot,
+  type RestaurantTablesSnapshot,
+} from "@/lib/cache/route-loaders";
 
 export default function RestaurantTablesPage() {
   const { currentProperty, loading: authLoading } = useAuth();
   const propertyId = currentProperty?.property_id;
+  const initialCache = propertyId
+    ? getCachedData<RestaurantTablesSnapshot>("restaurant-tables", propertyId, "default")
+    : undefined;
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialCache);
   const [error, setError] = useState<string | null>(null);
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
-  const [areas, setAreas] = useState<RestaurantArea[]>([]);
-  const [tables, setTables] = useState<RestaurantTable[]>([]);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>(
+    () => initialCache?.restaurants ?? []
+  );
+  const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(
+    () => initialCache?.selectedRestaurant ?? null
+  );
+  const [areas, setAreas] = useState<RestaurantArea[]>(() => initialCache?.areas ?? []);
+  const [tables, setTables] = useState<RestaurantTable[]>(() => initialCache?.tables ?? []);
+  const selectedRestaurantIdRef = React.useRef<string | null>(
+    initialCache?.selectedRestaurant?.id ?? null
+  );
+  useEffect(() => {
+    selectedRestaurantIdRef.current = selectedRestaurant?.id ?? null;
+  }, [selectedRestaurant]);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (force = false) => {
     if (!propertyId) return;
-    try {
+    const cached = !force
+      ? getCachedData<RestaurantTablesSnapshot>("restaurant-tables", propertyId, "default")
+      : undefined;
+    if (cached && !selectedRestaurantIdRef.current) {
+      setRestaurants(cached.restaurants);
+      setSelectedRestaurant(cached.selectedRestaurant);
+      setAreas(cached.areas);
+      setTables(cached.tables);
+      setLoading(false);
+    } else if (!cached) {
       setLoading(true);
-      setError(null);
+    }
+    setError(null);
 
-      const rests = await getRestaurants(propertyId, true);
-      setRestaurants(rests);
+    try {
+      const snap = await loadRestaurantTablesSnapshot(propertyId, force || Boolean(cached));
+      setRestaurants(snap.restaurants);
 
-      if (rests.length > 0) {
-        const activeRest = selectedRestaurant
-          ? rests.find((r) => r.id === selectedRestaurant.id) || rests[0]
-          : rests[0];
+      if (snap.restaurants.length > 0) {
+        const currentSelectedId = selectedRestaurantIdRef.current;
+        const activeRest = currentSelectedId
+          ? snap.restaurants.find((r) => r.id === currentSelectedId) || snap.restaurants[0]
+          : snap.restaurants[0];
         setSelectedRestaurant(activeRest);
 
-        const [areasData, tablesData] = await Promise.all([
-          getRestaurantAreas(activeRest.id, true),
-          getRestaurantTables(activeRest.id, true),
-        ]);
-
-        setAreas(areasData);
-        setTables(tablesData);
+        if (!currentSelectedId || activeRest.id === snap.selectedRestaurant?.id) {
+          setAreas(snap.areas);
+          setTables(snap.tables);
+        } else {
+          const [areasData, tablesData] = await Promise.all([
+            getRestaurantAreas(activeRest.id, true),
+            getRestaurantTables(activeRest.id, true),
+          ]);
+          setAreas(areasData);
+          setTables(tablesData);
+        }
       } else {
         setSelectedRestaurant(null);
       }
     } catch (err: unknown) {
       console.error("Failed to load tables data:", err);
-      setError(err instanceof Error ? err.message : "Failed to load restaurant tables");
+      if (!cached) {
+        setError(err instanceof Error ? err.message : "Failed to load restaurant tables");
+      }
     } finally {
       setLoading(false);
     }
-  }, [propertyId, selectedRestaurant]);
+  }, [propertyId]);
 
   useEffect(() => {
     if (!authLoading && propertyId) {
@@ -156,7 +192,7 @@ export default function RestaurantTablesPage() {
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >
@@ -196,31 +232,33 @@ export default function RestaurantTablesPage() {
               <select
                 value={selectedRestaurant.id}
                 onChange={(e) => handleSelectOutlet(e.target.value)}
-                className="text-xs h-9 rounded-lg border border-white/20 bg-slate-900/80 backdrop-blur-md px-3 py-1 font-semibold text-white shadow-xs focus:outline-none focus:ring-1 focus:ring-[var(--brand-gold)]"
+                className="text-xs h-9 rounded-lg border border-[#E6CA8B]/25 bg-[#280D14]/90 backdrop-blur-md px-3 py-1 font-semibold text-white shadow-xs focus:outline-none focus:ring-1 focus:ring-rose-400"
               >
                 {restaurants.map((r) => (
-                  <option key={r.id} value={r.id} className="bg-slate-900 text-white">
+                  <option key={r.id} value={r.id} className="bg-[#18080C] text-white">
                     {r.name} ({r.code})
                   </option>
                 ))}
               </select>
             )}
 
-            <Link href="/restaurant/pos">
+            <Link href="/pos">
               <Button
-                size="sm"
-                className="text-xs h-9 font-bold bg-[var(--brand-gold)] hover:brightness-110 text-slate-950 shadow-md flex items-center gap-1.5"
+                size="md"
+                className="text-sm h-10 px-4 font-bold bg-[#A4243B] hover:bg-[#881326] text-white shadow-md flex items-center gap-2"
               >
-                <UtensilsCrossed className="h-3.5 w-3.5" />
-                POS Cashier
+                <UtensilsCrossed className="h-4 w-4" />
+                Take Food Order
               </Button>
             </Link>
 
             <Button
               variant="outline"
               size="sm"
-              onClick={loadData}
-              className="text-xs h-9 border-white/20 text-slate-200 hover:text-white hover:bg-white/10 bg-slate-900/60"
+              onClick={() => {
+                void loadData(true);
+              }}
+              className="text-xs h-9 border-[#E6CA8B]/25 text-rose-100 hover:text-white hover:bg-white/10 bg-[#280D14]/80"
             >
               <RefreshCw className="h-3.5 w-3.5 mr-1" />
               Refresh
@@ -247,10 +285,10 @@ export default function RestaurantTablesPage() {
           </div>
 
           <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
-            <Users className="h-4 w-4 text-indigo-400 shrink-0" />
+            <Users className="h-4 w-4 text-red-400 shrink-0" />
             <div>
               <p className="text-[10.5px] uppercase tracking-wider text-slate-400 font-bold">Occupied</p>
-              <p className="text-sm font-extrabold text-indigo-300">{occupiedTables} dining</p>
+              <p className="text-sm font-extrabold text-red-300">{occupiedTables} dining</p>
             </div>
           </div>
 

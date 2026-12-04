@@ -12,6 +12,10 @@ import {
   hasGuestRequestPermission,
   GuestRequestPermission,
 } from "./permissions";
+import {
+  issueInventoryItemsAction,
+  type IssueInventoryItemEntry,
+} from "@/lib/inventory/actions";
 
 const GUEST_SESSION_COOKIE_NAME = "stayhub_guest_session";
 
@@ -587,7 +591,8 @@ export async function staffCompleteGuestRequestAction(
   propertyId: string,
   requestId: string,
   guestNotes?: string,
-  staffNotes?: string
+  staffNotes?: string,
+  inventoryItems?: IssueInventoryItemEntry[]
 ) {
   const auth = await checkStaffAuth(propertyId, "GUEST_REQUEST_COMPLETE");
   if (auth.error) return { success: false, error: auth.error };
@@ -596,7 +601,7 @@ export async function staffCompleteGuestRequestAction(
 
   const { data: req, error: reqErr } = await supabase
     .from("guest_service_requests")
-    .select("id, property_id, assigned_to, status")
+    .select("id, property_id, assigned_to, status, stay_id, room_id, guest_id, title")
     .eq("id", requestId)
     .eq("property_id", propertyId)
     .maybeSingle();
@@ -618,6 +623,22 @@ export async function staffCompleteGuestRequestAction(
     return { success: false, error: "Access denied: You can only complete requests assigned to you." };
   }
 
+  const validItems = (inventoryItems || []).filter((i) => i.itemId && Number(i.quantity) > 0);
+  if (validItems.length > 0) {
+    const issueRes = await issueInventoryItemsAction({
+      propertyId,
+      items: validItems,
+      stayId: req.stay_id,
+      roomId: req.room_id,
+      guestId: req.guest_id,
+      guestRequestId: req.id,
+      notes: `Dispatched with guest request: ${req.title}`,
+    });
+    if (!issueRes.success) {
+      return { success: false, error: issueRes.error || "Failed to issue inventory items." };
+    }
+  }
+
   const { data, error } = await supabase.rpc("staff_complete_guest_request", {
     p_property_id: propertyId,
     p_request_id: requestId,
@@ -634,6 +655,7 @@ export async function staffCompleteGuestRequestAction(
 
   revalidatePath("/guest-requests");
   revalidatePath(`/guest-requests/${requestId}`);
+  revalidatePath("/inventory");
   return { success: true };
 }
 

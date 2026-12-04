@@ -50,10 +50,10 @@ export function RevenueExpenseFlow({
         <CardContent className="p-4 space-y-3.5">
           {revenueBreakdown.map((rev, idx) => {
             const colors = [
-              "from-emerald-500 to-teal-400",
+              "from-red-500 to-rose-400",
               "from-amber-500 to-orange-400",
-              "from-indigo-500 to-purple-400",
-              "from-cyan-500 to-blue-400",
+              "from-red-500 to-rose-400",
+              "from-rose-500 to-rose-400",
             ];
             const barColor = colors[idx % colors.length];
 

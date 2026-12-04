@@ -35,10 +35,21 @@ export async function getMaintenanceKPIs(
   supabase: SupabaseClient,
   propertyId: string
 ): Promise<MaintenanceKPIs> {
-  const { data: workOrders, error: woError } = await supabase
-    .from("maintenance_work_orders")
-    .select("status, priority, scheduled_for")
-    .eq("property_id", propertyId);
+  const [woRes, roomRes] = await Promise.all([
+    supabase
+      .from("maintenance_work_orders")
+      .select("status, priority, scheduled_for")
+      .eq("property_id", propertyId),
+    supabase
+      .from("rooms")
+      .select("*", { count: "exact", head: true })
+      .eq("property_id", propertyId)
+      .in("status", ["OUT_OF_ORDER", "OUT_OF_SERVICE"])
+      .eq("is_active", true),
+  ]);
+
+  const { data: workOrders, error: woError } = woRes;
+  const { count: oooCount, error: roomError } = roomRes;
 
   if (woError || !workOrders) {
     console.error("Error fetching work orders for KPIs:", woError);
@@ -80,14 +91,6 @@ export async function getMaintenanceKPIs(
       overdue++;
     }
   }
-
-  // Count out of order / service rooms
-  const { count: oooCount, error: roomError } = await supabase
-    .from("rooms")
-    .select("*", { count: "exact", head: true })
-    .eq("property_id", propertyId)
-    .in("status", ["OUT_OF_ORDER", "OUT_OF_SERVICE"])
-    .eq("is_active", true);
 
   if (roomError) {
     console.error("Error counting out of order rooms:", roomError);

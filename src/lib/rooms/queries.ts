@@ -15,6 +15,11 @@ import type {
   RoomLiveStay,
   RoomLiveServiceRequest,
 } from "./types";
+import {
+  fetchEffectiveRatesForDate,
+  getLocalTodayDateStr,
+  resolveNightlyRateForDate,
+} from "./pricing";
 
 /**
  * Fetch filtered and paginated rooms for a property
@@ -120,6 +125,8 @@ export async function fetchRooms(
 
     const rawData = data || [];
     const roomIds = rawData.map((item) => item.id);
+    const todayStr = getLocalTodayDateStr();
+    const todayOverrides = await fetchEffectiveRatesForDate(supabase, propertyId, todayStr);
 
     // 1. Fetch active checked-in stays for these rooms
     const activeStaysMap = new Map<string, any>();
@@ -305,6 +312,15 @@ export async function fetchRooms(
         assignedStaffName: r.assigned_staff?.full_name || null,
       }));
 
+      const roomTypeObj = item.room_type as unknown as RoomType | null;
+      const resolvedToday = resolveNightlyRateForDate(
+        Number(roomTypeObj?.base_rate || 0),
+        todayOverrides,
+        item.room_type_id,
+        todayStr,
+        item.id
+      );
+
       return {
         id: item.id,
         property_id: item.property_id,
@@ -322,13 +338,23 @@ export async function fetchRooms(
         is_active: item.is_active,
         created_at: item.created_at,
         updated_at: item.updated_at,
-        room_type: item.room_type as unknown as RoomType | null,
+        room_type: roomTypeObj,
         floor: item.floor as unknown as Floor | null,
+        effective_rate_today: resolvedToday.rate,
+        is_rate_overridden_today: resolvedToday.isOverride,
+        rate_override_label: resolvedToday.label,
         liveStay,
         activeRequests,
         pendingRequestsCount: activeRequests.length,
       };
     });
+
+    rooms.sort((a, b) =>
+      String(a.room_number).localeCompare(String(b.room_number), undefined, {
+        numeric: true,
+        sensitivity: "base",
+      })
+    );
 
     return { rooms, totalCount: count || 0 };
   } catch (err) {
@@ -398,6 +424,17 @@ export async function fetchRoomById(
       return null;
     }
 
+    const todayStr = getLocalTodayDateStr();
+    const todayOverrides = await fetchEffectiveRatesForDate(supabase, propertyId, todayStr);
+    const roomTypeObj = data.room_type as unknown as RoomType | null;
+    const resolvedToday = resolveNightlyRateForDate(
+      Number(roomTypeObj?.base_rate || 0),
+      todayOverrides,
+      data.room_type_id,
+      todayStr,
+      data.id
+    );
+
     return {
       id: data.id,
       property_id: data.property_id,
@@ -415,7 +452,10 @@ export async function fetchRoomById(
       is_active: data.is_active,
       created_at: data.created_at,
       updated_at: data.updated_at,
-      room_type: data.room_type as unknown as RoomType | null,
+      room_type: roomTypeObj,
+      effective_rate_today: resolvedToday.rate,
+      is_rate_overridden_today: resolvedToday.isOverride,
+      rate_override_label: resolvedToday.label,
       floor: data.floor as unknown as Floor | null,
     };
   } catch (err) {

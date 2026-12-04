@@ -93,7 +93,7 @@ export function StaffIndividualDrawer({
       case "MAINTENANCE":
         return <Wrench className="w-4 h-4 text-amber-500" />;
       case "GUEST_REQUEST":
-        return <Bell className="w-4 h-4 text-blue-500" />;
+        return <Bell className="w-4 h-4 text-rose-500" />;
       default:
         return <Briefcase className="w-4 h-4 text-muted-foreground" />;
     }
@@ -121,7 +121,7 @@ export function StaffIndividualDrawer({
       case "SUBMITTED":
       case "ACKNOWLEDGED":
         return (
-          <Badge showDot={false} className="bg-blue-500/10 text-blue-700 dark:text-blue-400 border border-blue-500/30 text-[10px]">
+          <Badge showDot={false} className="bg-rose-500/10 text-rose-700 dark:text-rose-400 border border-emerald-500/30 text-[10px]">
             {status}
           </Badge>
         );
@@ -150,7 +150,7 @@ export function StaffIndividualDrawer({
         return <Badge showDot={false} className="bg-red-500/10 text-red-600 border border-red-500/30 text-[10px]">Absent</Badge>;
       case "ON_LEAVE":
       case "LEAVE":
-        return <Badge showDot={false} className="bg-blue-500/10 text-blue-600 border border-blue-500/30 text-[10px]">On Leave</Badge>;
+        return <Badge showDot={false} className="bg-rose-500/10 text-rose-600 border border-emerald-500/30 text-[10px]">On Leave</Badge>;
       default:
         return <Badge showDot={false} className="text-[10px] border">{status}</Badge>;
     }
@@ -249,7 +249,7 @@ export function StaffIndividualDrawer({
                   <p className="text-xl font-bold font-mono text-foreground mt-0.5">
                     {data.workloadSummary.assigned}
                   </p>
-                  <span className="text-[10px] text-blue-600 dark:text-blue-400">Open / Queued</span>
+                  <span className="text-[10px] text-rose-600 dark:text-rose-400">Open / Queued</span>
                 </div>
 
                 <div className="p-3 rounded-lg border border-border/70 bg-card">

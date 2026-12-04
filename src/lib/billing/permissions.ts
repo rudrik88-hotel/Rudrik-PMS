@@ -96,7 +96,14 @@ export const ROLE_BILLING_PERMISSIONS: Record<string, BillingPermission[]> = {
   ],
   HOUSEKEEPING: [],
   MAINTENANCE: [],
-  RESTAURANT_STAFF: [],
+  RESTAURANT_STAFF: [
+    "BILLING_VIEW",
+    "FOLIO_VIEW",
+    "FOLIO_POST_CHARGE",
+    "FOLIO_RECORD_PAYMENT",
+    "INVOICE_VIEW",
+    "INVOICE_CREATE",
+  ],
   KITCHEN_STAFF: [],
 };
 

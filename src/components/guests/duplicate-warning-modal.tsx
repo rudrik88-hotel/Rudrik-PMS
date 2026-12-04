@@ -82,7 +82,7 @@ export function DuplicateWarningModal({
                 variant="outline"
                 size="sm"
                 onClick={() => onSelectExisting(cand)}
-                className="gap-1.5 shrink-0 text-xs text-indigo-600 hover:text-indigo-800"
+                className="gap-1.5 shrink-0 text-xs text-red-600 hover:text-red-800"
               >
                 <UserCheck className="h-3.5 w-3.5" />
                 <span>Use Existing</span>
@@ -109,7 +109,7 @@ export function DuplicateWarningModal({
             size="sm"
             onClick={onProceedNew}
             disabled={isSubmitting}
-            className="gap-1.5 text-xs bg-slate-800 hover:bg-slate-900 text-white"
+            className="gap-1.5 text-xs bg-[#280D14] hover:bg-[#18080C] text-white"
           >
             <span>Proceed Creating New Profile Anyway</span>
             <ArrowRight className="h-3.5 w-3.5" />

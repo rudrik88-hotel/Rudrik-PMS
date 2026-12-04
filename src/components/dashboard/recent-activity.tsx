@@ -43,8 +43,8 @@ export function RecentActivity({ activities, loading }: RecentActivityProps) {
             Audit log of live property events
           </p>
         </div>
-        <span className="inline-flex items-center gap-1 text-[9.5px] font-black uppercase tracking-[0.12em] px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/70 shadow-2xs">
-          <span className="h-1.5 w-1.5 rounded-full bg-indigo-600 animate-pulse" />
+        <span className="inline-flex items-center gap-1 text-[9.5px] font-black uppercase tracking-[0.12em] px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200/70 shadow-2xs">
+          <span className="h-1.5 w-1.5 rounded-full bg-red-600 animate-pulse" />
           Live Feed
         </span>
       </div>
@@ -63,7 +63,7 @@ export function RecentActivity({ activities, loading }: RecentActivityProps) {
         <div className="space-y-0 divide-y divide-slate-100 max-h-[190px] overflow-y-auto pr-1">
           {activities.map((act) => (
             <div key={act.id} className="flex items-start gap-2.5 py-2 first:pt-0 last:pb-0 group/row">
-              <div className="h-7 w-7 rounded-lg bg-indigo-50 border border-indigo-100 flex items-center justify-center shrink-0 mt-0.5 text-indigo-600 shadow-2xs group-hover/row:scale-105 transition-transform">
+              <div className="h-7 w-7 rounded-lg bg-red-50 border border-red-100 flex items-center justify-center shrink-0 mt-0.5 text-red-600 shadow-2xs group-hover/row:scale-105 transition-transform">
                 <Activity className="h-3.5 w-3.5" />
               </div>
               <div className="flex-1 min-w-0">

@@ -68,7 +68,7 @@ const STATUS_THEMES: Record<
   }
 > = {
   AVAILABLE: {
-    gradient: "from-emerald-950 via-slate-900 to-slate-950",
+    gradient: "from-red-950 via-slate-900 to-slate-950",
     badgeBg: "bg-emerald-500/20 border-emerald-500/40",
     badgeText: "text-emerald-300",
     border: "border-emerald-500/30",
@@ -76,10 +76,10 @@ const STATUS_THEMES: Record<
     icon: ShieldCheck,
   },
   OCCUPIED: {
-    gradient: "from-indigo-950 via-slate-900 to-slate-950",
-    badgeBg: "bg-indigo-500/20 border-indigo-500/40",
-    badgeText: "text-indigo-300",
-    border: "border-indigo-500/30",
+    gradient: "from-red-950 via-slate-900 to-slate-950",
+    badgeBg: "bg-red-500/20 border-red-500/40",
+    badgeText: "text-red-300",
+    border: "border-red-500/30",
     label: "Occupied / In-House",
     icon: BedDouble,
   },
@@ -92,10 +92,10 @@ const STATUS_THEMES: Record<
     icon: Sparkles,
   },
   CLEANING: {
-    gradient: "from-sky-950 via-slate-900 to-slate-950",
-    badgeBg: "bg-sky-500/20 border-sky-500/40",
-    badgeText: "text-sky-300",
-    border: "border-sky-500/30",
+    gradient: "from-rose-950 via-slate-900 to-slate-950",
+    badgeBg: "bg-rose-500/20 border-rose-500/40",
+    badgeText: "text-rose-300",
+    border: "border-emerald-500/30",
     label: "Cleaning In Progress",
     icon: Sparkles,
   },
@@ -111,7 +111,7 @@ const STATUS_THEMES: Record<
     gradient: "from-rose-950 via-slate-900 to-slate-950",
     badgeBg: "bg-rose-500/20 border-rose-500/40",
     badgeText: "text-rose-300",
-    border: "border-rose-500/30",
+    border: "border-emerald-500/30",
     label: "Out of Order",
     icon: AlertTriangle,
   },
@@ -158,7 +158,7 @@ export function RoomLiveDetailsModal({
   const activeRequests = room.activeRequests || [];
   const typeName = room.room_type?.name || "Standard Room";
   const floorName = room.floor?.name || "Main Floor";
-  const rate = room.room_type?.base_rate || 0;
+  const rate = room.effective_rate_today ?? room.room_type?.base_rate ?? 0;
 
   const handleQuickStatusChange = async (newStatus: RoomOperationalStatus) => {
     if (liveStay && newStatus !== "OCCUPIED") {
@@ -248,10 +248,10 @@ export function RoomLiveDetailsModal({
                   borderColor: "rgba(214,168,90,0.45)",
                 }}
               >
-                <span className="block text-[8.5px] uppercase font-black tracking-widest text-[#E8CD8A]/70">
+                <span className="block text-[8.5px] uppercase font-black tracking-widest text-[#E6CA8B]/70">
                   ROOM
                 </span>
-                <span className="text-[20px] font-black text-[#E8CD8A] leading-none">
+                <span className="text-[20px] font-black text-[#E6CA8B] leading-none">
                   {room.room_number}
                 </span>
               </div>
@@ -274,7 +274,7 @@ export function RoomLiveDetailsModal({
                 </div>
                 <div className="flex items-center gap-3 text-[12px] text-white/60 mt-1 flex-wrap">
                   <span className="flex items-center gap-1 font-semibold text-white/80">
-                    <BedDouble className="w-3.5 h-3.5 text-indigo-400" />
+                    <BedDouble className="w-3.5 h-3.5 text-red-400" />
                     {typeName}
                   </span>
                   <span className="text-white/20">·</span>
@@ -311,7 +311,7 @@ export function RoomLiveDetailsModal({
                     disabled={updatingStatus}
                     value={room.status}
                     onChange={(e) => handleQuickStatusChange(e.target.value as RoomOperationalStatus)}
-                    className="h-8 text-[11.5px] font-bold rounded-lg px-2.5 bg-slate-900/90 border border-white/20 text-white focus:outline-none focus:border-amber-400 cursor-pointer shadow-sm"
+                    className="h-8 text-[11.5px] font-bold rounded-lg px-2.5 bg-[#18080C]/90 border border-white/20 text-white focus:outline-none focus:border-amber-400 cursor-pointer shadow-sm"
                   >
                     <option value="AVAILABLE">🟢 Available / Vacant Clean</option>
                     <option value="OCCUPIED">🟣 Occupied / In-House</option>
@@ -343,14 +343,14 @@ export function RoomLiveDetailsModal({
             className={cn(
               "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[12px] font-bold transition-all shrink-0",
               activeTab === "guest"
-                ? "bg-white text-indigo-700 shadow-xs border border-slate-200/80"
+                ? "bg-white text-red-700 shadow-xs border border-slate-200/80"
                 : "text-slate-600 hover:text-slate-900"
             )}
           >
-            <User className="w-3.5 h-3.5 text-indigo-600" />
+            <User className="w-3.5 h-3.5 text-red-600" />
             <span>Guest &amp; Stay</span>
             {liveStay && (
-              <span className="h-2 w-2 rounded-full bg-indigo-600 animate-pulse" />
+              <span className="h-2 w-2 rounded-full bg-red-600 animate-pulse" />
             )}
           </button>
 
@@ -412,9 +412,9 @@ export function RoomLiveDetailsModal({
               {liveStay ? (
                 <div className="space-y-3.5">
                   {/* Primary Guest Card */}
-                  <div className="p-4 rounded-xl border border-indigo-100 bg-gradient-to-r from-indigo-50/50 to-purple-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                  <div className="p-4 rounded-xl border border-red-100 bg-gradient-to-r from-red-50/50 to-rose-50/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
                     <div className="flex items-center gap-3">
-                      <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-700 flex items-center justify-center text-white font-black text-sm shadow-md shrink-0">
+                      <div className="h-11 w-11 rounded-xl bg-gradient-to-br from-red-600 to-rose-700 flex items-center justify-center text-white font-black text-sm shadow-md shrink-0">
                         {liveStay.guestName.slice(0, 2).toUpperCase()}
                       </div>
                       <div>
@@ -463,7 +463,7 @@ export function RoomLiveDetailsModal({
                       <Link href={`/front-desk/stays/${liveStay.id}`}>
                         <Button
                           size="sm"
-                          className="h-8 px-3 text-[11.5px] font-bold rounded-lg gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs"
+                          className="h-8 px-3 text-[11.5px] font-bold rounded-lg gap-1.5 bg-red-600 hover:bg-red-700 text-white shadow-xs"
                         >
                           <span>Stay Record</span>
                           <ExternalLink className="w-3 h-3" />
@@ -499,7 +499,7 @@ export function RoomLiveDetailsModal({
                         Occupants
                       </span>
                       <p className="text-[13px] font-extrabold text-slate-900 mt-0.5 flex items-center gap-1">
-                        <Users className="w-3.5 h-3.5 text-indigo-600" />
+                        <Users className="w-3.5 h-3.5 text-red-600" />
                         {liveStay.adults} Adults {liveStay.children > 0 ? `, ${liveStay.children} Kids` : ""}
                       </p>
                     </div>
@@ -662,8 +662,13 @@ export function RoomLiveDetailsModal({
                   <Receipt className="h-8 w-8 text-slate-400 mx-auto" />
                   <h4 className="text-[14px] font-bold text-slate-800">No Active Folio</h4>
                   <p className="text-[12px] text-slate-500 max-w-xs mx-auto">
-                    Room is vacant. Base rate for booking is {formatCurrency(rate, currency)} /night.
+                    Room is vacant. {room.is_rate_overridden_today ? "Today's date rate" : "Base rate"} for booking is {formatCurrency(rate, currency)} /night.
                   </p>
+                  <Link href={`/rooms/pricing?roomTypeId=${room.room_type_id}&roomId=${room.id}`} className="inline-block pt-1">
+                    <Button size="sm" variant="outline" className="text-[11px] h-7">
+                      Set Date Pricing
+                    </Button>
+                  </Link>
                 </div>
               )}
             </div>
@@ -742,7 +747,7 @@ export function RoomLiveDetailsModal({
                           size="sm"
                           disabled={updatingRequestId === req.id}
                           onClick={() => handleUpdateRequestStatus(req.id, "IN_PROGRESS")}
-                          className="h-7 px-2.5 text-[11px] font-bold rounded-lg gap-1 bg-indigo-600 hover:bg-indigo-700 text-white"
+                          className="h-7 px-2.5 text-[11px] font-bold rounded-lg gap-1 bg-red-600 hover:bg-red-700 text-white"
                         >
                           {updatingRequestId === req.id ? <Loader2 className="w-3 h-3 animate-spin" /> : <Play className="w-3 h-3" />}
                           <span>Start</span>
@@ -791,7 +796,7 @@ export function RoomLiveDetailsModal({
                           : room.housekeeping_status === "DIRTY"
                           ? "bg-amber-100 text-amber-800 border-amber-300"
                           : room.housekeeping_status === "CLEANING"
-                          ? "bg-sky-100 text-sky-800 border-sky-300"
+                          ? "bg-rose-100 text-rose-800 border-rose-300"
                           : "bg-teal-100 text-teal-800 border-teal-300"
                       )}
                     >
@@ -906,7 +911,7 @@ export function RoomLiveDetailsModal({
           <Button
             size="sm"
             onClick={onClose}
-            className="h-8 px-4 text-[12px] font-bold rounded-lg bg-slate-900 hover:bg-slate-800 text-white"
+            className="h-8 px-4 text-[12px] font-bold rounded-lg bg-[#18080C] hover:bg-[#280D14] text-white"
           >
             Done
           </Button>

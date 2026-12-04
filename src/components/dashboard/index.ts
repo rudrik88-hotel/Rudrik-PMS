@@ -1,6 +1,7 @@
 export * from "./dashboard-header";
 export * from "./dashboard-quick-actions";
 export * from "./dashboard-kpi-grid";
+export * from "./quick-task-launchpad";
 export * from "./room-status-overview";
 export * from "./today-arrivals-departures";
 export * from "./operational-attention";

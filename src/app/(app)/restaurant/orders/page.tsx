@@ -26,25 +26,36 @@ import {
   OrderType,
 } from "@/lib/restaurant/types";
 import {
-  getRestaurants,
-  getRestaurantOrders,
-} from "@/lib/restaurant/queries";
-import {
   OrderStatusBadge,
   OrderTypeBadge,
 } from "@/components/restaurant";
 
 import { createClient } from "@/lib/supabase/client";
+import { getCachedData } from "@/lib/cache/pms-data-cache";
+import {
+  loadRestaurantOrdersSnapshot,
+  ordersFilterSubKey,
+  type RestaurantOrdersSnapshot,
+} from "@/lib/cache/route-loaders";
 
 export default function RestaurantOrdersPage() {
   const { currentProperty, loading: authLoading } = useAuth();
   const propertyId = currentProperty?.property_id;
+  const initialCache = propertyId
+    ? getCachedData<RestaurantOrdersSnapshot>(
+        "restaurant-orders",
+        propertyId,
+        ordersFilterSubKey({ limit: 100 })
+      )
+    : undefined;
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialCache);
   const [error, setError] = useState<string | null>(null);
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [orders, setOrders] = useState<RestaurantOrder[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>(
+    () => initialCache?.restaurants ?? []
+  );
+  const [orders, setOrders] = useState<RestaurantOrder[]>(() => initialCache?.orders ?? []);
+  const [totalCount, setTotalCount] = useState(() => initialCache?.totalCount ?? 0);
 
   // Filters
   const [selectedRestaurantId, setSelectedRestaurantId] = useState<string>("ALL");
@@ -53,30 +64,45 @@ export default function RestaurantOrdersPage() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [filterDate, setFilterDate] = useState<string>("");
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (force = false) => {
     if (!propertyId) return;
-    try {
+    const filterObj = {
+      restaurantId: selectedRestaurantId !== "ALL" ? selectedRestaurantId : undefined,
+      status: selectedStatus !== "ALL" ? (selectedStatus as OrderStatus) : undefined,
+      orderType: selectedOrderType !== "ALL" ? (selectedOrderType as OrderType) : undefined,
+      date: filterDate || undefined,
+      search: searchQuery.trim() || undefined,
+      limit: 100,
+    };
+    const subKey = ordersFilterSubKey(filterObj);
+    const cached = !force
+      ? getCachedData<RestaurantOrdersSnapshot>("restaurant-orders", propertyId, subKey)
+      : undefined;
+
+    if (cached) {
+      setRestaurants(cached.restaurants);
+      setOrders(cached.orders);
+      setTotalCount(cached.totalCount);
+      setLoading(false);
+    } else {
       setLoading(true);
-      setError(null);
+    }
+    setError(null);
 
-      const [rests, ordersRes] = await Promise.all([
-        getRestaurants(propertyId, true),
-        getRestaurantOrders(propertyId, {
-          restaurantId: selectedRestaurantId !== "ALL" ? selectedRestaurantId : undefined,
-          status: selectedStatus !== "ALL" ? (selectedStatus as OrderStatus) : undefined,
-          orderType: selectedOrderType !== "ALL" ? (selectedOrderType as OrderType) : undefined,
-          date: filterDate || undefined,
-          search: searchQuery.trim() || undefined,
-          limit: 100,
-        }),
-      ]);
-
-      setRestaurants(rests);
-      setOrders(ordersRes.orders);
-      setTotalCount(ordersRes.count);
+    try {
+      const snap = await loadRestaurantOrdersSnapshot(
+        propertyId,
+        filterObj,
+        force || Boolean(cached)
+      );
+      setRestaurants(snap.restaurants);
+      setOrders(snap.orders);
+      setTotalCount(snap.totalCount);
     } catch (err: unknown) {
       console.error("Failed to load restaurant orders:", err);
-      setError(err instanceof Error ? err.message : "Failed to load orders ledger");
+      if (!cached) {
+        setError(err instanceof Error ? err.message : "Failed to load orders ledger");
+      }
     } finally {
       setLoading(false);
     }
@@ -194,7 +220,7 @@ export default function RestaurantOrdersPage() {
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >
@@ -230,21 +256,23 @@ export default function RestaurantOrdersPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 self-start lg:self-center">
-            <Link href="/restaurant/pos">
+            <Link href="/pos">
               <Button
-                size="sm"
-                className="text-xs h-9 font-bold bg-[var(--brand-gold)] hover:brightness-110 text-slate-950 shadow-md flex items-center gap-1.5"
+                size="md"
+                className="text-sm h-10 px-4 font-bold bg-[#A4243B] hover:bg-[#881326] text-white shadow-md flex items-center gap-2"
               >
-                <UtensilsCrossed className="h-3.5 w-3.5" />
-                POS Terminal
+                <UtensilsCrossed className="h-4 w-4" />
+                Take Food Order
               </Button>
             </Link>
 
             <Button
               variant="outline"
               size="sm"
-              onClick={loadData}
-              className="text-xs h-9 border-white/20 text-slate-200 hover:text-white hover:bg-white/10 bg-slate-900/60"
+              onClick={() => {
+                void loadData(true);
+              }}
+              className="text-xs h-9 border-[#E6CA8B]/25 text-rose-100 hover:text-white hover:bg-white/10 bg-[#280D14]/80"
             >
               <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
               Refresh
@@ -279,7 +307,7 @@ export default function RestaurantOrdersPage() {
           </div>
 
           <div className="flex items-center gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
-            <ShoppingBag className="h-4 w-4 text-indigo-400 shrink-0" />
+            <ShoppingBag className="h-4 w-4 text-red-400 shrink-0" />
             <div>
               <p className="text-[10.5px] uppercase tracking-wider text-slate-400 font-bold">Ledger Volume</p>
               <p className="text-sm font-extrabold text-white">₹{totalSalesSum.toFixed(2)}</p>

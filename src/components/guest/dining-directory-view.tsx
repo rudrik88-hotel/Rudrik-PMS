@@ -94,7 +94,7 @@ export function DiningDirectoryView({
   return (
     <div className="space-y-5 pb-8">
       {/* ── 1. EDITORIAL HEADER BANNER ── */}
-      <div className="relative overflow-hidden bg-gradient-to-b from-[#070D18] via-[#0D1829] to-[#0A1322] text-white rounded-b-[2rem] shadow-xl border-b border-[#D4AF37]/25 pb-7 pt-5 px-5">
+      <div className="relative overflow-hidden bg-gradient-to-b from-[#0D0608] via-[#280D14] to-[#18080C] text-white rounded-b-[2rem] shadow-xl border-b border-[#D4AF37]/25 pb-7 pt-5 px-5">
         <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-[#D4AF37]/15 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-amber-500/10 blur-2xl pointer-events-none" />
         <div className="absolute inset-0 opacity-[0.03] bg-[radial-gradient(#D4AF37_1px,transparent_1px)] [background-size:20px_20px]" />
@@ -175,7 +175,7 @@ export function DiningDirectoryView({
                 onClick={() => setSelectedCuisine("ALL")}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-transform duration-75 active:scale-95 select-none ${
                   selectedCuisine === "ALL"
-                    ? "bg-[#0B1526] text-[#E4C980] border border-[#D4AF37]/50 shadow-xs"
+                    ? "bg-[#18080C] text-[#E4C980] border border-[#D4AF37]/50 shadow-xs"
                     : "bg-white text-slate-700 border border-[#EAE3D2] hover:bg-slate-50"
                 }`}
               >
@@ -235,7 +235,7 @@ export function DiningDirectoryView({
                     className="block rounded-3xl bg-gradient-to-br from-amber-50/60 via-white to-orange-50/20 border border-amber-200/90 hover:border-amber-400 overflow-hidden shadow-2xs hover:shadow-md transition-transform duration-75 active:scale-[0.98] group relative"
                   >
                     {/* Restaurant Photographic Hero Cover */}
-                    <div className="relative h-44 sm:h-52 w-full bg-slate-900 overflow-hidden">
+                    <div className="relative h-44 sm:h-52 w-full bg-[#18080C] overflow-hidden">
                       <img
                         src={ambiancePhoto}
                         alt={rest.name}

@@ -297,7 +297,7 @@ export function FolioDetailView({
                       <tr key={c.id} className={isVoided ? "opacity-50 line-through bg-muted/30" : "hover:bg-muted/10"}>
                         <td className="py-3 text-muted-foreground">{c.charge_date}</td>
                         <td className="py-3">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-800 dark:bg-[#241116] dark:text-[#F3E7CC]">
                             {c.charge_type}
                           </span>
                         </td>
@@ -417,14 +417,14 @@ export function FolioDetailView({
         {/* Timeline Events Audit Log */}
         <div className="p-5 rounded-xl bg-card border shadow-sm space-y-4">
           <div className="flex items-center gap-2 border-b pb-3">
-            <Clock className="w-5 h-5 text-indigo-500" />
+            <Clock className="w-5 h-5 text-red-500" />
             <h3 className="text-sm font-bold text-foreground">Financial Audit Timeline</h3>
           </div>
 
           <div className="space-y-3">
             {events.map((ev) => (
               <div key={ev.id} className="flex items-start gap-3 text-xs">
-                <div className="w-2 h-2 rounded-full bg-indigo-500 mt-1.5 shrink-0" />
+                <div className="w-2 h-2 rounded-full bg-red-500 mt-1.5 shrink-0" />
                 <div className="flex-1 space-y-0.5">
                   <div className="flex items-center justify-between">
                     <span className="font-bold text-foreground">{ev.event_type.replace(/_/g, " ")}</span>

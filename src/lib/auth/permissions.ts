@@ -215,13 +215,24 @@ export async function requirePermission(
 
   const supabase = await createClient();
 
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  let userId: string | undefined;
+  try {
+    const { data: claimsData } = await supabase.auth.getClaims();
+    userId = claimsData?.claims?.sub as string | undefined;
+  } catch {
+    // Fallback to getUser below
+  }
 
-  if (authError || !user) {
-    return { authorized: false, error: "Authentication required. Please sign in." };
+  if (!userId) {
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
+
+    if (authError || !user) {
+      return { authorized: false, error: "Authentication required. Please sign in." };
+    }
+    userId = user.id;
   }
 
   // 1. Verify property membership and role
@@ -235,7 +246,7 @@ export async function requirePermission(
       )
     `)
     .eq("property_id", propertyId)
-    .eq("user_id", user.id)
+    .eq("user_id", userId)
     .eq("status", "active")
     .maybeSingle();
 
@@ -251,14 +262,14 @@ export async function requirePermission(
 
   // 2. Super Admin and Hotel Owner have universal bypass
   if (roleCode === "SUPER_ADMIN" || roleCode === "HOTEL_OWNER") {
-    return { authorized: true, userId: user.id, roleCode };
+    return { authorized: true, userId, roleCode };
   }
 
   // 3. Evaluate granular permission via RPC
   const { data: hasPerm, error: permError } = await supabase.rpc(
     "user_has_effective_permission",
     {
-      check_user_id: user.id,
+      check_user_id: userId,
       check_property_id: propertyId,
       required_permission: requiredPermission,
     }
@@ -267,11 +278,11 @@ export async function requirePermission(
   if (permError || !hasPerm) {
     return {
       authorized: false,
-      userId: user.id,
+      userId,
       roleCode,
       error: `Access denied: Your role (${roleCode}) lacks the '${requiredPermission}' permission.`,
     };
   }
 
-  return { authorized: true, userId: user.id, roleCode };
+  return { authorized: true, userId, roleCode };
 }

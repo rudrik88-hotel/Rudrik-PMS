@@ -2,14 +2,20 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import Image from "next/image";
-import { X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { navigationConfig, isNavItemActive, getFilteredNavigation } from "@/config/navigation";
+import {
+  navigationConfig,
+  isNavItemActive,
+  getFilteredNavigation,
+  NAV_COLOR_TONES,
+} from "@/config/navigation";
 import { PropertySelector } from "./property-selector";
 import { Avatar } from "@/components/ui/avatar";
 import { useAuth } from "@/lib/auth/context";
+import { AppLogo } from "@/components/ui/app-logo";
+import { prefetchRouteData } from "@/lib/cache/route-loaders";
 
 interface MobileNavProps {
   open: boolean;
@@ -18,22 +24,51 @@ interface MobileNavProps {
 
 export function MobileNav({ open, onClose }: MobileNavProps) {
   const pathname = usePathname();
-  const { hasPermission, currentRole, profile, user, currentProperty } = useAuth();
+  const router = useRouter();
+  const { hasPermission, currentRole, profile, user, currentProperty, loading: authLoading } = useAuth();
+  const activePropertyId = currentProperty?.property_id;
+  const [navFilter, setNavFilter] = React.useState("");
 
-  const userName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Staff Member";
-  const userRole = currentProperty?.role_name || (currentRole ? currentRole.replace("_", " ") : "Staff");
+  const handlePrefetch = React.useCallback(
+    (href: string) => {
+      router.prefetch(href);
+      void prefetchRouteData(href, activePropertyId);
+    },
+    [router, activePropertyId]
+  );
 
-  // Dynamically filter navigation based on resolved effective permissions & role
+  const userName =
+    profile?.full_name ||
+    user?.user_metadata?.full_name ||
+    user?.email?.split("@")[0] ||
+    "Staff Member";
+  const userRole =
+    currentProperty?.role_name || (currentRole ? currentRole.replace("_", " ") : "Staff");
+
+  const permissionFilteredNavigation = React.useMemo(() => {
+    return getFilteredNavigation(navigationConfig, hasPermission, currentRole, authLoading);
+  }, [hasPermission, currentRole, authLoading]);
+
   const filteredNavigation = React.useMemo(() => {
-    return getFilteredNavigation(navigationConfig, hasPermission, currentRole);
-  }, [hasPermission, currentRole]);
+    const q = navFilter.trim().toLowerCase();
+    if (!q) return permissionFilteredNavigation;
+    return permissionFilteredNavigation
+      .map((group) => ({
+        ...group,
+        items: group.items.filter(
+          (item) =>
+            item.label.toLowerCase().includes(q) ||
+            item.description.toLowerCase().includes(q) ||
+            group.label.toLowerCase().includes(q)
+        ),
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [permissionFilteredNavigation, navFilter]);
 
-  // Close when pathname changes
   React.useEffect(() => {
     onClose();
   }, [pathname, onClose]);
 
-  // Close on Escape key
   React.useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && open) {
@@ -44,7 +79,6 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [open, onClose]);
 
-  // Lock body scroll when open
   React.useEffect(() => {
     if (open) {
       document.body.style.overflow = "hidden";
@@ -65,110 +99,143 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
       aria-modal="true"
       aria-label="Mobile Navigation"
     >
-      {/* Backdrop */}
       <div
         className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-200"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Off-canvas sidebar drawer */}
       <div
-        className={cn(
-          "relative flex flex-col w-[280px] max-w-[85vw] h-full bg-[var(--sidebar-bg)] border-r border-[var(--sidebar-border)] text-white shadow-2xl z-10",
-          "animate-in slide-in-from-left duration-250 ease-out"
-        )}
+        className="relative flex flex-col w-[290px] max-w-[85vw] h-full border-r border-white/10 text-white shadow-2xl z-10 animate-in slide-in-from-left duration-250 ease-out"
+        style={{
+          background: "linear-gradient(180deg, #16070B 0%, #210B12 100%)",
+        }}
       >
         {/* Header */}
-        <div className="flex items-center justify-between h-[var(--topbar-height)] px-4 border-b border-[var(--sidebar-border)] shrink-0">
+        <div className="flex items-center justify-between h-[var(--topbar-height)] px-4 border-b border-white/[0.07] shrink-0">
           <Link
             href="/dashboard"
             onClick={onClose}
             className="flex items-center gap-2.5 focus:outline-none"
+            aria-label="Rudrik Hotel PMS Dashboard"
           >
-            <Image
-              src="/images/logo-brand-dark.png"
-              alt="ASSO Logo"
-              width={120}
-              height={34}
-              className="h-7.5 w-auto object-contain filter drop-shadow-md"
-              priority
-            />
+            <AppLogo variant="dark" size="sm" />
           </Link>
 
           <button
             type="button"
             onClick={onClose}
             aria-label="Close navigation menu"
-            className="p-1.5 rounded-[var(--radius)] text-[var(--sidebar-text)] hover:text-white hover:bg-[var(--sidebar-item-hover)] transition-colors"
+            className="p-2 rounded-lg text-[#B59FA4] hover:text-white hover:bg-white/[0.08] transition-colors"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4.5 w-4.5" />
           </button>
         </div>
 
+        {/* Quick Filter */}
+        <div className="px-3 pt-3 pb-1 shrink-0">
+          <div className="relative flex items-center">
+            <Search className="h-3.5 w-3.5 text-[#A99398] absolute left-3 pointer-events-none" />
+            <input
+              type="text"
+              value={navFilter}
+              onChange={(e) => setNavFilter(e.target.value)}
+              placeholder="Find a page..."
+              aria-label="Filter navigation pages"
+              className="w-full h-9.5 pl-8.5 pr-8 text-sm rounded-lg bg-white/[0.06] focus:bg-[#120508] border border-white/[0.09] focus:border-[#E6CA8B]/45 text-white placeholder:text-[#967F84] outline-none"
+            />
+            {navFilter && (
+              <button
+                type="button"
+                onClick={() => setNavFilter("")}
+                className="absolute right-2 p-1 rounded text-[#967F84] hover:text-white"
+                aria-label="Clear filter"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Dynamic Navigation list */}
-        <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-4 sidebar-nav scrollbar-thin">
-          {filteredNavigation.map((group) => (
-            <div key={group.label} className="space-y-0.5">
-              <p className="text-[10px] font-bold uppercase tracking-[0.09em] text-[var(--sidebar-text)] px-3 mb-1.5 opacity-50">
-                {group.label}
-              </p>
-              {group.items.map((item) => {
-                const active = isNavItemActive(item, pathname);
-                const Icon = item.icon;
+        <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-5 scrollbar-thin">
+          {filteredNavigation.map((group) => {
+            const groupTone = NAV_COLOR_TONES[group.tone];
+            return (
+              <div key={group.label} className="space-y-1">
+                <div className="flex items-center gap-2 px-2.5 pb-1">
+                  <span className={cn("h-1.5 w-1.5 rounded-full opacity-90", groupTone.dot)} />
+                  <p className="text-[10px] font-bold uppercase tracking-[0.13em] text-[#B8A2A6]">
+                    {group.label}
+                  </p>
+                </div>
+                {group.items.map((item) => {
+                  const active = isNavItemActive(item, pathname);
+                  const Icon = item.icon;
+                  const tone = NAV_COLOR_TONES[item.tone];
 
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={onClose}
-                    className={cn(
-                      "flex items-center gap-3 px-3 py-2.5 rounded-[var(--radius)] text-[13.5px] font-medium transition-all relative",
-                      active
-                        ? "bg-[var(--sidebar-item-active-bg)] text-white font-semibold"
-                        : "text-[var(--sidebar-text)] hover:bg-[var(--sidebar-item-hover)] hover:text-white"
-                    )}
-                    aria-current={active ? "page" : undefined}
-                  >
-                    {active && (
-                      <span className="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-5 bg-[var(--primary)] rounded-r-full" />
-                    )}
-
-                    <Icon
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={onClose}
+                      onMouseEnter={() => handlePrefetch(item.href)}
+                      onFocus={() => handlePrefetch(item.href)}
                       className={cn(
-                        "shrink-0",
-                        active ? "text-white" : "text-[var(--sidebar-text)]"
+                        "flex items-center gap-3 px-3 py-2 min-h-[44px] rounded-xl transition-all relative border",
+                        active
+                          ? cn(tone.activeRowBg, "text-white")
+                          : "border-transparent text-[#D6C7CA] hover:bg-white/[0.05] hover:text-white"
                       )}
-                      style={{ width: 18, height: 18 }}
-                    />
+                      aria-current={active ? "page" : undefined}
+                    >
+                      {active && (
+                        <span
+                          className={cn(
+                            "absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full",
+                            tone.activeRail
+                          )}
+                        />
+                      )}
 
-                    <span className="flex-1 truncate">{item.label}</span>
-
-                    {item.badge != null && item.badge > 0 && (
-                      <span className="bg-[var(--primary)] text-white text-[10px] font-bold rounded-full h-4.5 min-w-[18px] px-1.5 flex items-center justify-center">
-                        {item.badge}
+                      <span
+                        className={cn(
+                          "flex items-center justify-center h-7.5 w-7.5 rounded-lg shrink-0",
+                          active ? tone.activeIconBox : tone.iconBox
+                        )}
+                      >
+                        <Icon className="h-[17px] w-[17px]" strokeWidth={1.85} />
                       </span>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          ))}
+
+                      <span
+                        className={cn(
+                          "flex-1 truncate text-[14px]",
+                          active ? "font-bold text-white" : "font-medium"
+                        )}
+                      >
+                        {item.label}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            );
+          })}
         </nav>
 
         {/* Property Selector */}
-        <div className="px-3 py-2.5 border-t border-[var(--sidebar-border)] shrink-0">
+        <div className="px-3 py-2.5 border-t border-white/[0.07] shrink-0">
           <PropertySelector variant="sidebar" />
         </div>
 
         {/* User Card */}
-        <div className="px-3 py-3 border-t border-[var(--sidebar-border)] bg-black/10 shrink-0 flex items-center gap-3">
+        <div className="px-3 py-3 border-t border-white/[0.07] bg-black/20 shrink-0 flex items-center gap-3">
           <Avatar name={userName} size="sm" />
           <div className="flex-1 min-w-0">
             <p className="text-[13px] font-semibold text-white truncate leading-tight">
               {userName}
             </p>
-            <p className="text-[11px] text-[var(--sidebar-text)] truncate leading-tight mt-0.5">
+            <p className="text-[11px] text-[#E6CA8B]/85 truncate leading-tight mt-0.5">
               {userRole}
             </p>
           </div>

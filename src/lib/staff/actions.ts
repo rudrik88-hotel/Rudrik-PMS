@@ -12,6 +12,9 @@ import {
   UpdateStaffInput,
   UpdateMyProfileInput,
   StaffProfileDetails,
+  AttendanceStatus,
+  MarkAttendanceInput,
+  StaffAttendanceRecord,
 } from "./types";
 import { revalidatePath } from "next/cache";
 
@@ -1267,5 +1270,288 @@ export async function updateMyPasswordAction(
     };
   }
 }
+
+const VALID_ATTENDANCE_STATUSES: ReadonlySet<AttendanceStatus> = new Set([
+  "PRESENT",
+  "ABSENT",
+  "LATE",
+  "HALF_DAY",
+  "ON_LEAVE",
+  "WEEK_OFF",
+  "HOLIDAY",
+]);
+
+function isValidIsoDate(value: string): boolean {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value);
+}
+
+function buildAttendanceTimestamp(
+  attendanceDate: string,
+  timeStr?: string | null
+): string | null | undefined {
+  if (timeStr === undefined) return undefined;
+  if (timeStr === null || !timeStr.trim()) return null;
+  const clean = timeStr.trim();
+  if (!/^\d{2}:\d{2}$/.test(clean)) return null;
+  const parsed = new Date(`${attendanceDate}T${clean}:00`);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+}
+
+async function verifyAttendanceManager(propertyId: string) {
+  const auth = await verifyAuth(propertyId);
+  if (auth.error || !auth.roleCode || !auth.userId) {
+    return { error: auth.error || "Authentication verification failed." };
+  }
+
+  const callerRole = auth.roleCode.toUpperCase();
+  const ALLOWED_ATTENDANCE_ROLES = [
+    "SUPER_ADMIN",
+    "HOTEL_OWNER",
+    "GENERAL_MANAGER",
+    "MANAGER",
+    "ADMIN",
+  ];
+  if (ALLOWED_ATTENDANCE_ROLES.includes(callerRole)) {
+    return { userId: auth.userId, roleCode: callerRole };
+  }
+
+  const supabase = await createClient();
+  const { data: permRows } = await supabase.rpc("get_user_effective_permissions", {
+    p_property_id: propertyId,
+  });
+  const granted = Array.isArray(permRows)
+    ? permRows.some(
+        (row: { permission_key?: string }) => row.permission_key === "attendance.manage"
+      )
+    : false;
+
+  if (!granted) {
+    return {
+      error: "Access denied: Only Owners, Managers, or authorized supervisors can mark attendance.",
+    };
+  }
+
+  return { userId: auth.userId, roleCode: callerRole };
+}
+
+/**
+ * Mark or update attendance for a single staff member on a given calendar date.
+ */
+export async function markStaffAttendanceAction(
+  propertyId: string,
+  input: MarkAttendanceInput
+): Promise<{ success: boolean; data?: StaffAttendanceRecord; error?: string }> {
+  try {
+    const auth = await verifyAttendanceManager(propertyId);
+    if (auth.error || !auth.userId) {
+      return { success: false, error: auth.error || "Unauthorized" };
+    }
+
+    if (!input.staffId || !isValidIsoDate(input.attendanceDate)) {
+      return { success: false, error: "Invalid staff ID or attendance date." };
+    }
+
+    if (!VALID_ATTENDANCE_STATUSES.has(input.status)) {
+      return { success: false, error: "Invalid attendance status." };
+    }
+
+    const supabase = await createClient();
+    const { data: staffCheck } = await supabase
+      .from("staff_members")
+      .select("id")
+      .eq("id", input.staffId)
+      .eq("property_id", propertyId)
+      .maybeSingle();
+
+    if (!staffCheck) {
+      return { success: false, error: "Staff member not found for active property." };
+    }
+
+    const nowIso = new Date().toISOString();
+    const checkInIso = buildAttendanceTimestamp(input.attendanceDate, input.checkInTime);
+    const checkOutIso = buildAttendanceTimestamp(input.attendanceDate, input.checkOutTime);
+
+    const payload: Record<string, unknown> = {
+      property_id: propertyId,
+      staff_id: input.staffId,
+      attendance_date: input.attendanceDate,
+      status: input.status,
+      source: "MANAGER",
+      approved_by: auth.userId,
+      approved_at: nowIso,
+      updated_at: nowIso,
+    };
+
+    if (input.notes !== undefined) {
+      payload.notes = input.notes?.trim() || null;
+    }
+    if (checkInIso !== undefined) {
+      payload.check_in_at = checkInIso;
+    } else if (
+      (input.status === "PRESENT" || input.status === "LATE") &&
+      input.attendanceDate === new Date().toISOString().slice(0, 10)
+    ) {
+      const { data: existing } = await supabase
+        .from("staff_attendance")
+        .select("check_in_at")
+        .eq("property_id", propertyId)
+        .eq("staff_id", input.staffId)
+        .eq("attendance_date", input.attendanceDate)
+        .maybeSingle();
+      if (!existing?.check_in_at) {
+        payload.check_in_at = nowIso;
+      }
+    }
+    if (checkOutIso !== undefined) {
+      payload.check_out_at = checkOutIso;
+    }
+
+    const { data, error } = await supabase
+      .from("staff_attendance")
+      .upsert(payload, { onConflict: "property_id,staff_id,attendance_date" })
+      .select(
+        "id, property_id, staff_id, attendance_date, check_in_at, check_out_at, status, source, notes, approved_by, approved_at, created_at, updated_at"
+      )
+      .single();
+
+    if (error || !data) {
+      console.error("markStaffAttendanceAction error:", error);
+      return { success: false, error: error?.message || "Failed to save attendance." };
+    }
+
+    revalidatePath("/staff/attendance");
+    revalidatePath("/staff");
+    revalidatePath("/reports/staff");
+    return { success: true, data: data as StaffAttendanceRecord };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to save attendance",
+    };
+  }
+}
+
+/**
+ * Bulk mark attendance for multiple staff members on a specific calendar date.
+ */
+export async function bulkMarkAttendanceAction(
+  propertyId: string,
+  input: {
+    attendanceDate: string;
+    entries: Array<{ staffId: string; status: AttendanceStatus; notes?: string }>;
+  }
+): Promise<{ success: boolean; data?: StaffAttendanceRecord[]; error?: string }> {
+  try {
+    const auth = await verifyAttendanceManager(propertyId);
+    if (auth.error || !auth.userId) {
+      return { success: false, error: auth.error || "Unauthorized" };
+    }
+
+    if (!isValidIsoDate(input.attendanceDate) || !input.entries.length) {
+      return { success: false, error: "Invalid attendance date or empty staff selection." };
+    }
+
+    const invalidStatus = input.entries.find((e) => !VALID_ATTENDANCE_STATUSES.has(e.status));
+    if (invalidStatus) {
+      return { success: false, error: "Invalid attendance status in batch." };
+    }
+
+    const supabase = await createClient();
+    const staffIds = [...new Set(input.entries.map((e) => e.staffId))];
+    const { data: validStaff } = await supabase
+      .from("staff_members")
+      .select("id")
+      .eq("property_id", propertyId)
+      .in("id", staffIds);
+
+    const validSet = new Set((validStaff || []).map((s: { id: string }) => s.id));
+    const filteredEntries = input.entries.filter((e) => validSet.has(e.staffId));
+    if (filteredEntries.length === 0) {
+      return { success: false, error: "No matching active staff members found." };
+    }
+
+    const nowIso = new Date().toISOString();
+    const isToday = input.attendanceDate === new Date().toISOString().slice(0, 10);
+
+    const rows = filteredEntries.map((entry) => ({
+      property_id: propertyId,
+      staff_id: entry.staffId,
+      attendance_date: input.attendanceDate,
+      status: entry.status,
+      source: "MANAGER",
+      notes: entry.notes?.trim() || null,
+      check_in_at:
+        isToday && (entry.status === "PRESENT" || entry.status === "LATE") ? nowIso : null,
+      approved_by: auth.userId,
+      approved_at: nowIso,
+      updated_at: nowIso,
+    }));
+
+    const { data, error } = await supabase
+      .from("staff_attendance")
+      .upsert(rows, { onConflict: "property_id,staff_id,attendance_date" })
+      .select(
+        "id, property_id, staff_id, attendance_date, check_in_at, check_out_at, status, source, notes, approved_by, approved_at, created_at, updated_at"
+      );
+
+    if (error) {
+      console.error("bulkMarkAttendanceAction error:", error);
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath("/staff/attendance");
+    revalidatePath("/staff");
+    revalidatePath("/reports/staff");
+    return { success: true, data: (data || []) as StaffAttendanceRecord[] };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to save batch attendance",
+    };
+  }
+}
+
+/**
+ * Clear/reset an attendance entry for a staff member on a given calendar date.
+ */
+export async function clearStaffAttendanceAction(
+  propertyId: string,
+  staffId: string,
+  attendanceDate: string
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const auth = await verifyAttendanceManager(propertyId);
+    if (auth.error) {
+      return { success: false, error: auth.error };
+    }
+
+    if (!staffId || !isValidIsoDate(attendanceDate)) {
+      return { success: false, error: "Invalid staff ID or attendance date." };
+    }
+
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("staff_attendance")
+      .delete()
+      .eq("property_id", propertyId)
+      .eq("staff_id", staffId)
+      .eq("attendance_date", attendanceDate);
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath("/staff/attendance");
+    revalidatePath("/staff");
+    revalidatePath("/reports/staff");
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to clear attendance",
+    };
+  }
+}
+
 
 

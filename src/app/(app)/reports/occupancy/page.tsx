@@ -20,7 +20,7 @@ import { BedDouble, DollarSign, TrendingUp, AlertTriangle } from "lucide-react";
 
 export default function OccupancyReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -32,6 +32,7 @@ export default function OccupancyReportPage() {
   const [report, setReport] = React.useState<OccupancyReportData | null>(null);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchOccupancyReportAction(propertyId, {
@@ -53,6 +54,7 @@ export default function OccupancyReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchOccupancyReportAction(propertyId, {
           preset,
@@ -144,7 +146,7 @@ export default function OccupancyReportPage() {
           value={formatPercentage(report?.summary.occupancyRate.current)}
           metric={report?.summary.occupancyRate}
           subtitle="Occupied / Sellable room nights"
-          icon={<BedDouble className="w-4 h-4 text-indigo-500" />}
+          icon={<BedDouble className="w-4 h-4 text-red-500" />}
           variant="indigo"
         />
 
@@ -202,7 +204,7 @@ export default function OccupancyReportPage() {
                     <td className="py-2 px-4 font-mono font-medium text-foreground">{row.date}</td>
                     <td className="py-2 px-3 text-muted-foreground">{row.totalRooms}</td>
                     <td className="py-2 px-3 font-medium text-foreground">{row.sellableRooms}</td>
-                    <td className="py-2 px-3 text-indigo-600 font-semibold">{row.occupiedRooms}</td>
+                    <td className="py-2 px-3 text-red-600 font-semibold">{row.occupiedRooms}</td>
                     <td className="py-2 px-3 text-rose-600 font-mono">{row.outOfOrderRooms + row.outOfServiceRooms}</td>
                     <td className="py-2 px-3 font-semibold text-foreground">{formatPercentage(row.occupancyRate)}</td>
                     <td className="py-2 px-3 text-muted-foreground font-mono">{formatCurrency(row.adr, currency)}</td>

@@ -6,6 +6,10 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { PublicRoomType, AvailabilitySearchParams } from "./types";
+import {
+  calculateStayRateSummary,
+  fetchRoomRateOverrides,
+} from "@/lib/rooms/pricing";
 
 /**
  * Computes available room counts per room type for a specified date range.
@@ -54,22 +58,24 @@ export async function calculateRoomTypeAvailability(
     }
   }
 
-  // 3. Fetch overlapping reservations for the property
-  // Overlap condition: (reservation.check_in_date < params.checkOutDate) AND (reservation.check_out_date > params.checkInDate)
-  const { data: overlappingReservations } = await supabase
-    .from("reservations")
-    .select(`
-      id,
-      status,
-      reservation_rooms(
-        room_type_id,
-        room_id
-      )
-    `)
-    .eq("property_id", propertyId)
-    .in("status", ["CONFIRMED", "IN_HOUSE", "CHECKED_IN", "PENDING"])
-    .lt("check_in_date", checkOutDate)
-    .gt("check_out_date", checkInDate);
+  // 3. Fetch overlapping reservations & date-wise price overrides for the property
+  const [{ data: overlappingReservations }, overrides] = await Promise.all([
+    supabase
+      .from("reservations")
+      .select(`
+        id,
+        status,
+        reservation_rooms(
+          room_type_id,
+          room_id
+        )
+      `)
+      .eq("property_id", propertyId)
+      .in("status", ["CONFIRMED", "IN_HOUSE", "CHECKED_IN", "PENDING"])
+      .lt("check_in_date", checkOutDate)
+      .gt("check_out_date", checkInDate),
+    fetchRoomRateOverrides(supabase, propertyId, checkInDate, checkOutDate),
+  ]);
 
   // Count booked rooms by room type
   const bookedCountByType = new Map<string, number>();
@@ -96,6 +102,14 @@ export async function calculateRoomTypeAvailability(
     const availableCount = Math.max(0, sellableTotal - booked);
     const isAvailable = availableCount >= roomsCount;
     const sizeSqm = Number(rt.size_sqm) || 0;
+    const rackRate = Number(rt.base_price || rt.base_rate || 0);
+    const stayRate = calculateStayRateSummary({
+      baseRate: rackRate,
+      overrides,
+      roomTypeId: rtId,
+      checkInDate,
+      checkOutDate,
+    });
 
     return {
       id: rtId,
@@ -106,7 +120,7 @@ export async function calculateRoomTypeAvailability(
       maxOccupancy: Number(rt.max_occupancy) || 2,
       maxAdults: Number(rt.max_adults || rt.max_occupancy) || 2,
       maxChildren: Number(rt.max_children) || 0,
-      baseRate: Number(rt.base_price || rt.base_rate || 0),
+      baseRate: stayRate.averageNightlyRate,
       currency: currency || "INR",
       bedConfiguration: String(rt.bed_type || rt.bed_configuration || "Standard Bed"),
       roomSizeSqFt: sizeSqm > 0 ? Math.round(sizeSqm * 10.764) : undefined,

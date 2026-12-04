@@ -181,7 +181,7 @@ export default function StayDetailPage() {
                   Actual Check-In
                 </span>
                 <div className="flex items-center gap-1.5 text-slate-900 font-medium">
-                  <Clock className="h-3.5 w-3.5 text-indigo-500" />
+                  <Clock className="h-3.5 w-3.5 text-red-500" />
                   {checkInFormatted}
                 </div>
               </div>
@@ -234,7 +234,7 @@ export default function StayDetailPage() {
           <div className="bg-white border border-[var(--border)] rounded-[var(--radius-lg)] p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
               <div className="flex items-center gap-2">
-                <BedDouble className="h-4 w-4 text-indigo-500" />
+                <BedDouble className="h-4 w-4 text-red-500" />
                 <h3 className="text-sm font-bold text-slate-900">Room Inventory Unit</h3>
               </div>
               {stay.room?.id && (
@@ -287,7 +287,7 @@ export default function StayDetailPage() {
           <div className="bg-white border border-[var(--border)] rounded-[var(--radius-lg)] p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
               <div className="flex items-center gap-2">
-                <User className="h-4 w-4 text-indigo-500" />
+                <User className="h-4 w-4 text-red-500" />
                 <h3 className="text-sm font-bold text-slate-900">Guest Information</h3>
               </div>
               {stay.guest_id && (
@@ -342,7 +342,7 @@ export default function StayDetailPage() {
           <div className="bg-white border border-[var(--border)] rounded-[var(--radius-lg)] p-5 shadow-xs space-y-3">
             <div className="flex items-center justify-between pb-2 border-b border-[var(--border)]">
               <div className="flex items-center gap-2">
-                <FileText className="h-4 w-4 text-indigo-500" />
+                <FileText className="h-4 w-4 text-red-500" />
                 <h3 className="text-sm font-bold text-slate-900">Booking Contract</h3>
               </div>
               <Link

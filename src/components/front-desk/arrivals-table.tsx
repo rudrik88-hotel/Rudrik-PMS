@@ -67,7 +67,7 @@ export function ArrivalsTable({
                   {/* Guest & Conf */}
                   <td className="py-3 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-2.5">
-                      <div className="h-8 w-8 rounded-full bg-blue-500/10 text-blue-600 dark:text-blue-400 text-[11px] font-bold flex items-center justify-center shrink-0 border border-blue-500/20">
+                      <div className="h-8 w-8 rounded-full bg-[#881326]/10 text-[#881326] dark:text-[#E6CA8B] text-[11px] font-bold flex items-center justify-center shrink-0 border border-[#881326]/20">
                         {initials}
                       </div>
                       <div>
@@ -131,51 +131,51 @@ export function ArrivalsTable({
 
                   {/* Status */}
                   <td className="py-3 px-4 whitespace-nowrap">
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10.5px] font-bold bg-amber-500/12 text-amber-700 dark:text-amber-300 border border-amber-500/25">
                       <Clock className="w-3 h-3" />
                       Pending Check-In
                     </span>
                   </td>
 
                   {/* Actions */}
-                  <td className="py-3 px-4 text-right whitespace-nowrap">
-                    <div className="flex items-center justify-end gap-1.5">
+                  <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                    <div className="flex items-center justify-end gap-2">
                       {!arr.roomId && (
                         <Button
                           variant="outline"
                           size="sm"
                           onClick={() => onAssignRoom(arr)}
-                          className="h-7 px-2 text-[11px] gap-1 cursor-pointer"
+                          className="h-9 px-3 text-xs gap-1.5 cursor-pointer"
                         >
-                          <KeyRound className="h-3 w-3" />
-                          Assign Room
+                          <KeyRound className="h-3.5 w-3.5" />
+                          Pick Room
                         </Button>
                       )}
                       <Button
                         variant="primary"
                         size="sm"
                         onClick={() => onCheckIn(arr)}
-                        className="h-7 px-3 text-[11px] font-bold gap-1 shadow-xs bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
+                        className="h-9 px-4 text-xs font-bold gap-1.5 shadow-xs bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer"
                       >
-                        <LogIn className="h-3.5 w-3.5" />
+                        <LogIn className="h-4 w-4" />
                         Check In
                       </Button>
                       <Button
                         variant="ghost"
-                        size="sm"
+                        size="icon-sm"
                         onClick={() => onNoShow(arr)}
-                        className="h-7 w-7 p-0 text-muted-foreground hover:text-rose-600 cursor-pointer"
-                        title="Mark as No-Show"
+                        className="h-9 w-9 p-0 text-muted-foreground hover:text-rose-600 cursor-pointer"
+                        title="Guest did not come (No-Show)"
                       >
-                        <UserX className="h-3.5 w-3.5" />
+                        <UserX className="h-4 w-4" />
                       </Button>
-                      <Link href={`/guests/${arr.guestId}`} title="View Guest CRM Profile">
+                      <Link href={`/guests/${arr.guestId}`} title="View Guest Details">
                         <Button
                           variant="ghost"
-                          size="sm"
-                          className="h-7 w-7 p-0 text-muted-foreground hover:text-primary cursor-pointer"
+                          size="icon-sm"
+                          className="h-9 w-9 p-0 text-muted-foreground hover:text-primary cursor-pointer"
                         >
-                          <User className="h-3.5 w-3.5" />
+                          <User className="h-4 w-4" />
                         </Button>
                       </Link>
                     </div>

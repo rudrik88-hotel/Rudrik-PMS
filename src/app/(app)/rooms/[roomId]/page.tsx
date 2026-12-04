@@ -179,7 +179,7 @@ export default function RoomDetailPage() {
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 py-7 border border-white/10"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >

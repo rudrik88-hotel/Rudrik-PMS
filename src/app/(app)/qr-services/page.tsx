@@ -7,17 +7,11 @@ import { useAuth } from "@/lib/auth/context";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { LoadingState, ErrorState } from "@/components/ui/states";
-import { createClient } from "@/lib/supabase/client";
 import { GuestQrCode, GuestSession } from "@/lib/guest-portal/types";
-import { getGuestQrCodes, getGuestSessions } from "@/lib/guest-portal/queries";
 import { QrManagerView } from "@/components/qr/qr-manager-view";
 import { RoutePermissionGuard } from "@/components/auth/route-permission-guard";
-
-interface RoomRow {
-  id: string;
-  room_number: string;
-  room_type?: { name: string } | null;
-}
+import { getCachedData } from "@/lib/cache/pms-data-cache";
+import { loadQrServicesSnapshot, type QrServicesSnapshot } from "@/lib/cache/route-loaders";
 
 export default function QrServicesPage() {
   return (
@@ -31,45 +25,42 @@ function QrServicesContent() {
   const { currentProperty, loading: authLoading } = useAuth();
   const propertyId = currentProperty?.property_id;
   const propertyName = currentProperty?.property_name || "StayHub Hotel";
+  const initialCache = propertyId
+    ? getCachedData<QrServicesSnapshot>("qr-services", propertyId, "default")
+    : undefined;
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialCache);
   const [error, setError] = useState<string | null>(null);
-  const [qrCodes, setQrCodes] = useState<GuestQrCode[]>([]);
-  const [sessions, setSessions] = useState<GuestSession[]>([]);
-  const [rooms, setRooms] = useState<{ id: string; room_number: string; room_type_name?: string }[]>([]);
+  const [qrCodes, setQrCodes] = useState<GuestQrCode[]>(() => initialCache?.qrCodes ?? []);
+  const [sessions, setSessions] = useState<GuestSession[]>(() => initialCache?.sessions ?? []);
+  const [rooms, setRooms] = useState<QrServicesSnapshot["rooms"]>(() => initialCache?.rooms ?? []);
 
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async (force = false) => {
     if (!propertyId) return;
-    setLoading(true);
+    const cached = !force
+      ? getCachedData<QrServicesSnapshot>("qr-services", propertyId, "default")
+      : undefined;
+    if (cached) {
+      setQrCodes(cached.qrCodes);
+      setSessions(cached.sessions);
+      setRooms(cached.rooms);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError(null);
 
     try {
-      const supabase = createClient();
-
-      const [qrsData, sessionsData, roomsRes] = await Promise.all([
-        getGuestQrCodes(propertyId),
-        getGuestSessions(propertyId),
-        supabase
-          .from("rooms")
-          .select("id, room_number, room_type:room_type_id(name)")
-          .eq("property_id", propertyId)
-          .eq("is_active", true)
-          .order("room_number", { ascending: true }),
-      ]);
-
-      setQrCodes(qrsData);
-      setSessions(sessionsData);
-
-      const formattedRooms = ((roomsRes.data || []) as unknown as RoomRow[]).map((r) => ({
-        id: r.id,
-        room_number: r.room_number,
-        room_type_name: r.room_type?.name,
-      }));
-      setRooms(formattedRooms);
+      const snap = await loadQrServicesSnapshot(propertyId, force || Boolean(cached));
+      setQrCodes(snap.qrCodes);
+      setSessions(snap.sessions);
+      setRooms(snap.rooms);
     } catch (err: unknown) {
       console.error("Error loading QR management data:", err);
-      const msg = err instanceof Error ? err.message : "Failed to load QR access points.";
-      setError(msg);
+      if (!cached) {
+        const msg = err instanceof Error ? err.message : "Failed to load QR access points.";
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -115,7 +106,9 @@ function QrServicesContent() {
           <Button
             variant="outline"
             size="sm"
-            onClick={loadData}
+            onClick={() => {
+              void loadData(true);
+            }}
             disabled={loading}
             className="flex items-center gap-1.5 rounded-xl"
           >

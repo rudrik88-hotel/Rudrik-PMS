@@ -251,15 +251,15 @@ export default function RoomQrManagementPage() {
 
       {/* Hero Banner */}
       <div
-        className="relative overflow-hidden rounded-3xl border border-white/10 shadow-2xl px-6 py-6"
-        style={{ background: "linear-gradient(135deg, #0B1528 0%, #091122 60%, #040812 100%)" }}
+        className="relative overflow-hidden rounded-3xl border border-[#E6CA8B]/20 shadow-2xl px-6 py-6"
+        style={{ background: "linear-gradient(135deg, #18080C 0%, #280D14 60%, #421420 100%)" }}
       >
-        <div className="absolute top-0 right-0 w-96 h-40 bg-amber-500/8 blur-3xl rounded-full pointer-events-none" />
-        <div className="absolute bottom-0 left-10 w-72 h-32 bg-indigo-500/6 blur-3xl rounded-full pointer-events-none" />
+        <div className="absolute top-0 right-0 w-96 h-40 bg-rose-500/12 blur-3xl rounded-full pointer-events-none" />
+        <div className="absolute bottom-0 left-10 w-72 h-32 bg-red-600/12 blur-3xl rounded-full pointer-events-none" />
 
         <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div className="flex items-center gap-4">
-            <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-600 flex items-center justify-center text-slate-950 shadow-lg shadow-amber-500/30 shrink-0">
+            <div className="h-14 w-14 rounded-2xl bg-gradient-to-br from-[#DC2626] to-[#A4243B] flex items-center justify-center text-white shadow-lg shadow-rose-900/35 shrink-0">
               <BedDouble className="h-7 w-7" />
             </div>
             <div>
@@ -481,7 +481,7 @@ export default function RoomQrManagementPage() {
 
       {/* Hotel General QR note */}
       <div className="bg-card rounded-2xl border border-border p-5 flex items-center gap-4">
-        <div className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center shrink-0">
           <Building2 className="h-5 w-5" />
         </div>
         <div>

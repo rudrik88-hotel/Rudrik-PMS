@@ -53,11 +53,11 @@ const getCategoryIcon = (cat: string) => {
   if (c === "HOUSEKEEPING")
     return <Sparkles className="w-3.5 h-3.5 text-emerald-400" />;
   if (c === "MAINTENANCE")
-    return <Wrench className="w-3.5 h-3.5 text-blue-400" />;
+    return <Wrench className="w-3.5 h-3.5 text-rose-400" />;
   if (c === "ROOM_SERVICE" || c === "FOOD" || c === "DINING")
     return <Utensils className="w-3.5 h-3.5 text-amber-400" />;
   if (c === "LAUNDRY")
-    return <Shirt className="w-3.5 h-3.5 text-indigo-400" />;
+    return <Shirt className="w-3.5 h-3.5 text-red-400" />;
   if (c === "SPA")
     return <Flower2 className="w-3.5 h-3.5 text-pink-400" />;
   if (c === "TRANSPORT")
@@ -236,7 +236,7 @@ export function DashboardGuestRequests({ propertyId }: DashboardGuestRequestsPro
       <div
         className="rounded-[var(--radius-xl)] border animate-pulse"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 100%)",
           borderColor: "rgba(255,255,255,0.08)",
           padding: "20px",
         }}
@@ -254,13 +254,13 @@ export function DashboardGuestRequests({ propertyId }: DashboardGuestRequestsPro
     <div
       className="rounded-2xl border relative overflow-hidden transition-all duration-300 shadow-xl"
       style={{
-        background: "linear-gradient(145deg, #091224 0%, #0E1B38 50%, #12224A 100%)",
+        background: "linear-gradient(145deg, #18080C 0%, #280D14 50%, #421420 100%)",
         borderColor: pendingRequests.length > 0
-          ? "rgba(214, 168, 90, 0.35)"
+          ? "rgba(212, 175, 55, 0.35)"
           : "rgba(255, 255, 255, 0.12)",
         boxShadow: pendingRequests.length > 0
-          ? "0 12px 30px -10px rgba(7, 13, 27, 0.5), 0 0 0 1px rgba(214, 168, 90, 0.2)"
-          : "0 12px 30px -10px rgba(7, 13, 27, 0.4)",
+          ? "0 12px 30px -10px rgba(7, 23, 18, 0.55), 0 0 0 1px rgba(212, 175, 55, 0.2)"
+          : "0 12px 30px -10px rgba(7, 23, 18, 0.45)",
       }}
     >
       {/* Top subtle golden shimmer line */}
@@ -278,7 +278,7 @@ export function DashboardGuestRequests({ propertyId }: DashboardGuestRequestsPro
       />
       <div
         className="absolute -bottom-12 -left-12 h-36 w-36 rounded-full pointer-events-none blur-2xl opacity-20"
-        style={{ background: "radial-gradient(circle, #5146E5 0%, transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, #881326 0%, transparent 70%)" }}
       />
 
       <div className="relative z-10 p-4 sm:p-4.5">
@@ -292,7 +292,7 @@ export function DashboardGuestRequests({ propertyId }: DashboardGuestRequestsPro
                 style={{
                   background: pendingRequests.length > 0 ? "rgba(214, 168, 90, 0.2)" : "rgba(255, 255, 255, 0.08)",
                   borderColor: pendingRequests.length > 0 ? "rgba(214, 168, 90, 0.45)" : "rgba(255, 255, 255, 0.15)",
-                  color: pendingRequests.length > 0 ? "#E8CD8A" : "rgba(255, 255, 255, 0.60)",
+                  color: pendingRequests.length > 0 ? "#E6CA8B" : "rgba(255, 255, 255, 0.60)",
                 }}
               >
                 <BellRing className={`w-4 h-4 ${pendingRequests.length > 0 ? "animate-bounce" : ""}`} />
@@ -311,7 +311,7 @@ export function DashboardGuestRequests({ propertyId }: DashboardGuestRequestsPro
                   Live In-Room Requests
                 </h3>
                 {pendingRequests.length > 0 ? (
-                  <span className="px-2 py-0.2 rounded-full text-[10.5px] font-black text-white bg-gradient-to-r from-rose-500 to-red-600 shadow-xs shadow-rose-950/60 animate-pulse">
+                  <span className="px-2 py-0.2 rounded-full text-[10.5px] font-black text-white bg-gradient-to-r from-[#881326] to-[#A4243B] shadow-xs shadow-rose-950/60 animate-pulse">
                     {pendingRequests.length} Active
                   </span>
                 ) : (
@@ -349,7 +349,7 @@ export function DashboardGuestRequests({ propertyId }: DashboardGuestRequestsPro
               style={{
                 background: "rgba(22, 163, 106, 0.18)",
                 borderColor: "rgba(22, 163, 106, 0.35)",
-                color: "#34D399",
+                color: "#C8233E",
               }}
             >
               <CheckCircle2 className="w-4.5 h-4.5" />
@@ -391,10 +391,10 @@ export function DashboardGuestRequests({ propertyId }: DashboardGuestRequestsPro
                         borderColor: "rgba(214,168,90,0.35)",
                       }}
                     >
-                      <span className="block text-[7.5px] uppercase font-black tracking-widest text-[#E8CD8A]/70">
+                      <span className="block text-[7.5px] uppercase font-black tracking-widest text-[#E6CA8B]/70">
                         ROOM
                       </span>
-                      <span className="text-[13px] font-black text-[#E8CD8A] leading-none">
+                      <span className="text-[13px] font-black text-[#E6CA8B] leading-none">
                         {req.room?.room_number || "—"}
                       </span>
                     </div>
@@ -454,7 +454,7 @@ export function DashboardGuestRequests({ propertyId }: DashboardGuestRequestsPro
                       value={req.status}
                       disabled={updatingId === req.id}
                       onChange={(e) => handleUpdateStatus(req.id, e.target.value)}
-                      className="h-7 text-[11px] font-bold rounded-lg px-2 bg-slate-900/90 border border-white/20 text-white focus:outline-none focus:border-amber-400 cursor-pointer shadow-2xs"
+                      className="h-7 text-[11px] font-bold rounded-lg px-2 bg-[#18080C]/90 border border-white/20 text-white focus:outline-none focus:border-amber-400 cursor-pointer shadow-2xs"
                     >
                       <option value="SUBMITTED">New</option>
                       <option value="ACKNOWLEDGED">Acknowledged</option>
@@ -468,13 +468,13 @@ export function DashboardGuestRequests({ propertyId }: DashboardGuestRequestsPro
                         size="sm"
                         disabled={updatingId === req.id}
                         onClick={() => handleUpdateStatus(req.id, "ACKNOWLEDGED")}
-                        className="h-7 px-2.5 text-[11px] font-bold rounded-lg gap-1 bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 text-[#E8CD8A] border border-[#D4AF37]/40 shadow-2xs"
+                        className="h-7 px-2.5 text-[11px] font-bold rounded-lg gap-1 bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 text-[#E6CA8B] border border-[#D4AF37]/40 shadow-2xs"
                       >
                         {updatingId === req.id ? (
                           <Loader2 className="w-3 h-3 animate-spin" />
                         ) : (
                           <>
-                            <Check className="w-3 h-3 text-[#E8CD8A]" />
+                            <Check className="w-3 h-3 text-[#E6CA8B]" />
                             <span>Accept</span>
                           </>
                         )}
@@ -486,7 +486,7 @@ export function DashboardGuestRequests({ propertyId }: DashboardGuestRequestsPro
                         size="sm"
                         disabled={updatingId === req.id}
                         onClick={() => handleUpdateStatus(req.id, "IN_PROGRESS")}
-                        className="h-7 px-2.5 text-[11px] font-bold rounded-lg gap-1 border border-indigo-400/30 text-indigo-300 bg-indigo-500/20 hover:bg-indigo-500/30 shadow-2xs"
+                        className="h-7 px-2.5 text-[11px] font-bold rounded-lg gap-1 border border-red-400/30 text-red-300 bg-red-500/20 hover:bg-red-500/30 shadow-2xs"
                       >
                         {updatingId === req.id ? (
                           <Loader2 className="w-3 h-3 animate-spin" />

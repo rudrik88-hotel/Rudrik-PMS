@@ -237,7 +237,7 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
       )}
 
       {/* ── 2. HERO STATUS & PROGRESS CARD ── */}
-      <div className="mx-4 relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#0B1526] via-[#111D31] to-[#0B1526] text-white p-5 sm:p-6 shadow-xl border border-[#D4AF37]/35 space-y-5">
+      <div className="mx-4 relative overflow-hidden rounded-3xl bg-gradient-to-b from-[#18080C] via-[#280D14] to-[#18080C] text-white p-5 sm:p-6 shadow-xl border border-[#D4AF37]/35 space-y-5">
         <div className="absolute top-0 right-0 w-48 h-48 bg-[#D4AF37]/10 blur-3xl rounded-full pointer-events-none" />
 
         <div className="relative z-10 flex items-start justify-between">
@@ -285,7 +285,7 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
                     <div
                       className={`w-9 h-9 sm:w-10 sm:h-10 rounded-2xl flex items-center justify-center transition-all duration-300 ${
                         st.completed
-                          ? "bg-gradient-to-br from-[#D4AF37] to-[#E4C980] text-[#0B1526] font-bold shadow-md shadow-amber-500/20"
+                          ? "bg-gradient-to-br from-[#D4AF37] to-[#E4C980] text-[#18080C] font-bold shadow-md shadow-amber-500/20"
                           : "bg-white/10 text-slate-400 border border-white/10"
                       } ${isCurrent ? "ring-4 ring-[#D4AF37]/30 animate-pulse" : ""}`}
                     >
@@ -313,14 +313,14 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
 
       <div className="px-4 space-y-4">
         {/* ── 3. DELIVERY DESTINATION CARD ── */}
-        <div className="p-4 rounded-2xl bg-gradient-to-br from-sky-50/80 via-white to-sky-50/30 border border-sky-200/90 flex items-center justify-between shadow-2xs relative overflow-hidden">
-          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-400 via-sky-500 to-blue-600" />
+        <div className="p-4 rounded-2xl bg-gradient-to-br from-rose-50/80 via-white to-rose-50/30 border border-rose-200/90 flex items-center justify-between shadow-2xs relative overflow-hidden">
+          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-400 via-rose-500 to-rose-600" />
           <div className="flex items-center gap-3.5 min-w-0 pt-0.5">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-md shadow-sky-500/25 flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-400 to-rose-600 text-white shadow-md shadow-rose-500/25 flex items-center justify-center shrink-0">
               <BedDouble className="w-5 h-5" />
             </div>
             <div className="space-y-0.5 min-w-0">
-              <span className="text-[10px] uppercase font-bold text-sky-700 tracking-wider">
+              <span className="text-[10px] uppercase font-bold text-rose-700 tracking-wider">
                 Delivery Target
               </span>
               <p className="text-xs font-bold text-slate-900 truncate">
@@ -328,7 +328,7 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
               </p>
             </div>
           </div>
-          <span className="text-[10px] text-sky-800 font-bold px-2.5 py-1 rounded-full bg-sky-100/90 border border-sky-300/80 shrink-0">
+          <span className="text-[10px] text-rose-800 font-bold px-2.5 py-1 rounded-full bg-rose-100/90 border border-rose-300/80 shrink-0">
             Direct to Door
           </span>
         </div>

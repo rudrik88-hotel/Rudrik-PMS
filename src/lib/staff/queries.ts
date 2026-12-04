@@ -3,7 +3,14 @@
 // ============================================================
 
 import { createClient } from "@/lib/supabase/client";
-import { StaffMember, StaffDepartment, StaffRole, PermissionItem, PropertyRolePermissionRecord } from "./types";
+import {
+  StaffMember,
+  StaffDepartment,
+  StaffRole,
+  PermissionItem,
+  PropertyRolePermissionRecord,
+  StaffAttendanceRecord,
+} from "./types";
 
 /**
  * Fetch all staff members for a specific property, including their linked role
@@ -200,4 +207,33 @@ export async function getPropertyRolePermissions(
 
   return (data || []) as PropertyRolePermissionRecord[];
 }
+
+/**
+ * Fetch all attendance ledger records for a property within an inclusive date range (YYYY-MM-DD).
+ */
+export async function getMonthlyAttendanceRecords(
+  propertyId: string,
+  startDate: string,
+  endDate: string
+): Promise<StaffAttendanceRecord[]> {
+  const supabase = createClient();
+
+  const { data, error } = await supabase
+    .from("staff_attendance")
+    .select(
+      "id, property_id, staff_id, attendance_date, check_in_at, check_out_at, status, source, notes, approved_by, approved_at, created_at, updated_at"
+    )
+    .eq("property_id", propertyId)
+    .gte("attendance_date", startDate)
+    .lte("attendance_date", endDate)
+    .order("attendance_date", { ascending: true });
+
+  if (error || !data) {
+    console.error("Error loading staff attendance records:", error);
+    return [];
+  }
+
+  return (data || []) as StaffAttendanceRecord[];
+}
+
 

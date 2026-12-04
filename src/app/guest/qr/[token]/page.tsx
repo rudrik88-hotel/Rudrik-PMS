@@ -16,7 +16,7 @@ export default async function GuestQrResolverPage({ params }: PageProps) {
   return (
     <div className="space-y-5 pb-24">
       {/* ── 1. LUXURY TOP HEADER BANNER (MATCHING ALL GUEST PAGES) ── */}
-      <div className="relative overflow-hidden bg-gradient-to-b from-[#070D18] via-[#0D1829] to-[#0A1322] text-white rounded-b-[2rem] shadow-xl border-b border-[#D4AF37]/25 pb-7 pt-5 px-5">
+      <div className="relative overflow-hidden bg-gradient-to-b from-[#0D0608] via-[#280D14] to-[#18080C] text-white rounded-b-[2rem] shadow-xl border-b border-[#D4AF37]/25 pb-7 pt-5 px-5">
         <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-[#D4AF37]/15 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-amber-500/10 blur-2xl pointer-events-none" />
         <div className="absolute inset-0 opacity-[0.03] bg-[radial-gradient(#D4AF37_1px,transparent_1px)] [background-size:20px_20px]" />
@@ -31,7 +31,12 @@ export default async function GuestQrResolverPage({ params }: PageProps) {
 
             {resolution.valid && resolution.room_number && (
               <span className="text-xs px-3 py-1 rounded-full bg-white/10 text-[#E4C980] font-semibold border border-[#D4AF37]/35 backdrop-blur-xs">
-                Suite {resolution.room_number}
+                Room {resolution.room_number}
+              </span>
+            )}
+            {resolution.valid && resolution.qr_type === "RESTAURANT_TABLE" && resolution.table_number && (
+              <span className="text-xs px-3 py-1 rounded-full bg-white/10 text-[#E4C980] font-semibold border border-[#D4AF37]/35 backdrop-blur-xs">
+                Table {resolution.table_number}
               </span>
             )}
           </div>
@@ -42,7 +47,9 @@ export default async function GuestQrResolverPage({ params }: PageProps) {
             </h1>
             <p className="text-xs text-slate-300/85 leading-relaxed max-w-md">
               {resolution.valid && resolution.qr_type === "ROOM"
-                ? `Welcome to Suite ${resolution.room_number}. Instant access to in-room dining, bespoke housekeeping, and 24/7 concierge.`
+                ? `Welcome to Room ${resolution.room_number}. Instant access to in-room dining, bespoke housekeeping, and 24/7 concierge.`
+                : resolution.valid && resolution.qr_type === "RESTAURANT_TABLE"
+                ? `Welcome to ${resolution.restaurant_name || "our restaurant"} (${resolution.table_name || `Table ${resolution.table_number}`}). Browse the live menu and order directly to your table.`
                 : "Welcome to our 5-star hotel portal. Explore fine dining, services, and guest amenities."}
             </p>
           </div>

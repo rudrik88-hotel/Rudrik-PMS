@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input, Label } from "@/components/ui/input";
 import { createClient } from "@/lib/supabase/client";
+import { useAuth } from "@/lib/auth/context";
 import {
   Hotel,
   Building2,
@@ -67,6 +68,7 @@ const initialFormData: OnboardingFormData = {
 
 export default function OnboardingPage() {
   const router = useRouter();
+  const { refreshAuth } = useAuth();
   const [step, setStep] = React.useState<number>(1);
   const [formData, setFormData] = React.useState<OnboardingFormData>(initialFormData);
   const [loading, setLoading] = React.useState(false);
@@ -182,7 +184,7 @@ export default function OnboardingPage() {
               className={cn(
                 "h-8 w-8 rounded-full flex items-center justify-center text-[12px] font-bold transition-all",
                 step === s.num
-                  ? "bg-[var(--primary)] text-white shadow-md ring-4 ring-indigo-100"
+                  ? "bg-[var(--primary)] text-white shadow-md ring-4 ring-emerald-100"
                   : step > s.num
                   ? "bg-emerald-600 text-white"
                   : "bg-slate-200 text-slate-500"
@@ -213,11 +215,11 @@ export default function OnboardingPage() {
         {/* STEP 1: WELCOME */}
         {step === 1 && (
           <div className="text-center py-6">
-            <div className="h-16 w-16 rounded-2xl bg-indigo-50 border border-indigo-100 text-[var(--primary)] flex items-center justify-center mx-auto mb-6 shadow-sm">
+            <div className="h-16 w-16 rounded-2xl bg-emerald-50 border border-emerald-100 text-[var(--primary)] flex items-center justify-center mx-auto mb-6 shadow-sm">
               <Sparkles className="h-8 w-8" />
             </div>
             <h1 className="text-[24px] font-bold text-[var(--foreground)] tracking-tight">
-              Welcome to StayHub Hospitality OS
+              Welcome to Rudrik Hotel PMS
             </h1>
             <p className="text-[14px] text-[var(--foreground-muted)] mt-2 max-w-md mx-auto leading-relaxed">
               Let&apos;s configure your organization and primary hotel property. This takes less than 2 minutes.
@@ -586,7 +588,7 @@ export default function OnboardingPage() {
                     {formData.addressLine1}, {formData.city}, {formData.state} - {formData.postalCode}
                   </p>
                 </div>
-                <span className="text-[11px] font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">
+                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
                   {formData.currency}
                 </span>
               </div>
@@ -644,7 +646,8 @@ export default function OnboardingPage() {
             <div className="mt-8">
               <Button
                 variant="primary"
-                onClick={() => {
+                onClick={async () => {
+                  await refreshAuth(true);
                   router.push("/dashboard");
                   router.refresh();
                 }}

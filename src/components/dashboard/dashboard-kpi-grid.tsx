@@ -31,46 +31,52 @@ interface LuxuryStatCardProps {
 
 const themeStyles = {
   indigo: {
-    topBar: "from-indigo-500 via-indigo-400 to-indigo-600",
-    iconBg: "bg-indigo-50 text-indigo-600 border-indigo-100",
-    glow: "rgba(99, 102, 241, 0.08)",
-    badgeBg: "bg-indigo-50/80 text-indigo-700 border-indigo-200/60",
-    hoverBorder: "hover:border-indigo-300",
+    topBar: "from-[#6E0F1E] via-[#881326] to-[#A4243B]",
+    cardBg: "bg-gradient-to-br from-[#881326]/[0.07] via-[var(--card)] to-[#C59B4E]/[0.04]",
+    iconBg: "bg-[#881326]/12 text-[#881326] dark:bg-[#881326]/30 dark:text-[#F3E7CC] border-[#881326]/25",
+    glow: "rgba(136, 19, 38, 0.10)",
+    badgeBg: "bg-red-50/80 text-red-700 border-red-200/60",
+    hoverBorder: "hover:border-[#881326]/40",
   },
   sky: {
-    topBar: "from-sky-500 via-sky-400 to-sky-600",
-    iconBg: "bg-sky-50 text-sky-600 border-sky-100",
-    glow: "rgba(14, 165, 233, 0.08)",
-    badgeBg: "bg-sky-50/80 text-sky-700 border-sky-200/60",
-    hoverBorder: "hover:border-sky-300",
+    topBar: "from-teal-600 via-teal-500 to-emerald-500",
+    cardBg: "bg-gradient-to-br from-teal-500/[0.08] via-[var(--card)] to-emerald-500/[0.04]",
+    iconBg: "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/25",
+    glow: "rgba(20, 184, 166, 0.10)",
+    badgeBg: "bg-teal-50/80 text-teal-700 border-teal-200/60",
+    hoverBorder: "hover:border-teal-400/50",
   },
   emerald: {
-    topBar: "from-emerald-500 via-emerald-400 to-teal-600",
-    iconBg: "bg-emerald-50 text-emerald-600 border-emerald-100",
-    glow: "rgba(16, 185, 129, 0.08)",
+    topBar: "from-emerald-600 via-emerald-500 to-teal-500",
+    cardBg: "bg-gradient-to-br from-emerald-500/[0.08] via-[var(--card)] to-green-500/[0.04]",
+    iconBg: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25",
+    glow: "rgba(16, 185, 129, 0.10)",
     badgeBg: "bg-emerald-50/80 text-emerald-700 border-emerald-200/60",
-    hoverBorder: "hover:border-emerald-300",
+    hoverBorder: "hover:border-emerald-400/50",
   },
   amber: {
-    topBar: "from-amber-500 via-amber-400 to-orange-500",
-    iconBg: "bg-amber-50 text-amber-600 border-amber-100",
-    glow: "rgba(245, 158, 11, 0.08)",
+    topBar: "from-amber-600 via-amber-500 to-orange-500",
+    cardBg: "bg-gradient-to-br from-amber-500/[0.10] via-[var(--card)] to-orange-500/[0.04]",
+    iconBg: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25",
+    glow: "rgba(245, 158, 11, 0.10)",
     badgeBg: "bg-amber-50/80 text-amber-700 border-amber-200/60",
-    hoverBorder: "hover:border-amber-300",
+    hoverBorder: "hover:border-amber-400/50",
   },
   gold: {
-    topBar: "from-[#D4AF37] via-[#E8CD8A] to-[#B48811]",
-    iconBg: "bg-amber-50/80 text-[#B48811] border-amber-200/80",
-    glow: "rgba(212, 175, 55, 0.12)",
+    topBar: "from-[#B48811] via-[#D4AF37] to-[#E6CA8B]",
+    cardBg: "bg-gradient-to-br from-[#C59B4E]/[0.12] via-[var(--card)] to-[#881326]/[0.04]",
+    iconBg: "bg-[#C59B4E]/20 text-[#8D6B26] dark:text-[#E6CA8B] border-[#C59B4E]/35",
+    glow: "rgba(212, 175, 55, 0.14)",
     badgeBg: "bg-amber-50 text-[#854d0e] border-amber-200",
-    hoverBorder: "hover:border-amber-300",
+    hoverBorder: "hover:border-[#C59B4E]/60",
   },
   rose: {
-    topBar: "from-rose-500 via-rose-400 to-pink-600",
-    iconBg: "bg-rose-50 text-rose-600 border-rose-100",
-    glow: "rgba(244, 63, 94, 0.08)",
+    topBar: "from-rose-600 via-rose-500 to-pink-600",
+    cardBg: "bg-gradient-to-br from-rose-500/[0.09] via-[var(--card)] to-pink-500/[0.04]",
+    iconBg: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/25",
+    glow: "rgba(244, 63, 94, 0.10)",
     badgeBg: "bg-rose-50/80 text-rose-700 border-rose-200/60",
-    hoverBorder: "hover:border-rose-300",
+    hoverBorder: "hover:border-rose-400/50",
   },
 };
 
@@ -100,9 +106,9 @@ function LuxuryStatCard({
   return (
     <div
       className={cn(
-        "group relative overflow-hidden rounded-xl bg-white p-3.5 border border-slate-200/80",
-        "shadow-[0_1px_4px_rgba(15,23,42,0.03)] hover:shadow-[0_6px_20px_-4px_rgba(15,23,42,0.08)]",
-        "transition-all duration-200 hover:-translate-y-0.5",
+        "group relative overflow-hidden rounded-xl p-4 border border-[var(--border)]",
+        "shadow-xs hover:shadow-md transition-all duration-200 hover:-translate-y-0.5",
+        t.cardBg,
         t.hoverBorder
       )}
       style={{
@@ -111,17 +117,17 @@ function LuxuryStatCard({
     >
       {/* Top accent radiant bar */}
       <div
-        className={cn("absolute top-0 left-0 right-0 h-[2.5px] bg-gradient-to-r", t.topBar)}
+        className={cn("absolute top-0 left-0 right-0 h-[3.5px] bg-gradient-to-r", t.topBar)}
       />
 
       {/* Header Row: Title & Glowing Icon Container */}
-      <div className="flex items-center justify-between gap-1.5 mb-2">
-        <span className="text-[10.5px] font-black uppercase tracking-[0.1em] text-slate-500 truncate">
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <span className="text-[11.5px] font-bold uppercase tracking-[0.06em] text-[var(--foreground-muted)] truncate">
           {title}
         </span>
         <div
           className={cn(
-            "w-7.5 h-7.5 rounded-lg flex items-center justify-center border shadow-2xs transition-transform duration-200 group-hover:scale-105 shrink-0",
+            "w-8 h-8 rounded-lg flex items-center justify-center border shadow-2xs transition-transform duration-200 group-hover:scale-105 shrink-0",
             t.iconBg
           )}
         >
@@ -131,14 +137,14 @@ function LuxuryStatCard({
 
       {/* Primary Value */}
       <div className="mb-1.5">
-        <span className="text-[21px] sm:text-[23px] font-black tracking-tight text-slate-900 tabular-nums leading-none">
+        <span className="text-[22px] sm:text-[25px] font-black tracking-tight text-[var(--foreground)] tabular-nums leading-none">
           {value}
         </span>
       </div>
 
       {/* Status Trend / Detail Pill */}
-      <div className="pt-1.5 border-t border-slate-100 flex items-center gap-1">
-        <p className="text-[10.5px] font-semibold text-slate-500 truncate leading-snug">
+      <div className="pt-2 border-t border-[var(--border)] flex items-center gap-1">
+        <p className="text-[11.5px] font-semibold text-[var(--foreground-muted)] truncate leading-snug">
           {statusLabel}
         </p>
       </div>
@@ -170,73 +176,73 @@ export function DashboardKpiGrid({ metrics, loading }: DashboardKpiGridProps) {
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4">
-      {/* 1. Occupancy */}
+      {/* 1. Rooms Occupied */}
       <LuxuryStatCard
-        title="Occupancy"
+        title="Rooms Occupied"
         value={formatPercentage(metrics.occupancyRate)}
         icon={<BedDouble className="h-4 w-4" />}
         statusLabel={
           isInventoryConfigured
-            ? `${metrics.totalRooms - metrics.availableRooms} of ${metrics.totalRooms} rooms active`
-            : "Setup rooms to calculate"
+            ? `${metrics.totalRooms - metrics.availableRooms} of ${metrics.totalRooms} rooms occupied`
+            : "Add rooms in Rooms page"
         }
         theme="indigo"
       />
 
-      {/* 2. Available Rooms */}
+      {/* 2. Clean Empty Rooms */}
       <LuxuryStatCard
-        title="Available"
+        title="Ready Rooms"
         value={metrics.availableRooms.toString()}
         icon={<DoorOpen className="h-4 w-4" />}
         statusLabel={
           isInventoryConfigured
-            ? `${metrics.availableRooms} rooms vacant & clean`
-            : "No inventory configured"
+            ? `${metrics.availableRooms} free & ready to sell`
+            : "No rooms added yet"
         }
         theme="sky"
       />
 
-      {/* 3. Arrivals Today */}
+      {/* 3. Arriving Today */}
       <LuxuryStatCard
-        title="Arrivals"
+        title="Arriving Today"
         value={metrics.arrivalsToday.toString()}
         icon={<CalendarCheck className="h-4 w-4" />}
         statusLabel={
           metrics.arrivalsPending > 0
-            ? `${metrics.arrivalsPending} pending check-in`
-            : "All arrivals completed"
+            ? `${metrics.arrivalsPending} waiting for check-in`
+            : "All arrivals checked in"
         }
         theme="emerald"
       />
 
-      {/* 4. Departures Today */}
+      {/* 4. Leaving Today */}
       <LuxuryStatCard
-        title="Departures"
+        title="Leaving Today"
         value={metrics.departuresToday.toString()}
         icon={<CalendarX className="h-4 w-4" />}
         statusLabel={
           metrics.departuresPending > 0
-            ? `${metrics.departuresPending} pending check-out`
-            : "No check-outs today"
+            ? `${metrics.departuresPending} waiting to check out`
+            : "No check-outs pending"
         }
         theme="amber"
       />
 
-      {/* 5. In-House Guests */}
+      {/* 5. Guests Staying */}
       <LuxuryStatCard
-        title="In-House"
+        title="Staying Now"
         value={metrics.inHouseGuests.toString()}
         icon={<Users className="h-4 w-4" />}
-        statusLabel="Active registered guests"
+        statusLabel="Guests currently inside"
         theme="gold"
       />
 
-      {/* 6. Today's Revenue */}
+      {/* 6. Today's Collection / Revenue */}
       <LuxuryStatCard
-        title="Revenue"
+        title="Today's Billing"
         value={formatCurrency(metrics.todayRevenue, currency)}
         icon={<TrendingUp className="h-4 w-4" />}
-        statusLabel={metrics.todayRevenue > 0 ? "Live billed today" : "Folios & POS ready"}
+        statusLabel={metrics.todayRevenue > 0 ? "Room & restaurant bills" : "Bills & POS ready"}
         theme="emerald"
       />
     </div>

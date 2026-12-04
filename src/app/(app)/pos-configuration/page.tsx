@@ -36,7 +36,7 @@ import { useAuth } from "@/lib/auth/context";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Modal } from "@/components/ui/modal";
-import { Input } from "@/components/ui/input";
+import { Input, Label, Textarea } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
 import { LoadingState, ErrorState } from "@/components/ui/states";
 import {
@@ -47,11 +47,6 @@ import {
   getPosItemSection,
 } from "@/lib/restaurant/types";
 import {
-  getRestaurants,
-  getMenuCategories,
-  getMenuItems,
-} from "@/lib/restaurant/queries";
-import {
   createMenuItemAction,
   updateMenuItemAction,
   toggleMenuItemAvailabilityAction,
@@ -59,6 +54,8 @@ import {
   createMenuCategoryAction,
 } from "@/lib/restaurant/actions";
 import { RoutePermissionGuard } from "@/components/auth/route-permission-guard";
+import { getCachedData } from "@/lib/cache/pms-data-cache";
+import { loadMenuCatalogSnapshot, type MenuCatalogSnapshot } from "@/lib/cache/route-loaders";
 
 export default function PosConfigurationPage() {
   return (
@@ -72,12 +69,21 @@ function PosConfigurationContent() {
   const { currentProperty, loading: authLoading } = useAuth();
   const propertyId = currentProperty?.property_id;
   const { success, error: toastError } = useToast();
+  const initialCache = propertyId
+    ? getCachedData<MenuCatalogSnapshot>("menu-catalog", propertyId, "default")
+    : undefined;
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialCache);
   const [error, setError] = useState<string | null>(null);
-  const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
-  const [categories, setCategories] = useState<MenuCategory[]>([]);
-  const [menuItems, setMenuItems] = useState<MenuItem[]>([]);
+  const [restaurant, setRestaurant] = useState<Restaurant | null>(
+    () => initialCache?.selectedRestaurant ?? null
+  );
+  const [categories, setCategories] = useState<MenuCategory[]>(
+    () => initialCache?.categories ?? []
+  );
+  const [menuItems, setMenuItems] = useState<MenuItem[]>(
+    () => initialCache?.menuItems ?? []
+  );
 
   // Active Section Tab (Strictly the 3 requested POS billing sections)
   const [activeSection, setActiveSection] = useState<PosBillingSection>("FOOD");
@@ -107,34 +113,34 @@ function PosConfigurationContent() {
   const [newCatName, setNewCatName] = useState("");
   const [newCatDesc, setNewCatDesc] = useState("");
 
-  // Load Data with no recursive dependency loops
-  const loadData = useCallback(async () => {
+  // Load Data with shared SWR cache + no recursive dependency loops
+  const loadData = useCallback(async (force = false) => {
     if (!propertyId) {
       setLoading(false);
       return;
     }
-    try {
+    const cached = !force
+      ? getCachedData<MenuCatalogSnapshot>("menu-catalog", propertyId, "default")
+      : undefined;
+    if (cached) {
+      setRestaurant(cached.selectedRestaurant);
+      setCategories(cached.categories);
+      setMenuItems(cached.menuItems);
+      setLoading(false);
+    } else {
       setLoading(true);
+    }
+    try {
       setError(null);
-
-      const rests = await getRestaurants(propertyId, false);
-      if (rests.length > 0) {
-        const activeRest = rests[0];
-        setRestaurant(activeRest);
-
-        const [catsData, itemsData] = await Promise.all([
-          getMenuCategories(activeRest.id, true),
-          getMenuItems(activeRest.id, true),
-        ]);
-
-        setCategories(catsData);
-        setMenuItems(itemsData);
-      } else {
-        setRestaurant(null);
-      }
+      const snap = await loadMenuCatalogSnapshot(propertyId, force || Boolean(cached));
+      setRestaurant(snap.selectedRestaurant);
+      setCategories(snap.categories);
+      setMenuItems(snap.menuItems);
     } catch (err: unknown) {
       console.error("Failed to load POS configuration data:", err);
-      setError(err instanceof Error ? err.message : "Failed to load POS catalog");
+      if (!cached) {
+        setError(err instanceof Error ? err.message : "Failed to load POS catalog");
+      }
     } finally {
       setLoading(false);
     }
@@ -484,13 +490,13 @@ function PosConfigurationContent() {
   return (
     <div className="p-4 sm:p-6 space-y-6 max-w-7xl mx-auto">
       {/* ── TOP HERO BANNER & STATS ── */}
-      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#0B1528] via-[#091122] to-[#040812] border border-white/10 shadow-2xl space-y-5 relative overflow-hidden">
+      <div className="p-5 sm:p-6 rounded-3xl bg-gradient-to-br from-[#18080C] via-[#280D14] to-[#421420] border border-[#E6CA8B]/20 shadow-2xl space-y-5 relative overflow-hidden">
         {/* Glow Accent */}
-        <div className="absolute top-0 right-0 w-80 h-36 bg-amber-500/10 blur-3xl rounded-full pointer-events-none" />
+        <div className="absolute top-0 right-0 w-80 h-36 bg-rose-500/15 blur-3xl rounded-full pointer-events-none" />
 
         <div className="flex flex-wrap items-center justify-between gap-4 relative z-10">
           <div className="flex items-center gap-3.5">
-            <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-[var(--brand-gold)] to-amber-600 flex items-center justify-center text-slate-950 shadow-lg shadow-amber-500/20 shrink-0 font-bold">
+            <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-[#DC2626] to-[#A4243B] flex items-center justify-center text-white shadow-lg shadow-rose-900/30 shrink-0 font-bold">
               <UtensilsCrossed className="h-6 w-6" />
             </div>
             <div>
@@ -527,7 +533,7 @@ function PosConfigurationContent() {
               onClick={() => setIsAddCategoryModalOpen(true)}
               className="h-9 px-3 text-xs font-bold border-white/10 bg-white/5 hover:bg-white/10 text-slate-200"
             >
-              <Layers className="h-3.5 w-3.5 mr-1.5 text-indigo-400" />
+              <Layers className="h-3.5 w-3.5 mr-1.5 text-red-400" />
               + Category
             </Button>
 
@@ -565,7 +571,7 @@ function PosConfigurationContent() {
           </div>
 
           <div className="p-3 rounded-2xl bg-white/[0.04] border border-white/5 flex items-center gap-3">
-            <div className="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-400 flex items-center justify-center font-bold text-xs">
+            <div className="w-8 h-8 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center font-bold text-xs">
               🛏️
             </div>
             <div>
@@ -648,7 +654,7 @@ function PosConfigurationContent() {
           }}
           className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
             activeSection === "ROOMS"
-              ? "bg-gradient-to-r from-indigo-500/15 via-indigo-500/10 to-transparent border-indigo-500/50 shadow-lg shadow-indigo-500/10"
+              ? "bg-gradient-to-r from-red-500/15 via-red-500/10 to-transparent border-red-500/50 shadow-lg shadow-red-500/10"
               : "bg-card border-border hover:border-border/80 text-muted-foreground"
           }`}
         >
@@ -656,7 +662,7 @@ function PosConfigurationContent() {
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center text-base ${
                 activeSection === "ROOMS"
-                  ? "bg-indigo-600 text-white font-bold shadow-md shadow-indigo-500/20"
+                  ? "bg-red-600 text-white font-bold shadow-md shadow-red-500/20"
                   : "bg-muted text-muted-foreground"
               }`}
             >
@@ -665,7 +671,7 @@ function PosConfigurationContent() {
             <span
               className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
                 activeSection === "ROOMS"
-                  ? "bg-indigo-500/20 text-indigo-500 border border-indigo-500/30"
+                  ? "bg-red-500/20 text-red-500 border border-red-500/30"
                   : "bg-muted text-muted-foreground"
               }`}
             >
@@ -689,7 +695,7 @@ function PosConfigurationContent() {
           }}
           className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
             activeSection === "LAUNDRY"
-              ? "bg-gradient-to-r from-sky-500/15 via-sky-500/10 to-transparent border-sky-500/50 shadow-lg shadow-sky-500/10"
+              ? "bg-gradient-to-r from-rose-500/15 via-rose-500/10 to-transparent border-rose-500/50 shadow-lg shadow-rose-500/10"
               : "bg-card border-border hover:border-border/80 text-muted-foreground"
           }`}
         >
@@ -697,7 +703,7 @@ function PosConfigurationContent() {
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center text-base ${
                 activeSection === "LAUNDRY"
-                  ? "bg-sky-500 text-slate-950 font-bold shadow-md shadow-sky-500/20"
+                  ? "bg-rose-500 text-white font-bold shadow-md shadow-rose-500/20"
                   : "bg-muted text-muted-foreground"
               }`}
             >
@@ -706,7 +712,7 @@ function PosConfigurationContent() {
             <span
               className={`px-2 py-0.5 rounded-full text-xs font-mono font-bold ${
                 activeSection === "LAUNDRY"
-                  ? "bg-sky-500/20 text-sky-400 border border-sky-500/30"
+                  ? "bg-rose-500/20 text-rose-400 border border-emerald-500/30"
                   : "bg-muted text-muted-foreground"
               }`}
             >
@@ -771,7 +777,7 @@ function PosConfigurationContent() {
           }}
           className={`p-3.5 rounded-2xl border text-left transition-all cursor-pointer flex flex-col justify-between ${
             activeSection === "SERVICES"
-              ? "bg-gradient-to-r from-emerald-500/15 via-emerald-500/10 to-transparent border-emerald-500/50 shadow-lg shadow-emerald-500/10"
+              ? "bg-gradient-to-r from-red-500/15 via-rose-500/10 to-transparent border-red-500/50 shadow-lg shadow-red-500/10"
               : "bg-card border-border hover:border-border/80 text-muted-foreground"
           }`}
         >
@@ -953,7 +959,7 @@ function PosConfigurationContent() {
                     className={`px-2 py-0.5 rounded-full text-[10.5px] font-extrabold transition cursor-pointer shrink-0 flex items-center gap-1 ${
                       item.is_available
                         ? "bg-emerald-500/15 text-emerald-500 border border-emerald-500/30 hover:bg-emerald-500/25"
-                        : "bg-rose-500/15 text-rose-500 border border-rose-500/30 hover:bg-rose-500/25"
+                        : "bg-rose-500/15 text-rose-500 border border-emerald-500/30 hover:bg-rose-500/25"
                     }`}
                     title="Click to toggle availability in POS & QR menu"
                   >
@@ -1032,11 +1038,41 @@ function PosConfigurationContent() {
             ? "Spa & Wellness"
             : "Hotel Services"
         }`}
+        description="Set category, price, and availability for POS billing & guest portal."
+        icon={<UtensilsCrossed className="h-4.5 w-4.5" />}
+        size="lg"
       >
         <form onSubmit={handleSaveNewItem} className="space-y-4">
-          <div className="space-y-1">
-            <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-foreground">Category *</label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-2">
+              <Label required>Item / Dish Name</Label>
+              <Input
+                placeholder="e.g. Butter Chicken / Deluxe Suite / Swedish Massage"
+                value={itemName}
+                onChange={(e) => setItemName(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <Label required>Price in INR (₹)</Label>
+              <Input
+                type="number"
+                step="0.01"
+                min="0"
+                placeholder="0.00"
+                leftElement={<span className="text-xs font-extrabold text-[var(--primary)]">₹</span>}
+                value={itemPrice}
+                onChange={(e) => setItemPrice(e.target.value)}
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <Label required className="mb-0">
+                Category
+              </Label>
               <button
                 type="button"
                 onClick={() => {
@@ -1046,112 +1082,95 @@ function PosConfigurationContent() {
                   else if (activeSection === "SPA") setNewCatName("Spa & Wellness Treatments");
                   else if (activeSection === "ROOMS") setNewCatName("Room Tariffs");
                 }}
-                className="text-[10px] text-primary hover:underline font-semibold cursor-pointer"
+                className="text-xs text-[#881326] dark:text-[#E6CA8B] hover:underline font-bold cursor-pointer"
               >
                 + Create New Category
               </button>
             </div>
-            <select
-              value={itemCategoryId}
-              onChange={(e) => setItemCategoryId(e.target.value)}
-              className="w-full text-xs h-9 rounded-md border border-input bg-background px-3 py-1 font-medium text-foreground"
-              required
-            >
-              <option value="" disabled>
-                -- Select Category --
-              </option>
-              {(sectionCategories.length > 0 ? sectionCategories : categories).map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <div className="flex flex-wrap gap-2">
+              {(sectionCategories.length > 0 ? sectionCategories : categories).map((c) => {
+                const selected = itemCategoryId === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setItemCategoryId(c.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      selected
+                        ? "bg-[#881326] text-white border-[#881326] shadow-xs"
+                        : "bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)] hover:border-[#881326]/50"
+                    }`}
+                  >
+                    {c.name}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-foreground">Item Name *</label>
-            <Input
-              placeholder="e.g. Butter Chicken / Deluxe Suite / Swedish Massage"
-              value={itemName}
-              onChange={(e) => setItemName(e.target.value)}
-              className="text-xs h-9"
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-foreground">Price in INR (₹) *</label>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <Label>Short Name (POS Quick Key)</Label>
               <Input
-                type="number"
-                step="0.01"
-                min="0"
-                placeholder="₹ 0.00"
-                value={itemPrice}
-                onChange={(e) => setItemPrice(e.target.value)}
-                className="text-xs h-9 font-mono"
-                required
+                placeholder="e.g. Butter Chk"
+                value={itemShortName}
+                onChange={(e) => setItemShortName(e.target.value)}
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-foreground">SKU / Item Code</label>
+            <div>
+              <Label>SKU / Item Code</Label>
               <Input
                 placeholder="e.g. FOOD-01"
                 value={itemSku}
                 onChange={(e) => setItemSku(e.target.value)}
-                className="text-xs h-9 font-mono"
               />
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-foreground">Short Name (POS Quick Key)</label>
-            <Input
-              placeholder="e.g. Butter Chk"
-              value={itemShortName}
-              onChange={(e) => setItemShortName(e.target.value)}
-              className="text-xs h-9"
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-foreground">Description</label>
-            <textarea
+          <div>
+            <Label>Description</Label>
+            <Textarea
               rows={2}
-              placeholder="Details or ingredients..."
+              placeholder="Ingredients, portion size, or service details..."
               value={itemDescription}
               onChange={(e) => setItemDescription(e.target.value)}
-              className="w-full text-xs p-2.5 rounded-md border border-input bg-background font-medium text-foreground resize-none"
             />
           </div>
 
-          <div className="flex items-center gap-2 pt-2">
+          <label
+            htmlFor="addItemAvail"
+            className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 cursor-pointer"
+          >
+            <div>
+              <p className="text-xs sm:text-sm font-bold text-[var(--foreground)]">
+                Available in POS Terminal &amp; QR Menu
+              </p>
+              <p className="text-[11px] text-[var(--foreground-muted)]">
+                Ready for staff billing and guest ordering right away.
+              </p>
+            </div>
             <input
               type="checkbox"
               id="addItemAvail"
               checked={itemIsAvailable}
               onChange={(e) => setItemIsAvailable(e.target.checked)}
-              className="rounded border-input h-4 w-4 text-primary"
+              className="rounded border-input h-5 w-5 text-emerald-600 cursor-pointer"
             />
-            <label htmlFor="addItemAvail" className="text-xs font-medium text-foreground cursor-pointer">
-              Available immediately in POS Terminal & QR Menu
-            </label>
-          </div>
+          </label>
 
-          <div className="pt-3 flex justify-end gap-2 border-t border-border">
+          <div className="pt-4 flex justify-end gap-2.5 border-t border-[var(--border)]">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => setIsAddItemModalOpen(false)}
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              size="sm"
-              disabled={isSubmitting}
-              className="bg-[var(--brand-gold)] text-slate-950 font-bold"
+              variant="primary"
+              disabled={isSubmitting || !itemCategoryId}
+              className="px-5"
             >
               {isSubmitting ? "Creating..." : "Create Item"}
             </Button>
@@ -1164,94 +1183,117 @@ function PosConfigurationContent() {
         open={isEditItemModalOpen}
         onClose={() => setIsEditItemModalOpen(false)}
         title="Edit Catalog Item"
+        description="Update price, category, or availability."
+        icon={<Edit2 className="h-4.5 w-4.5" />}
+        size="lg"
       >
         <form onSubmit={handleSaveEditItem} className="space-y-4">
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-foreground">Category *</label>
-            <select
-              value={itemCategoryId}
-              onChange={(e) => setItemCategoryId(e.target.value)}
-              className="w-full text-xs h-9 rounded-md border border-input bg-background px-3 py-1 font-medium text-foreground"
-              required
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-foreground">Item Name *</label>
-            <Input
-              value={itemName}
-              onChange={(e) => setItemName(e.target.value)}
-              className="text-xs h-9"
-              required
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-foreground">Price in INR (₹) *</label>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-2">
+              <Label required>Item Name</Label>
+              <Input
+                value={itemName}
+                onChange={(e) => setItemName(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <Label required>Price in INR (₹)</Label>
               <Input
                 type="number"
                 step="0.01"
                 min="0"
+                leftElement={<span className="text-xs font-extrabold text-[var(--primary)]">₹</span>}
                 value={itemPrice}
                 onChange={(e) => setItemPrice(e.target.value)}
-                className="text-xs h-9 font-mono"
                 required
               />
             </div>
-            <div className="space-y-1">
-              <label className="text-xs font-bold text-foreground">SKU / Code</label>
+          </div>
+
+          <div>
+            <Label required>Category</Label>
+            <div className="flex flex-wrap gap-2">
+              {categories.map((c) => {
+                const selected = itemCategoryId === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setItemCategoryId(c.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      selected
+                        ? "bg-[#881326] text-white border-[#881326] shadow-xs"
+                        : "bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)] hover:border-[#881326]/50"
+                    }`}
+                  >
+                    {c.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <Label>Short Name (POS Quick Key)</Label>
+              <Input
+                value={itemShortName}
+                onChange={(e) => setItemShortName(e.target.value)}
+              />
+            </div>
+            <div>
+              <Label>SKU / Code</Label>
               <Input
                 value={itemSku}
                 onChange={(e) => setItemSku(e.target.value)}
-                className="text-xs h-9 font-mono"
               />
             </div>
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-foreground">Description</label>
-            <textarea
+          <div>
+            <Label>Description</Label>
+            <Textarea
               rows={2}
               value={itemDescription}
               onChange={(e) => setItemDescription(e.target.value)}
-              className="w-full text-xs p-2.5 rounded-md border border-input bg-background font-medium text-foreground resize-none"
             />
           </div>
 
-          <div className="flex items-center gap-2 pt-2">
+          <label
+            htmlFor="editItemAvail"
+            className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 cursor-pointer"
+          >
+            <div>
+              <p className="text-xs sm:text-sm font-bold text-[var(--foreground)]">
+                Available in POS Terminal &amp; QR Menu
+              </p>
+              <p className="text-[11px] text-[var(--foreground-muted)]">
+                Uncheck to temporarily mark this item Sold Out (86&apos;d).
+              </p>
+            </div>
             <input
               type="checkbox"
               id="editItemAvail"
               checked={itemIsAvailable}
               onChange={(e) => setItemIsAvailable(e.target.checked)}
-              className="rounded border-input h-4 w-4 text-primary"
+              className="rounded border-input h-5 w-5 text-emerald-600 cursor-pointer"
             />
-            <label htmlFor="editItemAvail" className="text-xs font-medium text-foreground cursor-pointer">
-              Available in POS Terminal & QR Menu
-            </label>
-          </div>
+          </label>
 
-          <div className="pt-3 flex justify-end gap-2 border-t border-border">
+          <div className="pt-4 flex justify-end gap-2.5 border-t border-[var(--border)]">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => setIsEditItemModalOpen(false)}
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              size="sm"
+              variant="primary"
               disabled={isSubmitting}
-              className="bg-[var(--brand-gold)] text-slate-950 font-bold"
+              className="px-5"
             >
               {isSubmitting ? "Saving..." : "Save Changes"}
             </Button>
@@ -1264,44 +1306,44 @@ function PosConfigurationContent() {
         open={isAddCategoryModalOpen}
         onClose={() => setIsAddCategoryModalOpen(false)}
         title="Create New POS Category"
+        description="Group dishes or hotel services cleanly for faster billing."
+        icon={<Layers className="h-4.5 w-4.5" />}
+        size="md"
       >
         <form onSubmit={handleSaveNewCategory} className="space-y-4">
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-foreground">Category Name *</label>
+          <div>
+            <Label required>Category Name</Label>
             <Input
               placeholder="e.g. Starters / Room Tariffs / Spa Treatments"
               value={newCatName}
               onChange={(e) => setNewCatName(e.target.value)}
-              className="text-xs h-9"
               required
             />
           </div>
 
-          <div className="space-y-1">
-            <label className="text-xs font-bold text-foreground">Description</label>
-            <textarea
+          <div>
+            <Label>Description</Label>
+            <Textarea
               rows={2}
               placeholder="Optional category details..."
               value={newCatDesc}
               onChange={(e) => setNewCatDesc(e.target.value)}
-              className="w-full text-xs p-2.5 rounded-md border border-input bg-background font-medium text-foreground resize-none"
             />
           </div>
 
-          <div className="pt-3 flex justify-end gap-2 border-t border-border">
+          <div className="pt-4 flex justify-end gap-2.5 border-t border-[var(--border)]">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => setIsAddCategoryModalOpen(false)}
             >
               Cancel
             </Button>
             <Button
               type="submit"
-              size="sm"
+              variant="primary"
               disabled={isSubmitting}
-              className="bg-[var(--brand-gold)] text-slate-950 font-bold"
+              className="px-5"
             >
               {isSubmitting ? "Creating..." : "Create Category"}
             </Button>

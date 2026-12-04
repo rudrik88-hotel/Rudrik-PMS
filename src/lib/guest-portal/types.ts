@@ -75,6 +75,12 @@ export interface GuestQrResolutionResult {
   room_number?: string;
   room_type?: string;
   has_active_stay?: boolean;
+  // Restaurant Table specific
+  restaurant_table_id?: string;
+  table_number?: string;
+  table_name?: string | null;
+  restaurant_id?: string;
+  restaurant_name?: string;
 }
 
 export interface GuestVerifiedSessionContext {
@@ -82,6 +88,7 @@ export interface GuestVerifiedSessionContext {
   error?: string;
   session_id?: string;
   session_type?: SessionType;
+  qr_type?: QrType;
   property_id?: string;
   property_name?: string;
   phone?: string;
@@ -94,6 +101,12 @@ export interface GuestVerifiedSessionContext {
   wifi_ssid?: string | null;
   wifi_password?: string | null;
   amenities?: string[];
+  // Restaurant Table Context
+  restaurant_id?: string;
+  restaurant_name?: string;
+  restaurant_table_id?: string;
+  table_number?: string;
+  table_name?: string | null;
   // Safe Stay Context
   room_id?: string;
   room_number?: string;

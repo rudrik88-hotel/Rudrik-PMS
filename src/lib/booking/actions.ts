@@ -10,6 +10,7 @@ import { calculateRoomTypeAvailability } from "./availability";
 import { calculateBookingPricing } from "./pricing";
 import { validateAvailabilitySearchParams, validateBookingSubmission, sanitizePublicString } from "./validation";
 import { dispatchNotificationEvent } from "../notifications/dispatcher";
+import { syncAiosellInventoryNonBlocking } from "@/lib/integrations/aiosell/sync";
 import type {
   PublicPropertyInfo,
   PublicRoomType,
@@ -332,6 +333,8 @@ export async function createPublicBookingAction(
         nightly_rate: pricing.nightlyRate,
         created_at: timestamp,
       });
+
+      void syncAiosellInventoryNonBlocking(property.id, submission.checkInDate, submission.checkOutDate);
     }
 
     // 6. Trigger Notification Event (Non-blocking)

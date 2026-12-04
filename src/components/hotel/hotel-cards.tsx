@@ -22,40 +22,46 @@ interface KPIWidgetProps {
 
 const colorConfig = {
   primary: {
-    iconBg: "bg-[var(--primary-light)] text-[var(--primary)]",
+    cardTint: "bg-gradient-to-br from-[#881326]/[0.06] via-[var(--card)] to-[#C59B4E]/[0.05] border-[#881326]/20",
+    iconBg: "bg-[#881326]/12 text-[#881326] dark:bg-[#881326]/30 dark:text-[#F3E7CC] border border-[#881326]/20",
     accent: "bg-[var(--primary)]",
     value: "text-[var(--foreground)]",
-    bar: "#5146E5",
+    bar: "linear-gradient(90deg, #6E0F1E, #A4243B)",
   },
   success: {
-    iconBg: "bg-[var(--success-light)] text-[var(--success)]",
+    cardTint: "bg-gradient-to-br from-emerald-500/[0.08] via-[var(--card)] to-teal-500/[0.04] border-emerald-500/25",
+    iconBg: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25",
     accent: "bg-[var(--success)]",
-    value: "text-[var(--foreground)]",
-    bar: "#16A36A",
+    value: "text-emerald-700 dark:text-emerald-300",
+    bar: "linear-gradient(90deg, #15803D, #10B981)",
   },
   warning: {
-    iconBg: "bg-[var(--warning-light)] text-[var(--warning)]",
+    cardTint: "bg-gradient-to-br from-amber-500/[0.09] via-[var(--card)] to-orange-500/[0.04] border-amber-500/25",
+    iconBg: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25",
     accent: "bg-[var(--warning)]",
-    value: "text-[var(--foreground)]",
-    bar: "#E7A51A",
+    value: "text-amber-800 dark:text-amber-300",
+    bar: "linear-gradient(90deg, #D97706, #F59E0B)",
   },
   danger: {
-    iconBg: "bg-[var(--danger-light)] text-[var(--danger)]",
+    cardTint: "bg-gradient-to-br from-rose-500/[0.09] via-[var(--card)] to-red-500/[0.04] border-rose-500/25",
+    iconBg: "bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/25",
     accent: "bg-[var(--danger)]",
-    value: "text-[var(--foreground)]",
-    bar: "#E05252",
+    value: "text-rose-700 dark:text-rose-300",
+    bar: "linear-gradient(90deg, #B91C1C, #F43F5E)",
   },
   info: {
-    iconBg: "bg-[var(--info-light)] text-[var(--info)]",
-    accent: "bg-[var(--info)]",
-    value: "text-[var(--foreground)]",
-    bar: "#3B82F6",
+    cardTint: "bg-gradient-to-br from-teal-500/[0.08] via-[var(--card)] to-emerald-500/[0.04] border-teal-500/25",
+    iconBg: "bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/25",
+    accent: "bg-teal-600",
+    value: "text-teal-800 dark:text-teal-300",
+    bar: "linear-gradient(90deg, #0F766E, #14B8A6)",
   },
   accent: {
-    iconBg: "bg-[var(--accent-light)] text-[var(--accent)]",
+    cardTint: "bg-gradient-to-br from-[#C59B4E]/[0.12] via-[var(--card)] to-[#881326]/[0.04] border-[#C59B4E]/35",
+    iconBg: "bg-[#C59B4E]/20 text-[#8D6B26] dark:text-[#E6CA8B] border border-[#C59B4E]/30",
     accent: "bg-[var(--accent)]",
-    value: "text-[var(--foreground)]",
-    bar: "#D6A85A",
+    value: "text-[#7A5918] dark:text-[#E6CA8B]",
+    bar: "linear-gradient(90deg, #B48836, #E6CA8B)",
   },
 };
 
@@ -88,10 +94,10 @@ const KPIWidget = ({
   const isNegative = trendDirection === "down";
 
   return (
-    <div className={cn("kpi-card group", className)}>
+    <div className={cn("kpi-card group", cfg.cardTint, className)}>
       {/* Top accent bar */}
       <div
-        className="absolute top-0 left-0 right-0 h-[3px] rounded-t-[var(--radius-xl)]"
+        className="absolute top-0 left-0 right-0 h-[3.5px] rounded-t-[var(--radius-xl)]"
         style={{ background: cfg.bar }}
       />
 

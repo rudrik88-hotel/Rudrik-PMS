@@ -66,7 +66,7 @@ export function BusinessAttentionCard({ items }: BusinessAttentionCardProps) {
                   ? "bg-rose-500/5 border-rose-500/20 text-rose-950 dark:text-rose-200"
                   : isWarning
                   ? "bg-amber-500/5 border-amber-500/20 text-amber-950 dark:text-amber-200"
-                  : "bg-blue-500/5 border-blue-500/20 text-blue-950 dark:text-blue-200"
+                  : "bg-rose-500/5 border-rose-500/20 text-rose-950 dark:text-rose-200"
               }`}
             >
               <div className="flex items-start gap-2.5 min-w-0">
@@ -76,7 +76,7 @@ export function BusinessAttentionCard({ items }: BusinessAttentionCardProps) {
                       ? "bg-rose-500/20 text-rose-600"
                       : isWarning
                       ? "bg-amber-500/20 text-amber-600"
-                      : "bg-blue-500/20 text-blue-600"
+                      : "bg-rose-500/20 text-rose-600"
                   }`}
                 >
                   {isCritical ? (

@@ -122,6 +122,10 @@ export interface Room {
   // Joined relation objects
   room_type?: RoomType | null;
   floor?: Floor | null;
+  // Today's Effective Pricing (resolved from room_rate_overrides + base_rate)
+  effective_rate_today?: number;
+  is_rate_overridden_today?: boolean;
+  rate_override_label?: string | null;
   // Live Operational Context
   liveStay?: RoomLiveStay | null;
   activeRequests?: RoomLiveServiceRequest[];

@@ -284,7 +284,7 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
     }
     if (currentStatus === "ASSIGNED") {
       return (
-        <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-indigo-600 text-white shadow-xs flex items-center gap-1.5">
+        <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-red-600 text-white shadow-xs flex items-center gap-1.5">
           <UserCheck className="w-3.5 h-3.5" />
           <span>Staff Assigned</span>
         </span>
@@ -292,14 +292,14 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
     }
     if (currentStatus === "ACKNOWLEDGED") {
       return (
-        <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-sky-600 text-white shadow-xs flex items-center gap-1.5">
+        <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-rose-600 text-white shadow-xs flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5" />
           <span>Acknowledged</span>
         </span>
       );
     }
     return (
-      <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-[#D4AF37] text-[#0B1526] shadow-xs flex items-center gap-1.5">
+      <span className="px-3 py-1 rounded-full text-[11px] font-bold bg-[#D4AF37] text-[#18080C] shadow-xs flex items-center gap-1.5">
         <Clock className="w-3.5 h-3.5" />
         <span>Submitted</span>
       </span>
@@ -314,7 +314,7 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
   return (
     <div className="space-y-5 pb-32 max-w-lg mx-auto">
       {/* ── 1. EDITORIAL LUXURY HEADER BANNER ── */}
-      <div className="relative overflow-hidden bg-gradient-to-b from-[#070D18] via-[#0D1829] to-[#0A1322] text-white rounded-b-[2rem] shadow-xl border-b border-[#D4AF37]/25 pb-6 pt-5 px-5">
+      <div className="relative overflow-hidden bg-gradient-to-b from-[#0D0608] via-[#280D14] to-[#18080C] text-white rounded-b-[2rem] shadow-xl border-b border-[#D4AF37]/25 pb-6 pt-5 px-5">
         <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-[#D4AF37]/15 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-amber-500/10 blur-2xl pointer-events-none" />
         <div className="absolute inset-0 opacity-[0.03] bg-[radial-gradient(#D4AF37_1px,transparent_1px)] [background-size:20px_20px]" />
@@ -367,7 +367,7 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
         <div className="p-4 rounded-3xl bg-white border border-[#EAE3D2] shadow-sm space-y-3.5 relative overflow-hidden">
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#0B1526] to-[#1E293B] text-[#E4C980] border border-[#D4AF37]/30 flex items-center justify-center shrink-0 shadow-xs">
+              <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#18080C] to-[#1E293B] text-[#E4C980] border border-[#D4AF37]/30 flex items-center justify-center shrink-0 shadow-xs">
                 <CategoryIcon className="w-4 h-4" />
               </div>
               <div>
@@ -393,7 +393,7 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
                         className={cn(
                           "w-7 h-7 rounded-xl flex items-center justify-center transition-all",
                           st.completed
-                            ? "bg-[#0B1526] text-[#E4C980] border border-[#D4AF37]/40 shadow-2xs"
+                            ? "bg-[#18080C] text-[#E4C980] border border-[#D4AF37]/40 shadow-2xs"
                             : "bg-slate-100 text-slate-400 border border-slate-200",
                           isCurrent && "ring-2 ring-[#D4AF37] ring-offset-1 ring-offset-white animate-pulse"
                         )}
@@ -418,13 +418,13 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
 
         {/* ── 2B. ASSIGNED SERVICE SPECIALIST / BUTLER CARD ── */}
         {assignedStaffName && ["ASSIGNED", "IN_PROGRESS", "COMPLETED"].includes(currentStatus) && (
-          <div className="p-4 rounded-3xl bg-gradient-to-br from-[#0B1526] via-[#101E35] to-[#0A1424] border border-[#D4AF37]/35 shadow-md flex items-center justify-between gap-3 text-white">
+          <div className="p-4 rounded-3xl bg-gradient-to-br from-[#18080C] via-[#280D14] to-[#18080C] border border-[#D4AF37]/35 shadow-md flex items-center justify-between gap-3 text-white">
             <div className="flex items-center gap-3">
               <div className="relative">
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#D4AF37] to-[#AA7C11] text-[#0B1526] flex items-center justify-center font-bold shadow-md shadow-[#D4AF37]/20 shrink-0">
-                  <UserCheck className="w-5 h-5 text-[#0B1526] stroke-[2.2]" />
+                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#D4AF37] to-[#AA7C11] text-[#18080C] flex items-center justify-center font-bold shadow-md shadow-[#D4AF37]/20 shrink-0">
+                  <UserCheck className="w-5 h-5 text-[#18080C] stroke-[2.2]" />
                 </div>
-                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-[#0B1526]" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-500 border-2 border-[#18080C]" />
               </div>
               <div className="space-y-0.5">
                 <div className="flex items-center gap-1.5">
@@ -454,15 +454,15 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
         )}
 
         {/* ── 3. 5-STAR CONCIERGE LIVE CHAT & DIALOGUE ROOM ── */}
-        <div className="rounded-3xl bg-gradient-to-b from-[#0B1526] via-[#0F1D33] to-[#0B1526] border border-[#D4AF37]/30 shadow-xl overflow-hidden">
+        <div className="rounded-3xl bg-gradient-to-b from-[#18080C] via-[#280D14] to-[#18080C] border border-[#D4AF37]/30 shadow-xl overflow-hidden">
           {/* Chat Room Header */}
-          <div className="p-3.5 sm:p-4 bg-[#070D18]/90 border-b border-[#D4AF37]/25 flex items-center justify-between gap-3">
+          <div className="p-3.5 sm:p-4 bg-[#0D0608]/90 border-b border-[#D4AF37]/25 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
               <div className="relative">
-                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#D4AF37] to-[#AA7C11] text-[#0B1526] flex items-center justify-center font-bold shadow-md shadow-[#D4AF37]/20 shrink-0">
-                  <Headphones className="w-5 h-5 text-[#0B1526] stroke-[2.2]" />
+                <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#D4AF37] to-[#AA7C11] text-[#18080C] flex items-center justify-center font-bold shadow-md shadow-[#D4AF37]/20 shrink-0">
+                  <Headphones className="w-5 h-5 text-[#18080C] stroke-[2.2]" />
                 </div>
-                <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-[#0B1526] flex items-center justify-center">
+                <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-[#18080C] flex items-center justify-center">
                   <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />
                 </span>
               </div>
@@ -504,7 +504,7 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
           </div>
 
           {/* Chat Message Stream */}
-          <div className="p-4 space-y-4 max-h-[440px] overflow-y-auto bg-[radial-gradient(#152542_1px,transparent_1px)] [background-size:16px_16px] scrollbar-thin">
+          <div className="p-4 space-y-4 max-h-[440px] overflow-y-auto bg-[radial-gradient(#421420_1px,transparent_1px)] [background-size:16px_16px] scrollbar-thin">
             {/* Timestamp separator */}
             <div className="text-center">
               <span className="text-[9.5px] font-medium text-slate-400 bg-white/5 border border-white/10 px-2.5 py-0.5 rounded-full backdrop-blur-xs">
@@ -514,11 +514,11 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
 
             {/* ── BUBBLE 1: Butler Welcome Message (Staff) ── */}
             <div className="flex items-start gap-2.5 max-w-[90%]">
-              <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-[#D4AF37] to-[#AA7C11] text-[#0B1526] flex items-center justify-center text-[10px] font-bold shrink-0 shadow-xs mt-1">
+              <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-[#D4AF37] to-[#AA7C11] text-[#18080C] flex items-center justify-center text-[10px] font-bold shrink-0 shadow-xs mt-1">
                 🛎️
               </div>
               <div className="space-y-1">
-                <div className="p-3.5 rounded-2xl rounded-tl-sm bg-[#13233D] border border-white/10 text-white shadow-md space-y-1.5">
+                <div className="p-3.5 rounded-2xl rounded-tl-sm bg-[#421420] border border-white/10 text-white shadow-md space-y-1.5">
                   <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-1">
                     <span className="text-[10.5px] font-bold text-[#E4C980] flex items-center gap-1 font-serif">
                       <Sparkles className="w-3 h-3 text-[#D4AF37]" />
@@ -573,7 +573,7 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
                 <span className="text-[9px] text-slate-400 mr-1">Sent by Suite {request.room_number}</span>
               </div>
 
-              <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-slate-700 to-slate-900 text-[#E4C980] border border-[#D4AF37]/30 flex items-center justify-center text-xs font-bold shrink-0 shadow-xs mt-1">
+              <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-slate-700 to-[#280D14] text-[#E4C980] border border-[#D4AF37]/30 flex items-center justify-center text-xs font-bold shrink-0 shadow-xs mt-1">
                 <User className="w-3.5 h-3.5" />
               </div>
             </div>
@@ -605,7 +605,7 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
                         <span>Received by Concierge</span>
                       </span>
                     </div>
-                    <div className="w-7 h-7 rounded-xl bg-slate-800 text-[#E4C980] border border-[#D4AF37]/30 flex items-center justify-center text-xs font-bold shrink-0 mt-1">
+                    <div className="w-7 h-7 rounded-xl bg-[#280D14] text-[#E4C980] border border-[#D4AF37]/30 flex items-center justify-center text-xs font-bold shrink-0 mt-1">
                       <User className="w-3.5 h-3.5" />
                     </div>
                   </div>
@@ -646,13 +646,13 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
 
               return (
                 <div key={evt.id || idx} className="flex items-start gap-2.5 max-w-[90%]">
-                  <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center text-[11px] font-bold shrink-0 shadow-xs mt-1">
+                  <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-[#881326] to-[#A4243B] text-white flex items-center justify-center text-[11px] font-bold shrink-0 shadow-xs mt-1">
                     {statusEmoji}
                   </div>
                   <div className="space-y-1">
-                    <div className="p-3 rounded-2xl rounded-tl-sm bg-[#152745] border border-indigo-400/20 text-white shadow-md space-y-1">
+                    <div className="p-3 rounded-2xl rounded-tl-sm bg-[#421420] border border-red-400/20 text-white shadow-md space-y-1">
                       <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-1">
-                        <span className="text-[10px] font-bold text-indigo-300 flex items-center gap-1 font-serif">
+                        <span className="text-[10px] font-bold text-red-300 flex items-center gap-1 font-serif">
                           <span>{statusHeadline}</span>
                         </span>
                         <span className="text-[9px] text-slate-400 font-mono">
@@ -672,11 +672,11 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
             {/* ── BUBBLE 4: Staff Direct Guest Visible Note ── */}
             {guestNotes && (
               <div className="flex items-start gap-2.5 max-w-[92%]">
-                <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-[#0B1526] flex items-center justify-center text-xs font-bold shrink-0 shadow-xs mt-1">
+                <div className="w-7 h-7 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-[#18080C] flex items-center justify-center text-xs font-bold shrink-0 shadow-xs mt-1">
                   💬
                 </div>
                 <div className="space-y-1">
-                  <div className="p-3.5 rounded-2xl rounded-tl-sm bg-gradient-to-br from-amber-500/20 via-[#1E293B] to-[#0F1D33] border border-amber-400/50 text-white shadow-lg space-y-1.5">
+                  <div className="p-3.5 rounded-2xl rounded-tl-sm bg-gradient-to-br from-amber-500/20 via-[#1E293B] to-[#280D14] border border-amber-400/50 text-white shadow-lg space-y-1.5">
                     <div className="flex items-center justify-between gap-2 border-b border-amber-400/30 pb-1">
                       <span className="text-[10.5px] font-bold text-[#E4C980] flex items-center gap-1.5 font-serif">
                         <Sparkles className="w-3 h-3 text-[#D4AF37]" />
@@ -695,7 +695,7 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
           </div>
 
           {/* ── 4. QUICK FOLLOW-UP CHAT INPUT & CHIPS ── */}
-          <div className="p-3.5 bg-[#070D18] border-t border-[#D4AF37]/25 space-y-2.5">
+          <div className="p-3.5 bg-[#0D0608] border-t border-[#D4AF37]/25 space-y-2.5">
             {followUpSuccess && (
               <div className="p-2 rounded-xl bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 text-[11px] font-medium flex items-center gap-1.5 animate-in fade-in">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
@@ -743,7 +743,7 @@ export function GuestRequestDetailView({ request }: GuestRequestDetailViewProps)
                 type="button"
                 onClick={() => handleSendFollowUp()}
                 disabled={!guestFollowUpNote.trim() || isSendingFollowUp}
-                className="p-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#AA7C11] text-[#0B1526] font-bold disabled:opacity-40 transition-transform active:scale-95 shadow-md shadow-[#D4AF37]/20 shrink-0 flex items-center justify-center min-w-[34px] min-h-[34px]"
+                className="p-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#AA7C11] text-[#18080C] font-bold disabled:opacity-40 transition-transform active:scale-95 shadow-md shadow-[#D4AF37]/20 shrink-0 flex items-center justify-center min-w-[34px] min-h-[34px]"
                 aria-label="Send Note"
               >
                 {isSendingFollowUp ? (

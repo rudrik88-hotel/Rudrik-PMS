@@ -656,8 +656,8 @@ export default function DesignSystemPage() {
                     description="There are no bookings matching your current filters."
                     action={{ label: "Add Booking", onClick: () => {} }}
                     icon={
-                      <div className="h-14 w-14 rounded-full bg-indigo-50 flex items-center justify-center">
-                        <CalendarCheck className="h-7 w-7 text-indigo-400" />
+                      <div className="h-14 w-14 rounded-full bg-red-50 flex items-center justify-center">
+                        <CalendarCheck className="h-7 w-7 text-red-400" />
                       </div>
                     }
                   />

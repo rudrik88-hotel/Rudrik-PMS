@@ -50,8 +50,8 @@ const STATUS_THEMES: Record<RoomOperationalStatus, StatusTheme> = {
   AVAILABLE: {
     label: "Available",
     subLabel: "Vacant & Clean",
-    accentGradient: "from-emerald-400 via-teal-400 to-emerald-500",
-    headerBg: "bg-gradient-to-r from-emerald-950 via-teal-900 to-slate-900",
+    accentGradient: "from-red-400 via-red-400 to-rose-500",
+    headerBg: "bg-gradient-to-r from-red-950 via-red-900 to-[#280D14]",
     glowBorder: "group-hover:border-emerald-400/60 group-hover:shadow-[0_12px_30px_-6px_rgba(16,185,129,0.2)]",
     badgeBg: "bg-emerald-500/25",
     badgeText: "text-emerald-300",
@@ -64,8 +64,8 @@ const STATUS_THEMES: Record<RoomOperationalStatus, StatusTheme> = {
   OCCUPIED: {
     label: "Occupied",
     subLabel: "In-House Guest",
-    accentGradient: "from-indigo-400 via-purple-400 to-violet-500",
-    headerBg: "bg-gradient-to-r from-indigo-950 via-purple-950 to-slate-900",
+    accentGradient: "from-red-400 via-purple-400 to-rose-500",
+    headerBg: "bg-gradient-to-r from-red-950 via-purple-950 to-[#280D14]",
     glowBorder: "group-hover:border-purple-400/60 group-hover:shadow-[0_12px_30px_-6px_rgba(147,51,234,0.2)]",
     badgeBg: "bg-purple-500/25",
     badgeText: "text-purple-200",
@@ -79,7 +79,7 @@ const STATUS_THEMES: Record<RoomOperationalStatus, StatusTheme> = {
     label: "Needs Clean",
     subLabel: "Housekeeping Due",
     accentGradient: "from-amber-400 via-orange-400 to-amber-500",
-    headerBg: "bg-gradient-to-r from-amber-950 via-orange-950 to-slate-900",
+    headerBg: "bg-gradient-to-r from-amber-950 via-orange-950 to-[#280D14]",
     glowBorder: "group-hover:border-amber-400/60 group-hover:shadow-[0_12px_30px_-6px_rgba(245,158,11,0.2)]",
     badgeBg: "bg-amber-500/25",
     badgeText: "text-amber-300",
@@ -92,22 +92,22 @@ const STATUS_THEMES: Record<RoomOperationalStatus, StatusTheme> = {
   CLEANING: {
     label: "Cleaning",
     subLabel: "Housekeeping Active",
-    accentGradient: "from-sky-400 via-cyan-400 to-blue-500",
-    headerBg: "bg-gradient-to-r from-sky-950 via-cyan-950 to-slate-900",
-    glowBorder: "group-hover:border-sky-400/60 group-hover:shadow-[0_12px_30px_-6px_rgba(14,165,233,0.2)]",
-    badgeBg: "bg-sky-500/25",
-    badgeText: "text-sky-300",
-    badgeBorder: "border-sky-400/50",
-    pulseDot: "bg-sky-400",
-    iconBg: "bg-sky-50 text-sky-600 border-sky-100",
-    iconText: "text-sky-600",
+    accentGradient: "from-rose-400 via-cyan-400 to-rose-500",
+    headerBg: "bg-gradient-to-r from-rose-950 via-cyan-950 to-[#280D14]",
+    glowBorder: "group-hover:border-rose-400/60 group-hover:shadow-[0_12px_30px_-6px_rgba(14,165,233,0.2)]",
+    badgeBg: "bg-rose-500/25",
+    badgeText: "text-rose-300",
+    badgeBorder: "border-rose-400/50",
+    pulseDot: "bg-rose-400",
+    iconBg: "bg-rose-50 text-rose-600 border-rose-100",
+    iconText: "text-rose-600",
     icon: Sparkles,
   },
   INSPECTED: {
     label: "Inspected",
     subLabel: "Verified Ready",
-    accentGradient: "from-teal-400 via-emerald-400 to-teal-500",
-    headerBg: "bg-gradient-to-r from-teal-950 via-emerald-950 to-slate-900",
+    accentGradient: "from-rose-400 via-rose-400 to-rose-500",
+    headerBg: "bg-gradient-to-r from-teal-950 via-[#280D14] to-[#280D14]",
     glowBorder: "group-hover:border-teal-400/60 group-hover:shadow-[0_12px_30px_-6px_rgba(20,184,166,0.2)]",
     badgeBg: "bg-teal-500/25",
     badgeText: "text-teal-300",
@@ -121,7 +121,7 @@ const STATUS_THEMES: Record<RoomOperationalStatus, StatusTheme> = {
     label: "Out of Order",
     subLabel: "Maintenance Block",
     accentGradient: "from-rose-400 via-red-400 to-rose-500",
-    headerBg: "bg-gradient-to-r from-rose-950 via-red-950 to-slate-900",
+    headerBg: "bg-gradient-to-r from-rose-950 via-[#280D14] to-[#280D14]",
     glowBorder: "group-hover:border-rose-400/60 group-hover:shadow-[0_12px_30px_-6px_rgba(244,63,94,0.2)]",
     badgeBg: "bg-rose-500/25",
     badgeText: "text-rose-300",
@@ -134,15 +134,15 @@ const STATUS_THEMES: Record<RoomOperationalStatus, StatusTheme> = {
   OUT_OF_SERVICE: {
     label: "Out of Service",
     subLabel: "Temporarily Off",
-    accentGradient: "from-slate-400 via-zinc-400 to-slate-500",
-    headerBg: "bg-gradient-to-r from-slate-900 via-zinc-900 to-slate-950",
-    glowBorder: "group-hover:border-slate-400/60 group-hover:shadow-[0_12px_30px_-6px_rgba(100,116,139,0.2)]",
-    badgeBg: "bg-slate-500/25",
-    badgeText: "text-slate-300",
-    badgeBorder: "border-slate-400/50",
-    pulseDot: "bg-slate-400",
-    iconBg: "bg-slate-50 text-slate-600 border-slate-100",
-    iconText: "text-slate-600",
+    accentGradient: "from-rose-400 via-red-400 to-rose-500",
+    headerBg: "bg-gradient-to-r from-[#2A0D14] via-[#34101A] to-[#18080C]",
+    glowBorder: "group-hover:border-rose-400/60 group-hover:shadow-[0_12px_30px_-6px_rgba(185,28,28,0.2)]",
+    badgeBg: "bg-rose-500/25",
+    badgeText: "text-rose-200",
+    badgeBorder: "border-rose-400/50",
+    pulseDot: "bg-rose-400",
+    iconBg: "bg-rose-50 text-rose-700 border-rose-100",
+    iconText: "text-rose-700",
     icon: Wrench,
   },
 };
@@ -162,7 +162,8 @@ export function RoomCardGrid({
         const theme = STATUS_THEMES[statusKey];
         const typeName = room.room_type?.name || "Standard Room";
         const floorName = room.floor?.name || room.floor_label || "Main Floor";
-        const rate = room.room_type?.base_rate || 0;
+        const rate = room.effective_rate_today ?? room.room_type?.base_rate ?? 0;
+        const hasSpecialRateToday = Boolean(room.is_rate_overridden_today);
         const occupancy = room.max_occupancy || room.room_type?.max_occupancy || 2;
         const liveStay = room.liveStay;
         const activeRequests = room.activeRequests || [];
@@ -285,10 +286,10 @@ export function RoomCardGrid({
               {/* ── STATUS CONTEXT HUB ── */}
               {isOccupied && liveStay ? (
                 /* ── OCCUPIED GUEST CARD ── */
-                <div className="p-2.5 rounded-xl border border-purple-100/90 bg-gradient-to-br from-purple-50/70 via-indigo-50/30 to-white shadow-2xs space-y-2">
+                <div className="p-2.5 rounded-xl border border-purple-100/90 bg-gradient-to-br from-purple-50/70 via-red-50/30 to-white shadow-2xs space-y-2">
                   <div className="flex items-center justify-between gap-1.5">
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-purple-600 to-indigo-700 flex items-center justify-center text-white font-black text-[11px] shadow-2xs shrink-0">
+                      <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-purple-600 to-rose-700 flex items-center justify-center text-white font-black text-[11px] shadow-2xs shrink-0">
                         {liveStay.guestName.slice(0, 2).toUpperCase()}
                       </div>
                       <div className="min-w-0">
@@ -362,7 +363,7 @@ export function RoomCardGrid({
                 </div>
               ) : (
                 /* ── AVAILABLE / READY CARD ── */
-                <div className="p-2.5 rounded-xl border border-emerald-100 bg-gradient-to-br from-emerald-50/60 via-teal-50/30 to-white shadow-2xs space-y-1.5">
+                <div className="p-2.5 rounded-xl border border-red-100 bg-gradient-to-br from-red-50/60 via-red-50/30 to-white shadow-2xs space-y-1.5">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-1">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
@@ -370,8 +371,15 @@ export function RoomCardGrid({
                         Ready for Check-In
                       </span>
                     </div>
-                    <span className="text-[13px] font-black text-slate-900 tabular-nums">
-                      {formatCurrency(rate, currency)}<span className="text-[9.5px] font-semibold text-slate-400">/nt</span>
+                    <span className="text-[13px] font-black text-slate-900 tabular-nums flex items-center gap-1">
+                      {hasSpecialRateToday && (
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300/70" title={room.rate_override_label || "Date Pricing Active"}>
+                          {room.rate_override_label || "Date Rate"}
+                        </span>
+                      )}
+                      <span>
+                        {formatCurrency(rate, currency)}<span className="text-[9.5px] font-semibold text-slate-400">/nt</span>
+                      </span>
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-[10px] pt-1 border-t border-emerald-100/70">
@@ -392,7 +400,7 @@ export function RoomCardGrid({
                 <button
                   type="button"
                   onClick={() => onSelectRoom?.(room)}
-                  className="flex-1 flex items-center justify-center gap-1.5 h-8 text-[11px] font-bold rounded-xl text-white bg-slate-900 hover:bg-slate-800 transition-all duration-200 shadow-xs hover:shadow-sm"
+                  className="flex-1 flex items-center justify-center gap-1.5 h-8 text-[11px] font-bold rounded-xl text-white bg-[#18080C] hover:bg-[#280D14] transition-all duration-200 shadow-xs hover:shadow-sm"
                   title="Inspect live guest details, folio bill & service requests"
                 >
                   <Eye className="w-3.5 h-3.5" />

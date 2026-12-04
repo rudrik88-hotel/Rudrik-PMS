@@ -45,6 +45,8 @@ function DataTable<T>({
   className,
   onRowClick,
 }: DataTableProps<T>) {
+  const [dense, setDense] = React.useState(false);
+
   const handleSortClick = (key: string, sortable?: boolean) => {
     if (!sortable || !onSort) return;
     const dir =
@@ -70,137 +72,169 @@ function DataTable<T>({
   const allSelected =
     getRowId && data.length > 0 && data.every((r) => selectedIds.includes(getRowId(r)));
 
+  const cellPad = dense ? "px-3.5 py-2.5" : "px-4 py-3.5";
+
   return (
     <div className={cn("flex flex-col", className)}>
-      <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--border)]">
-        <table className="w-full text-[13px] border-collapse">
-          <thead>
-            <tr className="bg-[var(--muted)] border-b border-[var(--border)]">
-              {selectable && (
-                <th className="w-10 px-4 py-3">
-                  <input
-                    type="checkbox"
-                    checked={!!allSelected}
-                    onChange={handleSelectAll}
-                    className="rounded border-[var(--border)] accent-[var(--primary)]"
-                    aria-label="Select all rows"
-                  />
-                </th>
+      <div className="rounded-2xl border border-[var(--card-border)] bg-[var(--card)] shadow-[var(--card-shadow)] overflow-hidden">
+        {data.length > 0 && (
+          <div className="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-[var(--card-border)] bg-gradient-to-r from-[#881326]/10 via-[#C59B4E]/12 to-transparent text-xs text-[var(--foreground)]">
+            <div className="flex items-center gap-2">
+              <span className="inline-block h-2.5 w-2.5 rounded-full bg-[#C59B4E]" />
+              <span className="font-bold">
+                {pagination ? `${pagination.total} total records` : `${data.length} records`}
+              </span>
+              {selectedIds.length > 0 && (
+                <span className="px-2.5 py-0.5 rounded-full bg-[var(--primary)] text-white font-bold">
+                  {selectedIds.length} selected
+                </span>
               )}
-              {columns.map((col) => (
-                <th
-                  key={String(col.key)}
-                  className={cn(
-                    "px-4 py-3 text-left font-semibold text-[var(--foreground-muted)] uppercase tracking-wide text-[11px]",
-                    col.sortable && "cursor-pointer hover:text-[var(--foreground)] select-none",
-                    col.width
-                  )}
-                  onClick={() => handleSortClick(String(col.key), col.sortable)}
-                  aria-sort={
-                    col.sortable && sortKey === String(col.key)
-                      ? sortDirection === "asc"
-                        ? "ascending"
-                        : "descending"
-                      : undefined
-                  }
-                >
-                  <div className="flex items-center gap-1.5">
-                    {col.header}
-                    {col.sortable && (
-                      <span className="text-[var(--foreground-subtle)]">
-                        {sortKey === String(col.key) ? (
-                          sortDirection === "asc" ? "↑" : "↓"
-                        ) : (
-                          <span className="opacity-40">↕</span>
-                        )}
-                      </span>
-                    )}
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {loading ? (
-              <tr>
-                <td
-                  colSpan={columns.length + (selectable ? 1 : 0)}
-                  className="text-center py-0"
-                >
-                  <LoadingState size="md" />
-                </td>
-              </tr>
-            ) : data.length === 0 ? (
-              <tr>
-                <td
-                  colSpan={columns.length + (selectable ? 1 : 0)}
-                  className="text-center py-0"
-                >
-                  <EmptyState title={emptyTitle} description={emptyDescription} size="md" />
-                </td>
-              </tr>
-            ) : (
-              data.map((row, rowIndex) => {
-                const rowId = getRowId ? getRowId(row) : String(rowIndex);
-                const isSelected = selectedIds.includes(rowId);
-                return (
-                  <tr
-                    key={rowId}
-                    className={cn(
-                      "border-b border-[var(--border)] last:border-0",
-                      "transition-colors",
-                      isSelected
-                        ? "bg-[var(--primary-subtle)]"
-                        : "hover:bg-[var(--surface-hover)]",
-                      onRowClick && "cursor-pointer"
-                    )}
-                    onClick={() => onRowClick?.(row)}
-                  >
-                    {selectable && (
-                      <td
-                        className="w-10 px-4 py-3"
-                        onClick={(e) => { e.stopPropagation(); handleRowSelect(rowId); }}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={isSelected}
-                          onChange={() => handleRowSelect(rowId)}
-                          className="rounded border-[var(--border)] accent-[var(--primary)]"
-                          aria-label={`Select row ${rowIndex + 1}`}
-                        />
-                      </td>
-                    )}
-                    {columns.map((col) => {
-                      const rawValue = (row as Record<string, unknown>)[String(col.key)];
-                      return (
-                        <td
-                          key={String(col.key)}
-                          className={cn("px-4 py-3 text-[var(--foreground)]", col.width)}
-                        >
-                          {col.render
-                            ? col.render(rawValue, row)
-                            : rawValue != null
-                            ? String(rawValue)
-                            : "—"}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })
-            )}
-          </tbody>
-        </table>
-      </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setDense((d) => !d)}
+              className="px-3 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--surface-hover)] text-xs font-semibold text-[var(--foreground)] transition-colors cursor-pointer"
+              title="Toggle table row density"
+            >
+              {dense ? "Comfortable Rows" : "Compact Rows"}
+            </button>
+          </div>
+        )}
 
-      {/* Pagination */}
-      {pagination && onPageChange && (
-        <Pagination
-          {...pagination}
-          onPageChange={onPageChange}
-          className="mt-4"
-        />
-      )}
+        <div className="overflow-x-auto max-h-[70vh]">
+          <table className="ledger-table w-full text-[13px] border-collapse">
+            <thead>
+              <tr>
+                {selectable && (
+                  <th className="w-10 px-4 py-3">
+                    <input
+                      type="checkbox"
+                      checked={!!allSelected}
+                      onChange={handleSelectAll}
+                      className="rounded border-[var(--border)] accent-[var(--primary)] cursor-pointer"
+                      aria-label="Select all rows"
+                    />
+                  </th>
+                )}
+                {columns.map((col) => {
+                  const isSorted = col.sortable && sortKey === String(col.key);
+                  return (
+                    <th
+                      key={String(col.key)}
+                      className={cn(
+                        "px-4 py-3 text-left font-bold uppercase tracking-[0.06em] text-[11.5px]",
+                        col.sortable && "cursor-pointer hover:text-[#E6CA8B] select-none",
+                        col.width
+                      )}
+                      onClick={() => handleSortClick(String(col.key), col.sortable)}
+                      aria-sort={
+                        isSorted
+                          ? sortDirection === "asc"
+                            ? "ascending"
+                            : "descending"
+                          : undefined
+                      }
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <span className={isSorted ? "text-[#E6CA8B]" : undefined}>{col.header}</span>
+                        {col.sortable && (
+                          <span
+                            className={cn(
+                              "inline-flex items-center justify-center rounded px-1.5 py-0.5 text-[10px]",
+                              isSorted
+                                ? "bg-[#C59B4E]/30 text-[#FFFBF4] font-bold"
+                                : "text-white/60"
+                            )}
+                          >
+                            {isSorted ? (sortDirection === "asc" ? "↑" : "↓") : "↕"}
+                          </span>
+                        )}
+                      </div>
+                    </th>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={columns.length + (selectable ? 1 : 0)}
+                    className="text-center py-0"
+                  >
+                    <LoadingState size="md" />
+                  </td>
+                </tr>
+              ) : data.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={columns.length + (selectable ? 1 : 0)}
+                    className="text-center py-0"
+                  >
+                    <EmptyState title={emptyTitle} description={emptyDescription} size="md" />
+                  </td>
+                </tr>
+              ) : (
+                data.map((row, rowIndex) => {
+                  const rowId = getRowId ? getRowId(row) : String(rowIndex);
+                  const isSelected = selectedIds.includes(rowId);
+                  return (
+                    <tr
+                      key={rowId}
+                      className={cn(
+                        "border-b border-[var(--card-border)] last:border-0 transition-colors",
+                        isSelected && "!bg-[var(--primary-subtle)] shadow-[inset_3px_0_0_var(--primary)]",
+                        onRowClick && "cursor-pointer"
+                      )}
+                      onClick={() => onRowClick?.(row)}
+                    >
+                      {selectable && (
+                        <td
+                          className={cn("w-10", cellPad)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRowSelect(rowId);
+                          }}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isSelected}
+                            onChange={() => handleRowSelect(rowId)}
+                            className="rounded border-[var(--border)] accent-[var(--primary)] cursor-pointer"
+                            aria-label={`Select row ${rowIndex + 1}`}
+                          />
+                        </td>
+                      )}
+                      {columns.map((col) => {
+                        const rawValue = (row as Record<string, unknown>)[String(col.key)];
+                        return (
+                          <td
+                            key={String(col.key)}
+                            className={cn(cellPad, "text-[var(--foreground)]", col.width)}
+                          >
+                            {col.render
+                              ? col.render(rawValue, row)
+                              : rawValue != null
+                              ? String(rawValue)
+                              : "—"}
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Pagination inside ledger footer */}
+        {pagination && onPageChange && (
+          <div className="px-4 py-3 border-t border-[var(--card-border)] bg-[var(--muted)]/40">
+            <Pagination {...pagination} onPageChange={onPageChange} />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

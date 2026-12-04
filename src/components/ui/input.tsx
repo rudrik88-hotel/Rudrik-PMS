@@ -22,9 +22,9 @@ const Input = React.forwardRef<
           type={type}
           ref={ref}
           className={cn(
-            "stayhub-input-base h-9",
-            leftElement && "pl-9",
-            rightElement && "pr-9",
+            "stayhub-input-base h-11 text-sm",
+            leftElement && "pl-10",
+            rightElement && "pr-10",
             error && "border-[var(--danger)] focus:ring-red-100 focus:border-[var(--danger)]",
             className
           )}
@@ -44,7 +44,7 @@ const Input = React.forwardRef<
       type={type}
       ref={ref}
       className={cn(
-        "stayhub-input-base h-9",
+        "stayhub-input-base h-11 text-sm",
         error && "border-[var(--danger)] focus:ring-red-100 focus:border-[var(--danger)]",
         className
       )}
@@ -63,7 +63,7 @@ const Textarea = React.forwardRef<
     ref={ref}
     rows={4}
     className={cn(
-      "stayhub-input-base resize-none py-2.5 min-h-[80px]",
+      "stayhub-input-base resize-y py-3 min-h-[96px] text-sm",
       error && "border-[var(--danger)] focus:border-[var(--danger)]",
       className
     )}
@@ -79,11 +79,11 @@ const Label = React.forwardRef<
 >(({ className, required, children, ...props }, ref) => (
   <label
     ref={ref}
-    className={cn("block text-[12.5px] font-medium text-[var(--foreground)] mb-1.5 leading-none", className)}
+    className={cn("block text-[13px] font-bold text-[var(--foreground)] mb-1.5 leading-snug tracking-tight", className)}
     {...props}
   >
     {children}
-    {required && <span className="text-[var(--danger)] ml-0.5">*</span>}
+    {required && <span className="text-rose-500 ml-1">*</span>}
   </label>
 ));
 Label.displayName = "Label";
@@ -154,7 +154,7 @@ const Select = React.forwardRef<
     <select
       ref={ref}
       className={cn(
-        "stayhub-input-base h-9 appearance-none pr-8 cursor-pointer",
+        "stayhub-input-base h-11 appearance-none pr-9 cursor-pointer",
         error && "border-[var(--danger)]",
         className
       )}

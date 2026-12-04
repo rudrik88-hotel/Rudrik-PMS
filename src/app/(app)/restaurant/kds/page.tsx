@@ -124,7 +124,7 @@ function KitchenDisplayContent() {
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10 shadow-2xl"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >
@@ -198,17 +198,17 @@ function KitchenDisplayContent() {
               </Button>
             </Link>
 
-            <Link href="/restaurant/pos">
+            <Link href="/pos">
               <Button
-                size="sm"
-                className="h-10 text-xs px-4 gap-2 font-bold shadow-lg"
+                size="md"
+                className="h-10 text-sm px-4 gap-2 font-bold shadow-lg"
                 style={{
                   background: "linear-gradient(135deg, #D4AF37 0%, #F59E0B 100%)",
-                  color: "#08111F",
+                  color: "#18080C",
                 }}
               >
-                <UtensilsCrossed className="h-3.5 w-3.5" />
-                Open POS
+                <UtensilsCrossed className="h-4 w-4" />
+                Food Billing (POS)
               </Button>
             </Link>
           </div>

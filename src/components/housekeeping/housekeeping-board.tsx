@@ -242,7 +242,7 @@ export function HousekeepingBoard({
               onClick={() => setViewMode("board")}
               className={`p-1.5 rounded-lg text-xs flex items-center gap-1 font-medium transition-colors ${
                 viewMode === "board"
-                  ? "bg-white dark:bg-slate-800 text-[var(--foreground)] shadow-xs font-semibold"
+                  ? "bg-white dark:bg-[#241116] text-[var(--foreground)] shadow-xs font-semibold"
                   : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
               }`}
               title="Board View"
@@ -253,7 +253,7 @@ export function HousekeepingBoard({
               onClick={() => setViewMode("table")}
               className={`p-1.5 rounded-lg text-xs flex items-center gap-1 font-medium transition-colors ${
                 viewMode === "table"
-                  ? "bg-white dark:bg-slate-800 text-[var(--foreground)] shadow-xs font-semibold"
+                  ? "bg-white dark:bg-[#241116] text-[var(--foreground)] shadow-xs font-semibold"
                   : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
               }`}
               title="Table View"
@@ -307,8 +307,8 @@ export function HousekeepingBoard({
                   isUrgent ? "border-rose-400/50 ring-2 ring-rose-400/15" : ""
                 }`}
               >
-                {/* Midnight Header Accent */}
-                <div className="bg-gradient-to-r from-[#08111F] via-[#0E1A36] to-[#14234A] px-4 py-3 text-white flex items-center justify-between border-b border-white/10">
+                {/* Crimson-Oxblood Header Accent */}
+                <div className="bg-gradient-to-r from-[#18080C] via-[#34101A] to-[#4A1522] px-4 py-3 text-white flex items-center justify-between border-b border-[#E6CA8B]/20">
                   <div className="flex items-center gap-2">
                     <span className="text-base font-extrabold font-mono tracking-tight text-white">
                       Room {task.room?.room_number}
@@ -354,7 +354,7 @@ export function HousekeepingBoard({
                         variant="ghost"
                         size="sm"
                         onClick={() => setAssignModalTask(task)}
-                        className="text-[11px] h-7 px-2 text-indigo-600 hover:text-indigo-700 hover:bg-indigo-50 dark:hover:bg-indigo-950/30 font-medium shrink-0 ml-1"
+                        className="text-[11px] h-7 px-2 text-red-600 hover:text-red-700 hover:bg-red-50 dark:hover:bg-red-950/30 font-medium shrink-0 ml-1"
                       >
                         <UserCheck className="h-3.5 w-3.5 mr-1" />
                         {task.assigned_to ? "Change" : "Assign"}
@@ -441,7 +441,7 @@ export function HousekeepingBoard({
                 {filteredTasks.map((task) => {
                   const isLoading = actionLoadingId === task.id;
                   return (
-                    <tr key={task.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                    <tr key={task.id} className="hover:bg-slate-50/60 dark:hover:bg-[#241116]/40 transition-colors">
                       <td className="py-3.5 px-4 font-bold font-mono text-[var(--foreground)] text-sm">
                         Room {task.room?.room_number}
                       </td>

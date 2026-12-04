@@ -50,7 +50,7 @@ export default async function GuestOrderDetailPage({
           </div>
           <Link
             href="/guest/dining"
-            className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#0B1526] hover:bg-[#111D31] text-[#E4C980] border border-[#D4AF37]/35 font-semibold text-xs shadow-md transition"
+            className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#18080C] hover:bg-[#280D14] text-[#E4C980] border border-[#D4AF37]/35 font-semibold text-xs shadow-md transition"
           >
             <UtensilsCrossed className="w-4 h-4 text-[#D4AF37]" />
             <span>Explore Dining Menus</span>

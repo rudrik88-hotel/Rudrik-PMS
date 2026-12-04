@@ -383,15 +383,15 @@ export function RolePermissionMatrix({
   return (
     <div className="space-y-6">
       {/* ── 1. GOVERNANCE BANNER & CONTEXT ── */}
-      <div className="p-5 rounded-2xl border border-sky-500/30 bg-gradient-to-r from-sky-500/10 via-sky-500/5 to-transparent text-foreground flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
+      <div className="p-5 rounded-2xl border border-emerald-500/30 bg-gradient-to-r from-rose-500/10 via-rose-500/5 to-transparent text-foreground flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs">
         <div className="flex items-start gap-3.5">
-          <div className="w-10 h-10 rounded-xl bg-sky-500/20 text-sky-600 dark:text-sky-400 flex items-center justify-center shrink-0">
+          <div className="w-10 h-10 rounded-xl bg-rose-500/20 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div className="space-y-1">
             <h3 className="font-black text-sm flex items-center gap-2">
               <span>Granular Role-Based Access Control (RBAC) Matrix</span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-500/20 text-sky-600 dark:text-sky-400">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-500/20 text-rose-600 dark:text-rose-400">
                 Property Context Scoped
               </span>
             </h3>
@@ -427,7 +427,7 @@ export function RolePermissionMatrix({
                 : "text-muted-foreground hover:text-foreground bg-muted/40 border-transparent"
             )}
           >
-            <Shield className="w-3.5 h-3.5 text-indigo-500" />
+            <Shield className="w-3.5 h-3.5 text-red-500" />
             <span>Role Responsibilities</span>
           </button>
         </div>
@@ -708,7 +708,7 @@ export function RolePermissionMatrix({
                                       className={cn(
                                         "text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.2 rounded-full",
                                         perm.permission_type === "MODULE"
-                                          ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
+                                          ? "bg-red-500/10 text-red-600 dark:text-red-400"
                                           : "bg-muted text-muted-foreground"
                                       )}
                                     >

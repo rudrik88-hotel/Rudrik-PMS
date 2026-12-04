@@ -21,7 +21,7 @@ import {
   Table as TableIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Input, Label, Textarea } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import {
@@ -527,7 +527,7 @@ export function MenuEditor({
                 onClick={() => setViewMode("cards")}
                 className={`p-1.5 rounded-md text-xs font-semibold transition ${
                   viewMode === "cards"
-                    ? "bg-white text-slate-900 dark:bg-slate-800 dark:text-white shadow-xs"
+                    ? "bg-white text-slate-900 dark:bg-[#241116] dark:text-white shadow-xs"
                     : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
                 }`}
                 title="Rich Culinary Cards View"
@@ -539,7 +539,7 @@ export function MenuEditor({
                 onClick={() => setViewMode("table")}
                 className={`p-1.5 rounded-md text-xs font-semibold transition ${
                   viewMode === "table"
-                    ? "bg-white text-slate-900 dark:bg-slate-800 dark:text-white shadow-xs"
+                    ? "bg-white text-slate-900 dark:bg-[#241116] dark:text-white shadow-xs"
                     : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
                 }`}
                 title="Dense Table View"
@@ -620,7 +620,7 @@ export function MenuEditor({
                 className="stayhub-card overflow-hidden flex flex-col justify-between group hover:border-[var(--primary)]/60 hover:shadow-lg transition-all duration-200"
               >
                 {/* Food Image Banner */}
-                <div className="relative h-44 w-full overflow-hidden bg-slate-900">
+                <div className="relative h-44 w-full overflow-hidden bg-[#18080C]">
                   <img
                     src={foodImg}
                     alt={item.name}
@@ -686,7 +686,7 @@ export function MenuEditor({
                   <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between text-xs">
                     <div>
                       {station ? (
-                        <span className="inline-flex items-center gap-1 font-bold text-[10.5px] uppercase bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 px-2 py-0.5 rounded">
+                        <span className="inline-flex items-center gap-1 font-bold text-[10.5px] uppercase bg-red-500/10 text-red-700 dark:text-red-400 px-2 py-0.5 rounded">
                           <ChefHat className="h-3 w-3" />
                           {station.name}
                         </span>
@@ -762,7 +762,7 @@ export function MenuEditor({
                       </td>
                       <td className="px-4 py-3.5">
                         {station ? (
-                          <span className="inline-flex items-center gap-1 font-bold text-[10px] uppercase bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 px-2 py-0.5 rounded">
+                          <span className="inline-flex items-center gap-1 font-bold text-[10px] uppercase bg-red-500/10 text-red-700 dark:text-red-400 px-2 py-0.5 rounded">
                             <ChefHat className="h-3 w-3" />
                             {station.name}
                           </span>
@@ -832,61 +832,58 @@ export function MenuEditor({
         open={isAddCategoryOpen}
         onClose={() => setIsAddCategoryOpen(false)}
         title={editingCategory ? "Edit Menu Category" : "Add Menu Category"}
-        description="E.g. Starters, Main Course, Tandoor, Desserts, Beverages"
+        description="Organize dishes into sections like Starters, Main Course, Tandoor, Beverages."
+        icon={<Layers className="h-4.5 w-4.5" />}
+        size="md"
       >
-        <form onSubmit={handleSaveCategory} className="space-y-4 text-xs">
+        <form onSubmit={handleSaveCategory} className="space-y-4">
           <div>
-            <label className="block font-bold text-foreground mb-1">
-              Category Name <span className="text-rose-500">*</span>
-            </label>
+            <Label required>Category Name</Label>
             <Input
-              placeholder="e.g. Starters, Main Course, Biryani, Cocktails"
+              placeholder="e.g. Starters, Main Course, Biryani, Beverages"
               value={categoryName}
               onChange={(e) => setCategoryName(e.target.value)}
-              className="text-xs h-8"
               required
             />
           </div>
 
           <div>
-            <label className="block font-bold text-foreground mb-1">
-              Description (Optional)
-            </label>
-            <Input
-              placeholder="Brief description of this culinary section..."
+            <Label>Short Description (Optional)</Label>
+            <Textarea
+              rows={2}
+              placeholder="Brief note shown under this section on the digital menu..."
               value={categoryDesc}
               onChange={(e) => setCategoryDesc(e.target.value)}
-              className="text-xs h-8"
             />
           </div>
 
           <div>
-            <label className="block font-bold text-foreground mb-1">
-              Display Sequence Order
-            </label>
+            <Label>Display Sequence Order</Label>
             <Input
               type="number"
               min="0"
               value={categoryOrder}
               onChange={(e) => setCategoryOrder(Number(e.target.value) || 0)}
-              className="text-xs h-8"
             />
-            <p className="text-[11px] text-muted-foreground mt-1">
-              Controls the tab order in guest mobile dining and cashier terminals.
+            <p className="text-[11px] text-[var(--foreground-muted)] mt-1.5">
+              Lower numbers appear first on guest QR menus and POS tabs.
             </p>
           </div>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-border">
+          <div className="flex justify-end gap-2.5 pt-4 border-t border-[var(--border)]">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => setIsAddCategoryOpen(false)}
             >
               Cancel
             </Button>
-            <Button type="submit" size="sm" disabled={isSubmitting}>
-              {isSubmitting ? "Saving..." : editingCategory ? "Update Category" : "Create Category"}
+            <Button type="submit" variant="primary" disabled={isSubmitting}>
+              {isSubmitting
+                ? "Saving..."
+                : editingCategory
+                ? "Save Category"
+                : "Create Category"}
             </Button>
           </div>
         </form>
@@ -896,143 +893,162 @@ export function MenuEditor({
       <Modal
         open={isAddItemOpen}
         onClose={() => setIsAddItemOpen(false)}
-        title={editingItem ? "Edit Menu Dish" : "Add Menu Dish"}
-        description={`Configure culinary item for ${restaurant.name}`}
+        title={editingItem ? "Edit Menu Dish" : "Add New Menu Dish"}
+        description={`Set name, price, category, and kitchen routing for ${restaurant.name}`}
+        icon={<UtensilsCrossed className="h-4.5 w-4.5" />}
+        size="lg"
       >
-        <form onSubmit={handleSaveItem} className="space-y-4 text-xs">
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block font-bold text-foreground mb-1">
-                Category <span className="text-rose-500">*</span>
-              </label>
-              <select
-                value={itemCategoryId}
-                onChange={(e) => setItemCategoryId(e.target.value)}
-                className="w-full text-xs h-8 rounded-md border border-input bg-background px-3 py-1 font-medium text-foreground"
+        <form onSubmit={handleSaveItem} className="space-y-5">
+          {/* Dish Name + Price */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="sm:col-span-2">
+              <Label required>Dish / Beverage Name</Label>
+              <Input
+                placeholder="e.g. Paneer Butter Masala, Chicken Biryani"
+                value={itemName}
+                onChange={(e) => setItemName(e.target.value)}
                 required
-              >
-                <option value="">-- Choose Category --</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              />
             </div>
 
             <div>
-              <label className="block font-bold text-foreground mb-1">
-                Price ({currencySymbol}) <span className="text-rose-500">*</span>
-              </label>
+              <Label required>Selling Price ({currencySymbol})</Label>
               <Input
                 type="number"
                 min="0"
                 step="0.01"
                 placeholder="0.00"
+                leftElement={<span className="text-xs font-extrabold text-[var(--primary)]">{currencySymbol}</span>}
                 value={itemPrice || ""}
                 onChange={(e) => setItemPrice(Number(e.target.value) || 0)}
-                className="text-xs h-8"
                 required
               />
             </div>
           </div>
 
+          {/* Tappable Category Pills */}
           <div>
-            <label className="block font-bold text-foreground mb-1">
-              Primary Kitchen Station (KDS Routing)
-            </label>
-            <select
-              value={itemStationId}
-              onChange={(e) => setItemStationId(e.target.value)}
-              className="w-full text-xs h-8 rounded-md border border-input bg-background px-3 py-1 font-medium text-foreground"
-            >
-              <option value="">-- None (Unrouted) --</option>
-              {stations.map((st) => (
-                <option key={st.id} value={st.id}>
-                  {st.name} ({st.code})
-                </option>
-              ))}
-            </select>
-            <p className="text-[11px] text-muted-foreground mt-1">
-              Select which kitchen station prepares this dish (e.g. Hot Line, Pantry, Grill).
-            </p>
+            <Label required>Menu Category</Label>
+            <div className="flex flex-wrap gap-2">
+              {categories.map((c) => {
+                const selected = itemCategoryId === c.id;
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setItemCategoryId(c.id)}
+                    className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      selected
+                        ? "bg-[#881326] text-white border-[#881326] shadow-xs"
+                        : "bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)] hover:border-[#881326]/50"
+                    }`}
+                  >
+                    {c.name}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
+          {/* Tappable Kitchen Station Pills */}
           <div>
-            <label className="block font-bold text-foreground mb-1">
-              Dish Name <span className="text-rose-500">*</span>
-            </label>
-            <Input
-              placeholder="e.g. Paneer Butter Masala, Truffle Risotto"
-              value={itemName}
-              onChange={(e) => setItemName(e.target.value)}
-              className="text-xs h-8"
-              required
-            />
+            <Label>Send Orders To Kitchen Station</Label>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setItemStationId("")}
+                className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                  itemStationId === ""
+                    ? "bg-slate-700 text-white border-slate-700 shadow-xs"
+                    : "bg-[var(--secondary)] text-[var(--foreground-muted)] border-[var(--border)] hover:text-[var(--foreground)]"
+                }`}
+              >
+                None (Default Queue)
+              </button>
+              {stations.map((st) => {
+                const selected = itemStationId === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => setItemStationId(st.id)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      selected
+                        ? "bg-amber-600 text-white border-amber-600 shadow-xs"
+                        : "bg-[var(--secondary)] text-[var(--foreground)] border-[var(--border)] hover:border-amber-500/50"
+                    }`}
+                  >
+                    <ChefHat className="h-3.5 w-3.5" />
+                    {st.name}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          {/* Optional Short Name & SKU */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block font-bold text-foreground mb-1">
-                Short Name (Optional)
-              </label>
+              <Label>POS Short Name (Optional)</Label>
               <Input
-                placeholder="e.g. Paneer BM, Truffle Rst"
+                placeholder="e.g. Paneer BM"
                 value={itemShortName}
                 onChange={(e) => setItemShortName(e.target.value)}
-                className="text-xs h-8"
               />
             </div>
 
             <div>
-              <label className="block font-bold text-foreground mb-1">
-                SKU / Code (Optional)
-              </label>
+              <Label>Item Code / SKU (Optional)</Label>
               <Input
                 placeholder="e.g. MAIN-012"
                 value={itemSku}
                 onChange={(e) => setItemSku(e.target.value)}
-                className="text-xs h-8"
               />
             </div>
           </div>
 
           <div>
-            <label className="block font-bold text-foreground mb-1">
-              Description (Optional)
-            </label>
-            <Input
-              placeholder="e.g. Cottage cheese cubes simmered in velvety tomato & butter gravy"
+            <Label>Guest Description (Optional)</Label>
+            <Textarea
+              rows={2}
+              placeholder="Ingredients, spice note, or portion details shown to guests..."
               value={itemDesc}
               onChange={(e) => setItemDesc(e.target.value)}
-              className="text-xs h-8"
             />
           </div>
 
-          <div className="flex items-center gap-2 pt-1">
+          {/* Interactive Stock Toggle Card */}
+          <label
+            htmlFor="item-available-check"
+            className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 cursor-pointer"
+          >
+            <div>
+              <p className="text-xs sm:text-sm font-bold text-[var(--foreground)]">
+                Available for Ordering Now
+              </p>
+              <p className="text-[11px] text-[var(--foreground-muted)]">
+                Show this dish immediately on the Guest QR Menu and POS Billing terminal.
+              </p>
+            </div>
             <input
               type="checkbox"
               id="item-available-check"
               checked={itemAvailable}
               onChange={(e) => setItemAvailable(e.target.checked)}
-              className="rounded border-input text-primary focus:ring-primary h-4 w-4"
+              className="rounded border-input text-emerald-600 focus:ring-emerald-500 h-5 w-5 cursor-pointer"
             />
-            <label htmlFor="item-available-check" className="font-bold text-foreground cursor-pointer">
-              Currently Available in Stock (Published to Guest QR Portal & POS)
-            </label>
-          </div>
+          </label>
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-border">
+          <div className="flex justify-end gap-2.5 pt-4 border-t border-[var(--border)]">
             <Button
               type="button"
               variant="outline"
-              size="sm"
               onClick={() => setIsAddItemOpen(false)}
             >
               Cancel
             </Button>
-            <Button type="submit" size="sm" disabled={isSubmitting}>
-              {isSubmitting ? "Saving..." : editingItem ? "Update Dish" : "Create Dish"}
+            <Button type="submit" variant="primary" disabled={isSubmitting}>
+              {isSubmitting ? "Saving..." : editingItem ? "Update Menu Dish" : "Create Menu Dish"}
             </Button>
           </div>
         </form>
@@ -1045,9 +1061,9 @@ export function MenuEditor({
         title="Live Guest QR Dining Preview"
         description={`Authoritative preview of what hotel guests see at ${restaurant.name}`}
       >
-        <div className="max-w-md mx-auto bg-slate-950 text-white rounded-3xl p-4 border border-slate-800 shadow-2xl space-y-4">
+        <div className="max-w-md mx-auto bg-[#0D0608] text-white rounded-3xl p-4 border border-rose-950/60 shadow-2xl space-y-4">
           {/* Guest App Simulated Header */}
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="flex items-center justify-between border-b border-rose-950/60 pb-3">
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
               <span className="text-xs font-bold text-amber-400">Live QR Dining Portal</span>
@@ -1056,7 +1072,7 @@ export function MenuEditor({
           </div>
 
           {/* Restaurant Banner */}
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 via-slate-850 to-slate-900 border border-slate-800 space-y-1.5">
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-[#18080C] via-[#280D14] to-[#280D14] border border-rose-950/60 space-y-1.5">
             <div className="flex items-center justify-between">
               <span className="px-2 py-0.5 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-[9px] font-bold uppercase">
                 {restaurant.code}
@@ -1080,7 +1096,7 @@ export function MenuEditor({
                 className={`px-3 py-1 rounded-full text-[10px] font-bold whitespace-nowrap ${
                   i === 0
                     ? "bg-amber-500 text-slate-950 font-black"
-                    : "bg-slate-900 text-slate-300 border border-slate-800"
+                    : "bg-[#18080C] text-slate-300 border border-rose-950/60"
                 }`}
               >
                 {c.name}
@@ -1095,8 +1111,8 @@ export function MenuEditor({
                 key={item.id}
                 className={`p-3 rounded-xl border flex items-center justify-between gap-3 ${
                   item.is_available
-                    ? "bg-slate-900 border-slate-800"
-                    : "bg-slate-950 border-slate-850 opacity-50"
+                    ? "bg-[#18080C] border-rose-950/60"
+                    : "bg-[#0D0608] border-slate-850 opacity-50"
                 }`}
               >
                 <div className="space-y-0.5">

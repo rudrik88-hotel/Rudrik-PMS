@@ -1,10 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import { resetPasswordAction } from "@/lib/auth/actions";
+import { useAuth } from "@/lib/auth/context";
 import { Eye, EyeOff, Lock, AlertCircle, ArrowRight, KeyRound } from "lucide-react";
 
 export default function ResetPasswordPage() {
+  const router = useRouter();
+  const { refreshAuth } = useAuth();
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
@@ -35,6 +39,11 @@ export default function ResetPasswordPage() {
       const result = await resetPasswordAction(null, formData);
       if (result && !result.success) {
         setError(result.error || "Failed to update password.");
+      } else if (result?.success && result.redirectTo) {
+        await refreshAuth(true);
+        router.replace(result.redirectTo);
+        router.refresh();
+        return;
       }
     } catch (err: unknown) {
       if (err instanceof Error && err.message.includes("NEXT_REDIRECT")) {
@@ -47,11 +56,11 @@ export default function ResetPasswordPage() {
   };
 
   return (
-    <div className="w-full rounded-3xl bg-[#0D162B]/90 backdrop-blur-2xl border border-white/[0.12] p-7 sm:p-9 shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative overflow-hidden animate-in fade-in zoom-in-95 duration-200">
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-indigo-500 to-purple-500" />
+    <div className="w-full rounded-3xl bg-[#270C13]/90 backdrop-blur-2xl border border-white/[0.12] p-7 sm:p-9 shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-400 via-red-500 to-purple-500" />
 
       <div className="text-center mb-7 space-y-2">
-        <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-indigo-400/30 text-cyan-300 shadow-inner mb-1">
+        <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-gradient-to-br from-red-500/20 to-rose-500/20 border border-red-400/30 text-rose-300 shadow-inner mb-1">
           <KeyRound className="h-6 w-6" />
         </div>
         <h1 className="text-2xl font-black text-white tracking-tight">
@@ -78,7 +87,7 @@ export default function ResetPasswordPage() {
             New Password <span className="text-rose-400">*</span>
           </label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-indigo-400">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-400">
               <Lock className="h-4 w-4" />
             </div>
             <input
@@ -90,7 +99,7 @@ export default function ResetPasswordPage() {
               placeholder="Minimum 6 characters"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full h-11 pl-10 pr-10 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-all"
+              className="w-full h-11 pl-10 pr-10 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400 transition-all"
             />
             <button
               type="button"
@@ -108,7 +117,7 @@ export default function ResetPasswordPage() {
             Confirm New Password <span className="text-rose-400">*</span>
           </label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-indigo-400">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-emerald-400">
               <Lock className="h-4 w-4" />
             </div>
             <input
@@ -120,7 +129,7 @@ export default function ResetPasswordPage() {
               placeholder="Repeat new password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full h-11 pl-10 pr-10 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-all"
+              className="w-full h-11 pl-10 pr-10 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-400/40 focus:border-emerald-400 transition-all"
             />
           </div>
         </div>
@@ -128,7 +137,7 @@ export default function ResetPasswordPage() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full h-11 mt-3 rounded-xl bg-gradient-to-r from-indigo-500 via-indigo-600 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white font-bold text-xs shadow-[0_4px_20px_rgba(79,70,229,0.35)] active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed group"
+          className="w-full h-11 mt-3 rounded-xl bg-gradient-to-r from-red-500 via-red-600 to-rose-600 hover:from-red-400 hover:to-rose-500 text-white font-bold text-xs shadow-[0_4px_20px_rgba(79,70,229,0.35)] active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed group"
         >
           {loading ? (
             <>
@@ -137,7 +146,7 @@ export default function ResetPasswordPage() {
             </>
           ) : (
             <>
-              <span>Update Password & Enter StayHub</span>
+              <span>Update Password & Enter Rudrik Hotel PMS</span>
               <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
             </>
           )}

@@ -73,7 +73,7 @@ export function PrintQrModal({
         <div className="p-6 bg-secondary/30 flex flex-col items-center justify-center">
           <div
             id="printable-card"
-            className="w-full max-w-xs bg-gradient-to-b from-[#0B132B] via-[#091024] to-[#050B18] text-white rounded-3xl border-2 border-amber-500/40 p-6 text-center space-y-4 shadow-2xl relative overflow-hidden ring-1 ring-amber-400/20"
+            className="w-full max-w-xs bg-gradient-to-b from-[#18080C] via-[#280D14] to-[#421420] text-white rounded-3xl border-2 border-rose-400/40 p-6 text-center space-y-4 shadow-2xl relative overflow-hidden ring-1 ring-rose-400/20"
           >
             {/* Top luxury badge */}
             <div className="space-y-1">

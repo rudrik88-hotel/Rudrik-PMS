@@ -8,6 +8,12 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { hasFrontDeskPermission, FrontDeskPermission } from "./permissions";
 import { CheckInInput, CheckOutInput, NoShowInput } from "./types";
+import { syncAiosellInventoryNonBlocking } from "@/lib/integrations/aiosell/sync";
+import {
+  fetchEffectiveRatesForDate,
+  getLocalTodayDateStr,
+  resolveNightlyRateForDate,
+} from "@/lib/rooms/pricing";
 
 interface ActionResponse<T = unknown> {
   success: boolean;
@@ -123,6 +129,7 @@ export async function checkInStayAction(
     revalidatePath("/bookings");
     revalidatePath("/dashboard");
     revalidatePath("/rooms");
+    revalidatePath("/inventory");
 
     return {
       success: true,
@@ -166,6 +173,11 @@ export async function checkOutStayAction(
     revalidatePath("/bookings");
     revalidatePath("/dashboard");
     revalidatePath("/rooms");
+    revalidatePath("/inventory");
+
+    const today = new Date().toISOString().slice(0, 10);
+    const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    void syncAiosellInventoryNonBlocking(input.propertyId, today, nextWeek);
 
     return {
       success: true,
@@ -206,6 +218,21 @@ export async function markNoShowAction(
     revalidatePath("/bookings");
     revalidatePath("/dashboard");
     revalidatePath("/rooms");
+    revalidatePath("/inventory");
+
+    const { data: resDates } = await supabase
+      .from("reservations")
+      .select("check_in_date, check_out_date")
+      .eq("id", input.reservationId)
+      .maybeSingle();
+
+    if (resDates?.check_in_date && resDates?.check_out_date) {
+      void syncAiosellInventoryNonBlocking(
+        input.propertyId,
+        resDates.check_in_date,
+        resDates.check_out_date
+      );
+    }
 
     return { success: true };
   } catch (err: unknown) {
@@ -382,6 +409,14 @@ export async function assignRoomAndCheckInGuestAction(
     revalidatePath("/guests");
     revalidatePath("/billing/folios");
 
+    if (data.check_in_date && data.check_out_date) {
+      void syncAiosellInventoryNonBlocking(
+        input.propertyId,
+        data.check_in_date,
+        data.check_out_date
+      );
+    }
+
     return { success: true, data };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Failed to assign room and check in guest";
@@ -443,7 +478,8 @@ export async function getDirectAssignmentOptionsAction(
 
   try {
     // Parallelize lean single-purpose indexed queries
-    const [roomsRes, activeStaysRes, guestsRes] = await Promise.all([
+    const todayStr = getLocalTodayDateStr();
+    const [roomsRes, activeStaysRes, guestsRes, todayOverrides] = await Promise.all([
       supabase
         .from("rooms")
         .select(`
@@ -477,6 +513,8 @@ export async function getDirectAssignmentOptionsAction(
         .eq("property_id", propertyId)
         .order("created_at", { ascending: false })
         .limit(100),
+
+      fetchEffectiveRatesForDate(supabase, propertyId, todayStr),
     ]);
 
     if (roomsRes.error) {
@@ -505,6 +543,9 @@ export async function getDirectAssignmentOptionsAction(
       const activeGuestName = activeStaysByRoom.get(r.id) || null;
       const isOccupied = !!activeGuestName || r.status === "OCCUPIED";
       const rt = r.room_types;
+      const resolvedToday = rt
+        ? resolveNightlyRateForDate(Number(rt.base_rate) || 0, todayOverrides, rt.id, todayStr, r.id)
+        : null;
 
       return {
         id: r.id,
@@ -520,7 +561,7 @@ export async function getDirectAssignmentOptionsAction(
               id: rt.id,
               name: rt.name,
               code: rt.code,
-              base_rate: Number(rt.base_rate) || 0,
+              base_rate: resolvedToday ? resolvedToday.rate : Number(rt.base_rate) || 0,
               max_occupancy: rt.max_occupancy,
             }
           : null,

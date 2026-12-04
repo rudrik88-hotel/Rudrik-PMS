@@ -5,10 +5,11 @@ import { Users } from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
 import { PageHeader } from "@/components/shared/page-header";
 import { LoadingState, ErrorState } from "@/components/ui/states";
-import { getStaffMembers, getStaffDepartments } from "@/lib/staff/queries";
 import { StaffMember, StaffDepartment } from "@/lib/staff/types";
 import { StaffDirectoryView } from "@/components/staff/staff-directory-view";
 import { RoutePermissionGuard } from "@/components/auth/route-permission-guard";
+import { getCachedData, invalidateCache } from "@/lib/cache/pms-data-cache";
+import { loadStaffSnapshot, type StaffSnapshot } from "@/lib/cache/route-loaders";
 
 import { MyWorkWorkspace } from "@/components/staff/my-work-workspace";
 
@@ -30,35 +31,52 @@ export default function StaffPage() {
 function StaffPageContent() {
   const { currentProperty, loading: authLoading } = useAuth();
   const activePropertyId = currentProperty?.property_id;
-  const propertyName = currentProperty?.property_name || "StayHub Hotel";
+  const propertyName = currentProperty?.property_name || "Rudrik Hotel PMS";
+  const initialCache = activePropertyId
+    ? getCachedData<StaffSnapshot>("staff", activePropertyId, "default")
+    : undefined;
 
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = React.useState(!initialCache);
   const [error, setError] = React.useState<string | null>(null);
-  const [staff, setStaff] = React.useState<StaffMember[]>([]);
-  const [departments, setDepartments] = React.useState<StaffDepartment[]>([]);
+  const [staff, setStaff] = React.useState<StaffMember[]>(() => initialCache?.staff ?? []);
+  const [departments, setDepartments] = React.useState<StaffDepartment[]>(
+    () => initialCache?.departments ?? []
+  );
 
-  const loadData = React.useCallback(async () => {
+  const loadData = React.useCallback(async (force = false) => {
     if (!activePropertyId) {
       setLoading(false);
       return;
     }
-    try {
+    const cached = !force
+      ? getCachedData<StaffSnapshot>("staff", activePropertyId, "default")
+      : undefined;
+    if (cached) {
+      setStaff(cached.staff);
+      setDepartments(cached.departments);
+      setLoading(false);
+    } else {
       setLoading(true);
-      setError(null);
+    }
+    setError(null);
 
-      const [staffData, deptsData] = await Promise.all([
-        getStaffMembers(activePropertyId),
-        getStaffDepartments(activePropertyId),
-      ]);
-
-      setStaff(staffData);
-      setDepartments(deptsData);
+    try {
+      const snap = await loadStaffSnapshot(activePropertyId, force);
+      setStaff(snap.staff);
+      setDepartments(snap.departments);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load staff management records.");
+      if (!cached) {
+        setError(err instanceof Error ? err.message : "Failed to load staff management records.");
+      }
     } finally {
       setLoading(false);
     }
   }, [activePropertyId]);
+
+  const handleRefresh = React.useCallback(() => {
+    invalidateCache(activePropertyId, "staff");
+    void loadData(true);
+  }, [activePropertyId, loadData]);
 
   React.useEffect(() => {
     let isMounted = true;
@@ -113,18 +131,18 @@ function StaffPageContent() {
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10 shadow-2xl"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >
         {/* Ambient radial glows */}
         <div
           className="absolute -top-20 -right-20 h-64 w-64 rounded-full pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(81,70,229,0.18) 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(164,36,59,0.28) 0%, transparent 70%)" }}
         />
         <div
           className="absolute bottom-0 left-0 h-40 w-80 rounded-full pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(214,168,90,0.10) 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(214,168,90,0.16) 0%, transparent 70%)" }}
         />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
@@ -165,7 +183,7 @@ function StaffPageContent() {
               </div>
               <span className="text-white/20">·</span>
               <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-indigo-400" />
+                <span className="h-2 w-2 rounded-full bg-red-400" />
                 <span><span>{propertyName}</span></span>
               </div>
             </div>
@@ -178,7 +196,7 @@ function StaffPageContent() {
         propertyName={propertyName}
         initialStaff={staff}
         departments={departments}
-        onRefresh={loadData}
+        onRefresh={handleRefresh}
       />
     </div>
   );

@@ -19,7 +19,7 @@ import { BellRing, CheckCircle2, Clock, XCircle } from "lucide-react";
 
 export default function GuestServiceReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -31,6 +31,7 @@ export default function GuestServiceReportPage() {
   const [report, setReport] = React.useState<GuestServiceReportData | null>(null);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchGuestServiceReportAction(propertyId, {
@@ -50,6 +51,7 @@ export default function GuestServiceReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchGuestServiceReportAction(propertyId, {
           preset,
@@ -132,7 +134,7 @@ export default function GuestServiceReportPage() {
           value={report?.summary.totalRequests.current || 0}
           metric={report?.summary.totalRequests}
           subtitle="QR & front desk tickets"
-          icon={<BellRing className="w-4 h-4 text-indigo-500" />}
+          icon={<BellRing className="w-4 h-4 text-red-500" />}
           variant="indigo"
         />
 
@@ -148,7 +150,7 @@ export default function GuestServiceReportPage() {
           title="Fulfillment Rate"
           value={formatPercentage(report?.summary.completionRate)}
           subtitle="Completed vs requested"
-          icon={<Clock className="w-4 h-4 text-blue-500" />}
+          icon={<Clock className="w-4 h-4 text-rose-500" />}
         />
 
         <KpiCard

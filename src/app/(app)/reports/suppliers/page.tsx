@@ -20,7 +20,7 @@ import { Truck, FileText, DollarSign, Clock } from "lucide-react";
 
 export default function SupplierReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -32,6 +32,7 @@ export default function SupplierReportPage() {
   const [report, setReport] = React.useState<SupplierReportData | null>(null);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchSupplierReportAction(propertyId, {
@@ -51,6 +52,7 @@ export default function SupplierReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchSupplierReportAction(propertyId, {
           preset,
@@ -133,7 +135,7 @@ export default function SupplierReportPage() {
           title="Active Suppliers"
           value={report?.summary.totalSuppliers || 0}
           subtitle="Registered vendors"
-          icon={<Truck className="w-4 h-4 text-indigo-500" />}
+          icon={<Truck className="w-4 h-4 text-red-500" />}
           variant="indigo"
         />
 
@@ -142,7 +144,7 @@ export default function SupplierReportPage() {
           value={report?.summary.totalPurchaseOrders.current || 0}
           metric={report?.summary.totalPurchaseOrders}
           subtitle="Issued purchase orders"
-          icon={<FileText className="w-4 h-4 text-blue-500" />}
+          icon={<FileText className="w-4 h-4 text-rose-500" />}
         />
 
         <KpiCard

@@ -77,18 +77,18 @@ export function ReportHeader({
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10 shadow-2xl"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >
         {/* Ambient radial glows */}
         <div
           className="absolute -top-20 -right-20 h-64 w-64 rounded-full pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(81,70,229,0.18) 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(164,36,59,0.28) 0%, transparent 70%)" }}
         />
         <div
           className="absolute bottom-0 left-0 h-40 w-80 rounded-full pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(214,168,90,0.10) 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(214,168,90,0.16) 0%, transparent 70%)" }}
         />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
@@ -150,7 +150,7 @@ export function ReportHeader({
               className="h-10 text-xs px-4 gap-2 font-bold shadow-lg"
               style={{
                 background: "linear-gradient(135deg, #D4AF37 0%, #F59E0B 100%)",
-                color: "#08111F",
+                color: "#18080C",
               }}
             >
               <Download className="w-4 h-4" />
@@ -161,15 +161,15 @@ export function ReportHeader({
       </div>
 
       {/* Filter Row: Preset, Date range, Comparison */}
-      <div className="flex flex-wrap items-center gap-3 bg-card p-3 rounded-xl border border-border/80 text-sm shadow-xs">
+      <div className="flex flex-wrap items-center gap-3 bg-card p-3.5 rounded-2xl border border-border/80 text-sm shadow-xs">
         {/* Preset Selector */}
         <div className="flex items-center gap-2">
-          <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
-          <span className="text-xs font-medium text-muted-foreground">Range:</span>
+          <Calendar className="w-4 h-4 text-[var(--primary)] shrink-0" />
+          <span className="text-xs font-bold text-foreground">Period:</span>
           <select
             value={activePreset}
             onChange={handleSelectPreset}
-            className="h-8 rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium focus:ring-1 focus:ring-primary focus:outline-none"
+            className="h-10 rounded-xl border border-input bg-background px-3 py-1.5 text-sm font-semibold focus:ring-2 focus:ring-primary/30 focus:outline-none"
           >
             {PRESET_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -186,32 +186,32 @@ export function ReportHeader({
               type="date"
               value={customStart}
               onChange={(e) => setCustomStart(e.target.value)}
-              className="h-8 rounded-md border border-input bg-background px-2 py-1 text-xs focus:ring-1 focus:ring-primary"
+              className="h-10 rounded-xl border border-input bg-background px-3 py-1.5 text-sm focus:ring-2 focus:ring-primary/30"
             />
             <span className="text-xs text-muted-foreground">to</span>
             <input
               type="date"
               value={customEnd}
               onChange={(e) => setCustomEnd(e.target.value)}
-              className="h-8 rounded-md border border-input bg-background px-2 py-1 text-xs focus:ring-1 focus:ring-primary"
+              className="h-10 rounded-xl border border-input bg-background px-3 py-1.5 text-sm focus:ring-2 focus:ring-primary/30"
             />
-            <Button type="submit" size="sm" variant="secondary" className="h-8 text-xs px-2.5 font-semibold">
-              Apply Range
+            <Button type="submit" size="md" variant="secondary" className="h-10 text-sm px-4 font-bold">
+              Apply
             </Button>
           </form>
         ) : (
-          <div className="text-xs text-muted-foreground font-mono bg-muted/50 px-2.5 py-1 rounded-md border border-border/50">
-            {startDate} <span className="opacity-60">→</span> {endDate}
+          <div className="text-xs text-foreground font-mono font-semibold bg-[#881326]/8 dark:bg-[#C59B4E]/15 px-3 py-2 rounded-xl border border-[#881326]/20 dark:border-[#C59B4E]/30">
+            {startDate} <span className="text-[var(--primary)]">→</span> {endDate}
           </div>
         )}
 
         {/* Comparison Selector */}
         <div className="flex items-center gap-2 ml-auto">
-          <span className="text-xs font-medium text-muted-foreground">Compare:</span>
+          <span className="text-xs font-bold text-foreground">Compare:</span>
           <select
             value={comparison}
             onChange={(e) => onComparisonChange(e.target.value as ComparisonPreset)}
-            className="h-8 rounded-md border border-input bg-background px-2.5 py-1 text-xs font-medium focus:ring-1 focus:ring-primary focus:outline-none"
+            className="h-10 rounded-xl border border-input bg-background px-3 py-1.5 text-sm font-semibold focus:ring-2 focus:ring-primary/30 focus:outline-none"
           >
             <option value="PREVIOUS_PERIOD">Previous Period</option>
             <option value="PREVIOUS_YEAR">Previous Year</option>

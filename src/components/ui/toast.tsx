@@ -100,8 +100,8 @@ const toastConfig: Record<ToastType, { icon: React.ReactNode; bar: string }> = {
   },
   info: {
     icon: (
-      <div className="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center shrink-0">
-        <svg width="16" height="16" fill="none" stroke="#2563eb" strokeWidth="2.5" viewBox="0 0 24 24">
+      <div className="h-8 w-8 rounded-full bg-[#F7E3E6] dark:bg-[#881326]/30 flex items-center justify-center shrink-0">
+        <svg width="16" height="16" fill="none" stroke="#881326" strokeWidth="2.5" viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="10" />
           <path d="M12 16v-4m0-4h.01" />
         </svg>

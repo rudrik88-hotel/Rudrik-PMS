@@ -66,7 +66,7 @@ interface UnifiedBillsViewProps {
 
 export function UnifiedBillsView({
   propertyId,
-  propertyName = "Grand Azure Resort & Spa",
+  propertyName = "Rudrik Hotel PMS",
   kpis,
   bills,
   recentFolios = [],
@@ -197,11 +197,11 @@ export function UnifiedBillsView({
       case "FOOD_BEVERAGE":
         return <UtensilsCrossed className="w-3.5 h-3.5 text-amber-500" />;
       case "ROOM_TARIFF":
-        return <Bed className="w-3.5 h-3.5 text-blue-500" />;
+        return <Bed className="w-3.5 h-3.5 text-rose-500" />;
       case "SPA_WELLNESS":
         return <Sparkles className="w-3.5 h-3.5 text-rose-500" />;
       case "LAUNDRY":
-        return <Shirt className="w-3.5 h-3.5 text-indigo-500" />;
+        return <Shirt className="w-3.5 h-3.5 text-red-500" />;
       case "TRANSPORT":
         return <Car className="w-3.5 h-3.5 text-teal-500" />;
       default:
@@ -235,21 +235,21 @@ export function UnifiedBillsView({
         );
       case "ROOM_STAY":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
             <Bed className="w-3 h-3" />
             <span>Room Tariff</span>
           </span>
         );
       case "FOLIO_CHARGE":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
             <Receipt className="w-3 h-3" />
             <span>Folio Charge</span>
           </span>
         );
       case "TAX_INVOICE":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-red-500/10 text-red-600 dark:text-red-400 border border-red-500/20">
             <FileText className="w-3 h-3" />
             <span>Tax Invoice</span>
           </span>
@@ -269,7 +269,7 @@ export function UnifiedBillsView({
         );
       case "ROOM_CHARGED":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-sky-500/15 text-sky-600 dark:text-sky-400 border border-sky-500/30">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-emerald-500/30">
             <Bed className="w-3 h-3" />
             <span>Charged to Room</span>
           </span>
@@ -283,7 +283,7 @@ export function UnifiedBillsView({
         );
       case "VOID":
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-emerald-500/30">
             <X className="w-3 h-3" />
             <span>Cancelled / Void</span>
           </span>
@@ -293,94 +293,94 @@ export function UnifiedBillsView({
 
   return (
     <div className="space-y-6">
-      {/* ── 1. MASTER FINANCIAL KPI STRIP ── */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      {/* ── 1. MASTER FINANCIAL KPI STRIP (Vibrant Color Cards) ── */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
         {/* Total Billed Revenue */}
-        <div className="p-4 rounded-xl bg-card border shadow-xs space-y-1">
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-            <TrendingUp className="w-3 h-3 text-emerald-500" />
-            <span>Total Billed Sales</span>
+        <div className="p-4 rounded-2xl bg-gradient-to-br from-[#881326]/[0.08] via-card to-[#C59B4E]/[0.05] border border-[#881326]/20 border-t-4 border-t-[#881326] shadow-xs space-y-1.5">
+          <p className="text-[11px] font-bold text-[#881326] dark:text-[#E6CA8B] uppercase tracking-wider flex items-center gap-1.5">
+            <TrendingUp className="w-3.5 h-3.5" />
+            <span>Total Billed</span>
           </p>
-          <p className="text-xl font-black text-foreground">
+          <p className="text-xl font-black text-foreground tabular-nums">
             ₹{kpis.totalBilledAmount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
           </p>
-          <p className="text-[10px] text-muted-foreground">
-            {bills.length} total bills created
+          <p className="text-[11px] text-muted-foreground">
+            {bills.length} bills created
           </p>
         </div>
 
         {/* POS Counter Sales */}
-        <div className="p-4 rounded-xl bg-card border shadow-xs space-y-1 border-l-4 border-l-emerald-500">
-          <p className="text-[10px] font-bold text-emerald-600 uppercase tracking-wider flex items-center gap-1">
-            <Store className="w-3 h-3 text-emerald-500" />
-            <span>POS Counter Sales</span>
+        <div className="p-4 rounded-2xl bg-gradient-to-br from-emerald-500/[0.09] via-card to-teal-500/[0.04] border border-emerald-500/25 border-t-4 border-t-emerald-600 shadow-xs space-y-1.5">
+          <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300 uppercase tracking-wider flex items-center gap-1.5">
+            <Store className="w-3.5 h-3.5" />
+            <span>Restaurant Sales</span>
           </p>
-          <p className="text-xl font-black text-emerald-600">
+          <p className="text-xl font-black text-emerald-700 dark:text-emerald-300 tabular-nums">
             ₹{kpis.posSalesTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
           </p>
-          <p className="text-[10px] text-muted-foreground">
-            {kpis.posOrdersCount} counter / dine-in orders
+          <p className="text-[11px] text-muted-foreground">
+            {kpis.posOrdersCount} dining orders
           </p>
         </div>
 
         {/* Guest QR Digital Orders */}
-        <div className="p-4 rounded-xl bg-card border shadow-xs space-y-1 border-l-4 border-l-amber-500">
-          <p className="text-[10px] font-bold text-amber-600 uppercase tracking-wider flex items-center gap-1">
-            <QrCode className="w-3 h-3 text-amber-500" />
-            <span>Guest QR Orders</span>
+        <div className="p-4 rounded-2xl bg-gradient-to-br from-amber-500/[0.10] via-card to-orange-500/[0.04] border border-amber-500/25 border-t-4 border-t-amber-500 shadow-xs space-y-1.5">
+          <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+            <QrCode className="w-3.5 h-3.5" />
+            <span>QR Orders</span>
           </p>
-          <p className="text-xl font-black text-amber-600">
+          <p className="text-xl font-black text-amber-700 dark:text-amber-300 tabular-nums">
             ₹{kpis.qrOrdersTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
           </p>
-          <p className="text-[10px] text-muted-foreground">
-            {kpis.qrOrdersCount} in-room & digital charges
+          <p className="text-[11px] text-muted-foreground">
+            {kpis.qrOrdersCount} guest digital orders
           </p>
         </div>
 
         {/* Room Folio Charges */}
-        <div className="p-4 rounded-xl bg-card border shadow-xs space-y-1">
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-            <Bed className="w-3 h-3 text-sky-500" />
-            <span>Room Stay Charges</span>
+        <div className="p-4 rounded-2xl bg-gradient-to-br from-[#C59B4E]/[0.12] via-card to-amber-500/[0.04] border border-[#C59B4E]/35 border-t-4 border-t-[#C59B4E] shadow-xs space-y-1.5">
+          <p className="text-[11px] font-bold text-[#8D6B26] dark:text-[#E6CA8B] uppercase tracking-wider flex items-center gap-1.5">
+            <Bed className="w-3.5 h-3.5" />
+            <span>Room Charges</span>
           </p>
-          <p className="text-xl font-black text-foreground">
+          <p className="text-xl font-black text-foreground tabular-nums">
             ₹{kpis.folioChargesTotal.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
           </p>
-          <p className="text-[10px] text-muted-foreground">
-            {kpis.folioChargesCount} posted room tariffs
+          <p className="text-[11px] text-muted-foreground">
+            {kpis.folioChargesCount} posted room stays
           </p>
         </div>
 
         {/* Outstanding Balance */}
-        <div className="p-4 rounded-xl bg-card border shadow-xs space-y-1 border-l-4 border-l-rose-500">
-          <p className="text-[10px] font-bold text-rose-600 uppercase tracking-wider flex items-center gap-1">
-            <AlertCircle className="w-3 h-3 text-rose-500" />
-            <span>Outstanding Due</span>
+        <div className="p-4 rounded-2xl bg-gradient-to-br from-rose-500/[0.10] via-card to-red-500/[0.04] border border-rose-500/25 border-t-4 border-t-rose-600 shadow-xs space-y-1.5">
+          <p className="text-[11px] font-bold text-rose-700 dark:text-rose-300 uppercase tracking-wider flex items-center gap-1.5">
+            <AlertCircle className="w-3.5 h-3.5" />
+            <span>Pending Due</span>
           </p>
-          <p className="text-xl font-black text-rose-600">
+          <p className="text-xl font-black text-rose-700 dark:text-rose-300 tabular-nums">
             ₹{kpis.outstandingBalance.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
           </p>
-          <p className="text-[10px] text-muted-foreground">Unsettled room & order balance</p>
+          <p className="text-[11px] text-muted-foreground">Unpaid room &amp; order dues</p>
         </div>
 
         {/* Today's Payments Collected */}
-        <div className="p-4 rounded-xl bg-card border shadow-xs space-y-1">
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider flex items-center gap-1">
-            <CreditCard className="w-3 h-3 text-emerald-500" />
-            <span>Today's Receipts</span>
+        <div className="p-4 rounded-2xl bg-gradient-to-br from-teal-500/[0.09] via-card to-emerald-500/[0.04] border border-teal-500/25 border-t-4 border-t-teal-600 shadow-xs space-y-1.5">
+          <p className="text-[11px] font-bold text-teal-700 dark:text-teal-300 uppercase tracking-wider flex items-center gap-1.5">
+            <CreditCard className="w-3.5 h-3.5" />
+            <span>Collected Today</span>
           </p>
-          <p className="text-xl font-black text-emerald-600">
+          <p className="text-xl font-black text-teal-700 dark:text-teal-300 tabular-nums">
             ₹{kpis.todayRevenue.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
           </p>
-          <p className="text-[10px] text-muted-foreground">
-            {kpis.todayPaymentsCount} payment transaction{kpis.todayPaymentsCount === 1 ? "" : "s"}
+          <p className="text-[11px] text-muted-foreground">
+            {kpis.todayPaymentsCount} payment{kpis.todayPaymentsCount === 1 ? "" : "s"}
           </p>
         </div>
       </div>
 
       {/* ── 2. QUICK NAVIGATION TABS ── */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
-        <div className="flex flex-wrap items-center gap-1.5 bg-muted/40 p-1 rounded-xl">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3.5">
+        <div className="flex flex-wrap items-center gap-1.5 bg-[var(--secondary)] border border-[var(--border)] p-1.5 rounded-xl">
           <button
             type="button"
             onClick={() => {
@@ -388,15 +388,15 @@ export function UnifiedBillsView({
               setSourceFilter("ALL");
             }}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5",
+              "px-4 py-2 min-h-[42px] rounded-lg text-[13.5px] font-bold transition flex items-center gap-2 cursor-pointer",
               activeTab === "ALL"
-                ? "bg-card text-foreground shadow-xs font-black border"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
-            <Receipt className="w-3.5 h-3.5 text-amber-500" />
-            <span>All Bills & Orders</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-muted font-bold">
+            <Receipt className="w-4 h-4" />
+            <span>All Bills</span>
+            <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", activeTab === "ALL" ? "bg-white/20 text-white" : "bg-[var(--border)] text-[var(--foreground)]")}>
               {tabCounts.all}
             </span>
           </button>
@@ -408,15 +408,15 @@ export function UnifiedBillsView({
               setSourceFilter("POS_ORDER");
             }}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5",
+              "px-4 py-2 min-h-[42px] rounded-lg text-[13.5px] font-bold transition flex items-center gap-2 cursor-pointer",
               activeTab === "POS"
-                ? "bg-card text-foreground shadow-xs font-black border"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
-            <Store className="w-3.5 h-3.5 text-emerald-500" />
-            <span>POS Counter Bills</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500/10 text-emerald-600 font-bold">
+            <Store className="w-4 h-4" />
+            <span>Restaurant Bills</span>
+            <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", activeTab === "POS" ? "bg-white/20 text-white" : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300")}>
               {tabCounts.pos}
             </span>
           </button>
@@ -428,15 +428,15 @@ export function UnifiedBillsView({
               setSourceFilter("ALL");
             }}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5",
+              "px-4 py-2 min-h-[42px] rounded-lg text-[13.5px] font-bold transition flex items-center gap-2 cursor-pointer",
               activeTab === "QR"
-                ? "bg-card text-foreground shadow-xs font-black border"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
-            <QrCode className="w-3.5 h-3.5 text-amber-500" />
-            <span>Guest QR Orders</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/10 text-amber-600 font-bold">
+            <QrCode className="w-4 h-4" />
+            <span>QR Orders</span>
+            <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", activeTab === "QR" ? "bg-white/20 text-white" : "bg-amber-500/15 text-amber-700 dark:text-amber-300")}>
               {tabCounts.qr}
             </span>
           </button>
@@ -448,45 +448,52 @@ export function UnifiedBillsView({
               setSourceFilter("ALL");
             }}
             className={cn(
-              "px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5",
+              "px-4 py-2 min-h-[42px] rounded-lg text-[13.5px] font-bold transition flex items-center gap-2 cursor-pointer",
               activeTab === "FOLIO"
-                ? "bg-card text-foreground shadow-xs font-black border"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
-            <Bed className="w-3.5 h-3.5 text-sky-500" />
-            <span>Room Folio Charges</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-sky-500/10 text-sky-600 font-bold">
+            <Bed className="w-4 h-4" />
+            <span>Room Stay Bills</span>
+            <span className={cn("px-2 py-0.5 rounded-full text-xs font-bold", activeTab === "FOLIO" ? "bg-white/20 text-white" : "bg-rose-500/15 text-rose-700 dark:text-rose-300")}>
               {tabCounts.folio}
             </span>
           </button>
 
           <Link href="/billing/invoices">
-            <Button size="sm" variant="ghost" className="h-8 text-xs font-bold text-muted-foreground hover:text-foreground">
-              <FileText className="w-3.5 h-3.5 mr-1 text-indigo-500" />
+            <Button size="md" variant="ghost" className="h-10 text-[13.5px] font-bold text-muted-foreground hover:text-foreground">
+              <FileText className="w-4 h-4 mr-1.5 text-[#881326] dark:text-[#E6CA8B]" />
               Tax Invoices ({tabCounts.invoices})
             </Button>
           </Link>
 
           <Link href="/billing/payments">
-            <Button size="sm" variant="ghost" className="h-8 text-xs font-bold text-muted-foreground hover:text-foreground">
-              <CreditCard className="w-3.5 h-3.5 mr-1 text-emerald-500" />
+            <Button size="md" variant="ghost" className="h-10 text-[13.5px] font-bold text-muted-foreground hover:text-foreground">
+              <CreditCard className="w-4 h-4 mr-1.5 text-emerald-500" />
               Payments ({tabCounts.payments})
+            </Button>
+          </Link>
+
+          <Link href="/expenses">
+            <Button size="md" variant="ghost" className="h-10 text-[13.5px] font-bold text-muted-foreground hover:text-foreground">
+              <Receipt className="w-4 h-4 mr-1.5 text-amber-600" />
+              Hotel Expenses
             </Button>
           </Link>
         </div>
 
         {/* Top Actions */}
         <div className="flex items-center gap-2">
-          <Link href="/restaurant/pos">
-            <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs">
-              <Store className="w-3.5 h-3.5 mr-1.5" />
-              Open POS Terminal
+          <Link href="/pos">
+            <Button size="md" className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs">
+              <Store className="w-4 h-4 mr-1.5" />
+              Take Food Order
             </Button>
           </Link>
 
-          <Button size="sm" variant="outline" onClick={onRefresh} title="Refresh Live Bills">
-            <RotateCcw className="w-3.5 h-3.5 mr-1.5" />
+          <Button size="md" variant="outline" onClick={onRefresh} title="Refresh Live Bills">
+            <RotateCcw className="w-4 h-4 mr-1.5" />
             Refresh
           </Button>
         </div>
@@ -501,8 +508,8 @@ export function UnifiedBillsView({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search bill #, guest name, room 302, item..."
-              className="pl-9 h-9.5 text-xs bg-muted/20"
+              placeholder="Search bill #, guest name, room 100, item..."
+              className="pl-9 h-10 text-sm bg-muted/20"
             />
             {search && (
               <button
@@ -591,7 +598,7 @@ export function UnifiedBillsView({
               </span>
             )}
             {categoryFilter !== "ALL" && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-600 font-medium">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-600 font-medium">
                 Category: {categoryFilter}
                 <button onClick={() => setCategoryFilter("ALL")}><X className="w-3 h-3" /></button>
               </span>
@@ -648,10 +655,10 @@ export function UnifiedBillsView({
             >
               Clear Filters
             </Button>
-            <Link href="/restaurant/pos">
-              <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
-                <Store className="w-3.5 h-3.5 mr-1.5" />
-                Create POS Bill
+            <Link href="/pos">
+              <Button size="md" className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+                <Store className="w-4 h-4 mr-1.5" />
+                Create Food Bill
               </Button>
             </Link>
           </div>
@@ -851,7 +858,7 @@ export function UnifiedBillsView({
 
       {/* ── 5. ITEMIZED RECEIPT / BILL MODAL ── */}
       {selectedBill && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-[#0D0608]/80 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-150">
           <div className="w-full max-w-lg bg-card border rounded-3xl p-6 space-y-5 shadow-2xl max-h-[92vh] overflow-y-auto print:p-0 print:border-none print:shadow-none">
             {/* Modal Actions */}
             <div className="flex items-center justify-between pb-3 border-b print:hidden">

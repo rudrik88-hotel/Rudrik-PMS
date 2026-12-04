@@ -22,6 +22,8 @@ import { GuestRequestsBoard } from "@/components/guest-requests/guest-requests-b
 import { Plus, RotateCcw, Wrench, BellRing, ClipboardList } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { RoutePermissionGuard } from "@/components/auth/route-permission-guard";
+import { getCachedData } from "@/lib/cache/pms-data-cache";
+import { loadMaintenanceSnapshot, type MaintenanceSnapshot } from "@/lib/cache/route-loaders";
 
 export default function MaintenancePage() {
   return (
@@ -33,17 +35,19 @@ export default function MaintenancePage() {
 
 function MaintenancePageContent() {
   const { currentProperty, loading: authLoading } = useAuth();
-  const supabase = React.useMemo(() => createClient(), []);
   const activePropertyId = currentProperty?.property_id;
+  const initialCache = activePropertyId
+    ? getCachedData<MaintenanceSnapshot>("maintenance", activePropertyId, "default")
+    : undefined;
 
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = React.useState(!initialCache);
   const [error, setError] = React.useState<string | null>(null);
-  const [stats, setStats] = React.useState<MaintenanceKPIs | null>(null);
-  const [workOrders, setWorkOrders] = React.useState<MaintenanceWorkOrder[]>([]);
-  const [guestRequests, setGuestRequests] = React.useState<StaffGuestServiceRequest[]>([]);
+  const [stats, setStats] = React.useState<MaintenanceKPIs | null>(() => initialCache?.stats ?? null);
+  const [workOrders, setWorkOrders] = React.useState<MaintenanceWorkOrder[]>(() => initialCache?.workOrders ?? []);
+  const [guestRequests, setGuestRequests] = React.useState<StaffGuestServiceRequest[]>(() => initialCache?.guestRequests ?? []);
   const [activeTab, setActiveTab] = React.useState<"orders" | "guest_requests">("guest_requests");
-  const [rooms, setRooms] = React.useState<RoomOption[]>([]);
-  const [staff, setStaff] = React.useState<StaffOption[]>([]);
+  const [rooms, setRooms] = React.useState<RoomOption[]>(() => initialCache?.rooms ?? []);
+  const [staff, setStaff] = React.useState<StaffOption[]>(() => initialCache?.staff ?? []);
   const [isNewModalOpen, setIsNewModalOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -78,45 +82,35 @@ function MaintenancePageContent() {
       setLoading(false);
       return;
     }
+    const existingCache = getCachedData<MaintenanceSnapshot>("maintenance", activePropertyId, "default");
     try {
-      setLoading(true);
+      if (existingCache) {
+        setStats(existingCache.stats);
+        setWorkOrders(existingCache.workOrders);
+        setStaff(existingCache.staff);
+        setRooms(existingCache.rooms);
+        setGuestRequests(existingCache.guestRequests);
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
       setError(null);
 
-      const [kpiData, ordersData, staffData, roomsRes, guestReqs] = await Promise.all([
-        getMaintenanceKPIs(supabase, activePropertyId),
-        getMaintenanceWorkOrders(supabase, activePropertyId),
-        getPropertyStaff(supabase, activePropertyId),
-        supabase
-          .from("rooms")
-          .select("id, room_number, room_types(name)")
-          .eq("property_id", activePropertyId)
-          .eq("is_active", true)
-          .order("room_number", { ascending: true }),
-        getStaffGuestServiceRequests(activePropertyId, { category: "MAINTENANCE" }),
-      ]);
-
-      const formattedRooms: RoomOption[] = ((roomsRes.data || []) as unknown as Array<{
-        id: string;
-        room_number: string;
-        room_types: { name: string } | null;
-      }>).map((r) => ({
-        id: r.id,
-        room_number: r.room_number,
-        room_type: r.room_types,
-      }));
-
-      setStats(kpiData);
-      setWorkOrders(ordersData);
-      setStaff(staffData);
-      setRooms(formattedRooms);
-      setGuestRequests(guestReqs || []);
+      const snap = await loadMaintenanceSnapshot(activePropertyId, Boolean(existingCache));
+      setStats(snap.stats);
+      setWorkOrders(snap.workOrders);
+      setStaff(snap.staff);
+      setRooms(snap.rooms);
+      setGuestRequests(snap.guestRequests);
     } catch (err: unknown) {
       console.error("Failed to load maintenance data:", err);
-      setError(err instanceof Error ? err.message : "Failed to load maintenance records");
+      if (!existingCache) {
+        setError(err instanceof Error ? err.message : "Failed to load maintenance records");
+      }
     } finally {
       setLoading(false);
     }
-  }, [activePropertyId, supabase]);
+  }, [activePropertyId]);
 
   React.useEffect(() => {
     let isMounted = true;
@@ -233,7 +227,7 @@ function MaintenancePageContent() {
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >
@@ -272,7 +266,7 @@ function MaintenancePageContent() {
               <div className="hidden sm:flex items-center gap-4 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md text-xs text-slate-300">
                 <div className="text-center">
                   <span className="block font-bold text-white font-mono text-sm">{stats.open}</span>
-                  <span className="text-[10px] text-blue-400 uppercase tracking-wider font-semibold">Open</span>
+                  <span className="text-[10px] text-rose-300 uppercase tracking-wider font-semibold">Open</span>
                 </div>
                 <div className="h-6 w-px bg-white/10" />
                 <div className="text-center">
@@ -292,7 +286,7 @@ function MaintenancePageContent() {
                 <Button
                   variant="primary"
                   size="sm"
-                  className="gap-1.5 h-9 font-semibold shadow-md shadow-indigo-900/40"
+                  className="gap-1.5 h-9 font-semibold shadow-md shadow-emerald-950/30"
                 >
                   <Plus className="h-4 w-4" />
                   <span>New Work Order</span>
@@ -315,15 +309,15 @@ function MaintenancePageContent() {
 
       {/* Live Guest QR Repair Ticket Notification Bar */}
       {pendingGuestRequests > 0 && (
-        <div className="p-4 rounded-xl bg-blue-500/10 border border-blue-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs backdrop-blur-xs">
+        <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs backdrop-blur-xs">
           <div className="flex items-center gap-3.5">
-            <div className="w-9 h-9 rounded-lg bg-blue-500/20 text-blue-500 flex items-center justify-center font-bold shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-amber-500/20 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold shrink-0">
               <Wrench className="w-4.5 h-4.5 animate-bounce" />
             </div>
             <div>
               <h4 className="font-bold text-sm text-foreground flex items-center gap-2">
                 <span>{pendingGuestRequests} Live QR Repair Ticket{pendingGuestRequests > 1 ? "s" : ""}</span>
-                <span className="text-[10px] bg-blue-600 text-white font-black px-2 py-0.5 rounded-full uppercase">
+                <span className="text-[10px] bg-[#881326] text-white font-black px-2 py-0.5 rounded-full uppercase">
                   Action Required
                 </span>
               </h4>
@@ -335,7 +329,7 @@ function MaintenancePageContent() {
           <Button
             size="sm"
             onClick={() => setActiveTab("guest_requests")}
-            className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shrink-0 h-9 px-4 shadow-xs"
+            className="bg-[#881326] hover:bg-[#6E0F1E] text-white font-bold text-xs shrink-0 h-9 px-4 shadow-xs"
           >
             View Tickets ({pendingGuestRequests})
           </Button>
@@ -354,7 +348,7 @@ function MaintenancePageContent() {
               : "text-muted-foreground hover:text-foreground hover:bg-muted"
           )}
         >
-          <ClipboardList className={cn("w-3.5 h-3.5", activeTab === "orders" ? "text-primary-foreground" : "text-indigo-400")} />
+          <ClipboardList className={cn("w-3.5 h-3.5", activeTab === "orders" ? "text-primary-foreground" : "text-red-400")} />
           <span>Work Orders</span>
           <span
             className={cn(

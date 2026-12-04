@@ -20,7 +20,7 @@ import { CalendarCheck, Clock, XCircle, Award } from "lucide-react";
 
 export default function ReservationsReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -32,6 +32,7 @@ export default function ReservationsReportPage() {
   const [report, setReport] = React.useState<ReservationReportData | null>(null);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchReservationReportAction(propertyId, {
@@ -51,6 +52,7 @@ export default function ReservationsReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchReservationReportAction(propertyId, {
           preset,
@@ -135,7 +137,7 @@ export default function ReservationsReportPage() {
           value={report?.summary.totalReservations.current || 0}
           metric={report?.summary.totalReservations}
           subtitle="New reservations created"
-          icon={<CalendarCheck className="w-4 h-4 text-indigo-500" />}
+          icon={<CalendarCheck className="w-4 h-4 text-red-500" />}
           variant="indigo"
         />
 
@@ -144,7 +146,7 @@ export default function ReservationsReportPage() {
           value={`${report?.summary.averageLengthOfStay.current || 0} nights`}
           metric={report?.summary.averageLengthOfStay}
           subtitle="Total nights / Bookings"
-          icon={<Clock className="w-4 h-4 text-blue-500" />}
+          icon={<Clock className="w-4 h-4 text-rose-500" />}
         />
 
         <KpiCard

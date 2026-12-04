@@ -130,7 +130,7 @@ export function RestaurantFbPerformance({
                       </div>
                       <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full"
+                          className="h-full bg-gradient-to-r from-red-500 to-rose-400 rounded-full"
                           style={{ width: `${pct}%` }}
                         />
                       </div>

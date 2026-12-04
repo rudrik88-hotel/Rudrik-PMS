@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { LoadingState } from "@/components/ui/states";
 import { formatCurrency } from "@/lib/reports/formatters";
 import type {
   HotelExpense,
@@ -62,7 +63,7 @@ export function ExpenseLedgerTable({
         );
       case "RECORDED":
         return (
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-[#881326]/10 text-[#881326] dark:text-[#E6CA8B] border border-[#881326]/20">
             <CheckCircle2 className="w-3 h-3" />
             Recorded
           </span>
@@ -145,11 +146,8 @@ export function ExpenseLedgerTable({
             <tbody className="divide-y divide-border/60">
               {isLoading ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-12 text-center text-muted-foreground">
-                    <div className="flex items-center justify-center gap-2">
-                      <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-                      <span>Loading financial ledger...</span>
-                    </div>
+                  <td colSpan={9} className="px-4 py-8 text-center">
+                    <LoadingState size="sm" message="Loading financial ledger..." />
                   </td>
                 </tr>
               ) : items.length === 0 ? (
@@ -281,11 +279,8 @@ export function ExpenseLedgerTable({
       {/* ============================================================ */}
       <div className="md:hidden space-y-2.5">
         {isLoading ? (
-          <Card className="p-8 text-center text-muted-foreground text-xs">
-            <div className="flex items-center justify-center gap-2">
-              <div className="w-4 h-4 rounded-full border-2 border-primary border-t-transparent animate-spin" />
-              <span>Loading ledger...</span>
-            </div>
+          <Card className="p-6 text-center">
+            <LoadingState size="sm" message="Loading ledger..." />
           </Card>
         ) : items.length === 0 ? (
           <Card className="p-8 text-center text-muted-foreground text-xs">
@@ -353,7 +348,7 @@ export function ExpenseLedgerTable({
                         variant="outline"
                         size="sm"
                         onClick={() => onVoidExpense(exp)}
-                        className="h-7 text-xs px-2.5 text-rose-600 border-rose-500/30 hover:bg-rose-500/10"
+                        className="h-7 text-xs px-2.5 text-rose-600 border-emerald-500/30 hover:bg-rose-500/10"
                       >
                         Void
                       </Button>

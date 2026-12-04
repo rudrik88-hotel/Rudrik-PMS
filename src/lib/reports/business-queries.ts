@@ -537,8 +537,8 @@ export async function getOwnerBusinessReport(
       title: `Housekeeping Backlog (${hkPending} pending tasks)`,
       description: `There are ${hkPending} pending room cleaning/inspection tasks requiring supervisor dispatch.`,
       metricValue: `${hkPending} tasks`,
-      actionHref: "/housekeeping",
-      actionLabel: "Open Housekeeping Console",
+      actionHref: "/guest-requests?category=HOUSEKEEPING",
+      actionLabel: "View Guest Requests",
     });
   }
 
@@ -551,8 +551,8 @@ export async function getOwnerBusinessReport(
       title: `${maintHighPriority} High-Priority Maintenance ${maintHighPriority === 1 ? "Issue" : "Issues"}`,
       description: `Urgent work orders reported in guest rooms or public areas require immediate engineering resolution.`,
       metricValue: `${maintHighPriority} issues`,
-      actionHref: "/maintenance",
-      actionLabel: "Dispatch Maintenance",
+      actionHref: "/guest-requests?category=MAINTENANCE",
+      actionLabel: "View Maintenance Requests",
     });
   }
 

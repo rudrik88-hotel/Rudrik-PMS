@@ -312,8 +312,8 @@ export async function queryOperationalAttention(
       description: "Rooms require cleaning and inspection before next guest check-in.",
       severity: "warning",
       category: "housekeeping",
-      actionLabel: "View Housekeeping",
-      actionHref: "/housekeeping",
+      actionLabel: "View Requests",
+      actionHref: "/guest-requests?category=HOUSEKEEPING",
       createdAt: new Date().toISOString(),
     });
   }

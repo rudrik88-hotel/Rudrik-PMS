@@ -5,31 +5,31 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/context";
-import { createClient } from "@/lib/supabase/client";
 import {
   Reservation,
   ReservationRoom,
   BookingKPIStats,
   BookingFilterOptions,
 } from "@/lib/bookings/types";
+import { getCachedData, invalidateCache } from "@/lib/cache/pms-data-cache";
 import {
-  fetchBookings,
-  fetchBookingKPIStats,
-  fetchMonthReservations,
-} from "@/lib/bookings/queries";
+  DEFAULT_BOOKING_FILTERS,
+  bookingsFilterSubKey,
+  getMonthWindowKey,
+  loadBookingsMonthSnapshot,
+  loadBookingsSnapshot,
+  type BookingsListSnapshot,
+} from "@/lib/cache/route-loaders";
 
-// Light components loaded eagerly (needed on first paint)
-import { BookingKPIGrid, BookingFilters } from "@/components/bookings";
+// Light & core view components loaded eagerly for instant preloaded render
+import {
+  BookingKPIGrid,
+  BookingFilters,
+  BookingMonthlyCalendar,
+  BookingTable,
+} from "@/components/bookings";
 
-// Heavy view components — lazy-loaded so the initial page JS bundle is smaller
-const BookingMonthlyCalendar = dynamic(
-  () => import("@/components/bookings").then((m) => ({ default: m.BookingMonthlyCalendar })),
-  { ssr: false, loading: () => <div className="h-96 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" /> }
-);
-const BookingTable = dynamic(
-  () => import("@/components/bookings").then((m) => ({ default: m.BookingTable })),
-  { ssr: false, loading: () => <div className="h-64 animate-pulse rounded-2xl bg-slate-100 dark:bg-slate-800" /> }
-);
+// Secondary action modals — lazy-loaded until triggered
 const CancelBookingModal = dynamic(
   () => import("@/components/bookings").then((m) => ({ default: m.CancelBookingModal })),
   { ssr: false }
@@ -69,39 +69,54 @@ export default function BookingsPage() {
 function BookingsContent() {
   const router = useRouter();
   const { currentProperty, loading: authLoading } = useAuth();
-  const supabase = React.useMemo(() => createClient(), []);
   const activePropertyId = currentProperty?.property_id;
+
+  const initialDate = React.useMemo(() => new Date(), []);
+  const initialListCache = activePropertyId
+    ? getCachedData<BookingsListSnapshot>(
+        "bookings-list",
+        activePropertyId,
+        bookingsFilterSubKey(DEFAULT_BOOKING_FILTERS)
+      )
+    : undefined;
+  const initialMonthCache = activePropertyId
+    ? getCachedData<Reservation[]>(
+        "bookings-month",
+        activePropertyId,
+        getMonthWindowKey(initialDate).subKey
+      )
+    : undefined;
 
   // View Mode: calendar (default) or table
   const [viewMode, setViewMode] = React.useState<"calendar" | "table">("calendar");
 
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = React.useState(!initialListCache);
   const [calendarLoading, setCalendarLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  const [reservations, setReservations] = React.useState<Reservation[]>([]);
-  const [monthReservations, setMonthReservations] = React.useState<Reservation[]>([]);
-  const [calendarDate, setCalendarDate] = React.useState<Date>(() => new Date());
+  const [reservations, setReservations] = React.useState<Reservation[]>(
+    () => initialListCache?.reservations ?? []
+  );
+  const [monthReservations, setMonthReservations] = React.useState<Reservation[]>(
+    () => initialMonthCache ?? []
+  );
+  const [calendarDate, setCalendarDate] = React.useState<Date>(initialDate);
 
-  const [totalCount, setTotalCount] = React.useState(0);
-  const [stats, setStats] = React.useState<BookingKPIStats>({
-    todayArrivals: 0,
-    todayDepartures: 0,
-    confirmed: 0,
-    pending: 0,
-    cancelled: 0,
-    activeStays: 0,
-    totalBookings: 0,
-  });
+  const [totalCount, setTotalCount] = React.useState(() => initialListCache?.total ?? 0);
+  const [stats, setStats] = React.useState<BookingKPIStats>(
+    () =>
+      initialListCache?.stats ?? {
+        todayArrivals: 0,
+        todayDepartures: 0,
+        confirmed: 0,
+        pending: 0,
+        cancelled: 0,
+        activeStays: 0,
+        totalBookings: 0,
+      }
+  );
 
-  const [filters, setFilters] = React.useState<BookingFilterOptions>({
-    search: "",
-    status: "ALL",
-    bookingSource: "ALL",
-    datePreset: "ALL",
-    page: 1,
-    pageSize: 10,
-  });
+  const [filters, setFilters] = React.useState<BookingFilterOptions>(DEFAULT_BOOKING_FILTERS);
 
   // Modal states
   const [cancelModalRes, setCancelModalRes] = React.useState<Reservation | null>(null);
@@ -111,51 +126,80 @@ function BookingsContent() {
     roomItem: ReservationRoom;
   } | null>(null);
 
-  // Load paginated table data & stats
-  const loadData = React.useCallback(async () => {
-    if (!activePropertyId) {
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
-    setError(null);
+  // Load paginated table data & stats cleanly via shared SWR cache
+  const loadData = React.useCallback(
+    async (force = false) => {
+      if (!activePropertyId) {
+        setLoading(false);
+        return;
+      }
 
-    try {
-      const [resData, statsData] = await Promise.all([
-        fetchBookings(supabase, activePropertyId, filters),
-        fetchBookingKPIStats(supabase, activePropertyId),
-      ]);
+      const subKey = bookingsFilterSubKey(filters);
+      const cached = !force
+        ? getCachedData<BookingsListSnapshot>("bookings-list", activePropertyId, subKey)
+        : undefined;
 
-      setReservations(resData.reservations);
-      setTotalCount(resData.total);
-      setStats(statsData);
-    } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load reservations";
-      setError(msg);
-    } finally {
-      setLoading(false);
-    }
-  }, [activePropertyId, filters, supabase]);
+      if (cached) {
+        setReservations(cached.reservations);
+        setTotalCount(cached.total);
+        setStats(cached.stats);
+        setLoading(false);
+      } else {
+        setLoading(true);
+      }
+      setError(null);
 
-  // Load full month reservations for calendar
-  const loadMonthData = React.useCallback(async () => {
-    if (!activePropertyId) return;
-    setCalendarLoading(true);
+      try {
+        const snap = await loadBookingsSnapshot(activePropertyId, filters, force);
+        setReservations(snap.reservations);
+        setTotalCount(snap.total);
+        setStats(snap.stats);
+      } catch (err: unknown) {
+        if (!cached) {
+          const msg = err instanceof Error ? err.message : "Failed to load reservations";
+          setError(msg);
+        }
+      } finally {
+        setLoading(false);
+      }
+    },
+    [activePropertyId, filters]
+  );
 
-    try {
-      const y = calendarDate.getFullYear();
-      const m = calendarDate.getMonth();
-      const startOfMonth = new Date(y, m - 1, 20).toISOString().split("T")[0];
-      const endOfMonth = new Date(y, m + 2, 10).toISOString().split("T")[0];
+  // Load full month reservations for calendar cleanly via shared SWR cache
+  const loadMonthData = React.useCallback(
+    async (force = false) => {
+      if (!activePropertyId) return;
+      const { subKey } = getMonthWindowKey(calendarDate);
+      const cached = !force
+        ? getCachedData<Reservation[]>("bookings-month", activePropertyId, subKey)
+        : undefined;
 
-      const data = await fetchMonthReservations(supabase, activePropertyId, startOfMonth, endOfMonth);
-      setMonthReservations(data);
-    } catch (err) {
-      console.error("loadMonthData error:", err);
-    } finally {
-      setCalendarLoading(false);
-    }
-  }, [activePropertyId, calendarDate, supabase]);
+      if (cached) {
+        setMonthReservations(cached);
+        setCalendarLoading(false);
+      } else {
+        setCalendarLoading(true);
+      }
+
+      try {
+        const data = await loadBookingsMonthSnapshot(activePropertyId, calendarDate, force);
+        setMonthReservations(data);
+      } catch (err) {
+        console.error("loadMonthData error:", err);
+      } finally {
+        setCalendarLoading(false);
+      }
+    },
+    [activePropertyId, calendarDate]
+  );
+
+  const handleForceRefresh = React.useCallback(() => {
+    invalidateCache(activePropertyId, "bookings-list");
+    invalidateCache(activePropertyId, "bookings-month");
+    void loadData(true);
+    void loadMonthData(true);
+  }, [activePropertyId, loadData, loadMonthData]);
 
   React.useEffect(() => {
     let isMounted = true;
@@ -192,75 +236,75 @@ function BookingsContent() {
   return (
     <div className="space-y-4">
       {/* ── TOP VIEW SWITCHER & QUICK STATS ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-2.5 rounded-2xl bg-slate-900 border border-white/10 shadow-lg text-white">
-        <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-gradient-to-r from-[#18080C] via-[#280D14] to-[#421420] border border-[#E6CA8B]/20 shadow-lg text-white">
+        <div className="flex items-center gap-2.5 flex-wrap">
           {/* View Mode Toggle Switch */}
-          <div className="flex items-center bg-black/40 p-1 rounded-xl border border-white/10 shadow-inner">
+          <div className="flex items-center bg-black/35 p-1 rounded-xl border border-[#E6CA8B]/20 shadow-inner">
             <button
               type="button"
               onClick={() => setViewMode("calendar")}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black transition",
+                "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition cursor-pointer",
                 viewMode === "calendar"
-                  ? "bg-amber-500 text-slate-950 shadow-md scale-[1.02]"
-                  : "text-slate-300 hover:text-white"
+                  ? "bg-gradient-to-r from-[#881326] to-[#A4243B] text-white shadow-md"
+                  : "text-[#F3E7CC]/80 hover:text-white"
               )}
             >
-              <CalendarIcon className="h-3.5 w-3.5" />
-              <span>Calendar View</span>
+              <CalendarIcon className="h-4 w-4" />
+              <span>Monthly Calendar</span>
             </button>
 
             <button
               type="button"
               onClick={() => setViewMode("table")}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-black transition",
+                "flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition cursor-pointer",
                 viewMode === "table"
-                  ? "bg-amber-500 text-slate-950 shadow-md scale-[1.02]"
-                  : "text-slate-300 hover:text-white"
+                  ? "bg-gradient-to-r from-[#881326] to-[#A4243B] text-white shadow-md"
+                  : "text-[#F3E7CC]/80 hover:text-white"
               )}
             >
-              <List className="h-3.5 w-3.5" />
-              <span>Table List</span>
+              <List className="h-4 w-4" />
+              <span>Booking List</span>
             </button>
           </div>
 
           <Link href="/bookings/calendar">
             <Button
               variant="ghost"
-              size="sm"
-              className="text-white/90 hover:text-white hover:bg-white/10 border border-white/15 h-8 gap-1.5 rounded-xl font-bold text-xs"
+              size="md"
+              className="text-white/95 hover:text-white hover:bg-white/10 border border-white/20 h-10 gap-2 rounded-xl font-bold text-sm"
             >
-              <LayoutGrid className="h-3.5 w-3.5" />
-              <span>Tape Chart</span>
+              <LayoutGrid className="h-4 w-4" />
+              <span>Room Timeline</span>
             </Button>
           </Link>
 
           <Link href="/bookings/new">
             <Button
               variant="primary"
-              size="sm"
-              className="h-8 gap-1.5 shadow-md bg-amber-500 hover:bg-amber-600 text-slate-950 font-black rounded-xl text-xs"
+              size="md"
+              className="h-10 px-5 gap-2 shadow-md bg-[#E6CA8B] hover:bg-[#D4AF37] text-[#18080C] font-bold rounded-xl text-sm"
             >
-              <Plus className="h-3.5 w-3.5" />
-              <span>New Booking</span>
+              <Plus className="h-4 w-4" />
+              <span>Book a Room</span>
             </Button>
           </Link>
         </div>
 
-        <div className="flex items-center gap-3 text-xs text-slate-300 pr-2 flex-wrap">
+        <div className="flex items-center gap-3 text-sm text-[#F3E7CC]/90 pr-2 flex-wrap">
           <div>
-            <span className="font-bold text-white">{totalCount}</span> Total Stays
+            <span className="font-bold text-white">{totalCount}</span> Total
           </div>
-          <span className="text-white/20">·</span>
-          <div className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
-            <span className="font-bold text-white">{stats.confirmed}</span> confirmed
+          <span className="text-white/25">·</span>
+          <div className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+            <span className="font-bold text-white">{stats.confirmed}</span> Confirmed
           </div>
-          <span className="text-white/20">·</span>
-          <div className="flex items-center gap-1">
-            <span className="h-2 w-2 rounded-full bg-indigo-400" />
-            <span className="font-bold text-white">{stats.activeStays}</span> in-house
+          <span className="text-white/25">·</span>
+          <div className="flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-rose-400" />
+            <span className="font-bold text-white">{stats.activeStays}</span> Staying Now
           </div>
         </div>
       </div>
@@ -296,7 +340,7 @@ function BookingsContent() {
             <ErrorState
               title="Error Loading Reservations"
               description={error}
-              onRetry={loadData}
+              onRetry={() => loadData(true)}
             />
           ) : totalCount === 0 ? (
             <EmptyState
@@ -333,10 +377,7 @@ function BookingsContent() {
         reservation={cancelModalRes}
         propertyId={activePropertyId || ""}
         onClose={() => setCancelModalRes(null)}
-        onSuccess={() => {
-          loadData();
-          loadMonthData();
-        }}
+        onSuccess={handleForceRefresh}
       />
 
       <StatusChangeModal
@@ -344,10 +385,7 @@ function BookingsContent() {
         reservation={statusModalRes}
         propertyId={activePropertyId || ""}
         onClose={() => setStatusModalRes(null)}
-        onSuccess={() => {
-          loadData();
-          loadMonthData();
-        }}
+        onSuccess={handleForceRefresh}
       />
 
       {assignModalData && (
@@ -357,10 +395,7 @@ function BookingsContent() {
           reservationRoom={assignModalData.roomItem}
           propertyId={activePropertyId || ""}
           onClose={() => setAssignModalData(null)}
-          onSuccess={() => {
-            loadData();
-            loadMonthData();
-          }}
+          onSuccess={handleForceRefresh}
         />
       )}
     </div>

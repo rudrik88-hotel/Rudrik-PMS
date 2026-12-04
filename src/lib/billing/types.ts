@@ -346,3 +346,19 @@ export interface UnifiedBillingKPIs extends BillingKPIs {
   invoicesCount: number;
 }
 
+export interface ActiveCheckedInRoomSummary {
+  stayId: string;
+  roomId: string;
+  roomNumber: string;
+  roomName: string | null;
+  roomTypeName: string | null;
+  guestName: string;
+  guestPhone: string | null;
+  folioId: string | null;
+  folioNumber: string | null;
+  balanceDue: number;
+  totalCharges: number;
+  totalPaid: number;
+  currency: string;
+}
+

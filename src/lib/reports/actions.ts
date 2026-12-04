@@ -41,11 +41,22 @@ async function checkReportAuth(
 ): Promise<{ error?: string; user?: AuthCheckResult }> {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    let userId: string | undefined;
+    try {
+      const { data: claimsData } = await supabase.auth.getClaims();
+      userId = claimsData?.claims?.sub as string | undefined;
+    } catch {
+      // fallback to getUser
+    }
 
-    if (!user) {
+    if (!userId) {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      userId = user?.id;
+    }
+
+    if (!userId) {
       return { error: "Authentication required. Please log in to view reports." };
     }
 
@@ -54,7 +65,7 @@ async function checkReportAuth(
       .from("property_memberships")
       .select("role:roles(code), status")
       .eq("property_id", propertyId)
-      .eq("user_id", user.id)
+      .eq("user_id", userId)
       .eq("status", "active")
       .maybeSingle();
 
@@ -69,7 +80,7 @@ async function checkReportAuth(
       };
     }
 
-    return { user: { userId: user.id, roleCode } };
+    return { user: { userId, roleCode } };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "Failed to verify report permissions.";
     return { error: message };

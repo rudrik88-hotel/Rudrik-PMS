@@ -226,7 +226,7 @@ export function WorkOrderDetailClient({
               <div className="relative pl-6 space-y-4 before:absolute before:left-2 before:top-2 before:bottom-2 before:w-0.5 before:bg-slate-200 dark:before:bg-slate-700">
                 {workOrder.events.map((event) => (
                   <div key={event.id} className="relative">
-                    <div className="absolute -left-6 top-1.5 h-3 w-3 rounded-full bg-white dark:bg-slate-900 border-2 border-[var(--primary)]" />
+                    <div className="absolute -left-6 top-1.5 h-3 w-3 rounded-full bg-white dark:bg-[#160B0E] border-2 border-[var(--primary)]" />
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between text-xs">
                       <span className="font-bold text-[var(--foreground)]">
                         {event.event_type.replace(/_/g, " ")}
@@ -279,9 +279,9 @@ export function WorkOrderDetailClient({
                 </div>
               </div>
             ) : (
-              <div className="p-3.5 bg-blue-500/10 rounded-xl border border-blue-500/20">
-                <span className="text-xs font-bold text-blue-700 dark:text-blue-300 block">Property-Wide Area</span>
-                <span className="text-[11px] text-blue-600 dark:text-blue-400">Lobby, elevator, generator, or central facility</span>
+              <div className="p-3.5 bg-rose-500/10 rounded-xl border border-rose-500/20">
+                <span className="text-xs font-bold text-rose-700 dark:text-rose-300 block">Property-Wide Area</span>
+                <span className="text-[11px] text-rose-600 dark:text-rose-400">Lobby, elevator, generator, or central facility</span>
               </div>
             )}
           </div>

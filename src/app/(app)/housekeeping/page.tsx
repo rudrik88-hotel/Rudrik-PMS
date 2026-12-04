@@ -33,21 +33,17 @@ import {
   BellRing,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { getCachedData } from "@/lib/cache/pms-data-cache";
+import {
+  loadHousekeepingSnapshot,
+  type HousekeepingFloorOption,
+  type HousekeepingRoomOption,
+  type HousekeepingSnapshot,
+} from "@/lib/cache/route-loaders";
 import { RoutePermissionGuard } from "@/components/auth/route-permission-guard";
 
-interface FloorOption {
-  id: string;
-  floorNumber: number;
-  name: string;
-}
-
-interface RoomOption {
-  id: string;
-  roomNumber: string;
-  roomTypeName: string;
-  status: string;
-  housekeepingStatus: string;
-}
+type FloorOption = HousekeepingFloorOption;
+type RoomOption = HousekeepingRoomOption;
 
 export default function HousekeepingPage() {
   return (
@@ -60,26 +56,34 @@ export default function HousekeepingPage() {
 function HousekeepingPageContent() {
   const { currentProperty, loading: authLoading } = useAuth();
   const propertyId = currentProperty?.property_id;
+  const cached = propertyId
+    ? getCachedData<HousekeepingSnapshot>("housekeeping", propertyId, "default")
+    : undefined;
 
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = React.useState(!cached);
   const [error, setError] = React.useState<string | null>(null);
 
-  const [stats, setStats] = React.useState<HousekeepingKPIs>({
-    dirtyRooms: 0,
-    cleaningInProgress: 0,
-    inspectionPending: 0,
-    readyClean: 0,
-    priorityTasks: 0,
-    outOfServiceOrOrder: 0,
-    totalRooms: 0,
-  });
+  const [stats, setStats] = React.useState<HousekeepingKPIs>(
+    () =>
+      cached?.stats ?? {
+        dirtyRooms: 0,
+        cleaningInProgress: 0,
+        inspectionPending: 0,
+        readyClean: 0,
+        priorityTasks: 0,
+        outOfServiceOrOrder: 0,
+        totalRooms: 0,
+      }
+  );
 
-  const [tasks, setTasks] = React.useState<HousekeepingTask[]>([]);
-  const [guestRequests, setGuestRequests] = React.useState<StaffGuestServiceRequest[]>([]);
+  const [tasks, setTasks] = React.useState<HousekeepingTask[]>(() => cached?.tasks ?? []);
+  const [guestRequests, setGuestRequests] = React.useState<StaffGuestServiceRequest[]>(
+    () => cached?.guestRequests ?? []
+  );
   const [activeTab, setActiveTab] = React.useState<"tasks" | "guest_requests">("guest_requests");
-  const [floors, setFloors] = React.useState<FloorOption[]>([]);
-  const [rooms, setRooms] = React.useState<RoomOption[]>([]);
-  const [staffList, setStaffList] = React.useState<StaffOption[]>([]);
+  const [floors, setFloors] = React.useState<FloorOption[]>(() => cached?.floors ?? []);
+  const [rooms, setRooms] = React.useState<RoomOption[]>(() => cached?.rooms ?? []);
+  const [staffList, setStaffList] = React.useState<StaffOption[]>(() => cached?.staffList ?? []);
   const [isNewTaskModalOpen, setIsNewTaskModalOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -114,78 +118,33 @@ function HousekeepingPageContent() {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    const existingCache = getCachedData<HousekeepingSnapshot>("housekeeping", propertyId, "default");
+    if (existingCache) {
+      setGuestRequests(existingCache.guestRequests);
+      setStats(existingCache.stats);
+      setTasks(existingCache.tasks);
+      setStaffList(existingCache.staffList);
+      setFloors(existingCache.floors);
+      setRooms(existingCache.rooms);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     setError(null);
 
-    const supabase = createClient();
-
     try {
-      // 1. Fetch KPIs, Tasks, Staff & QR Guest Service Requests
-      const [kpiRes, taskRes, staffRes, allGuestReqs] = await Promise.all([
-        getHousekeepingKPIs(supabase, propertyId),
-        getHousekeepingTasks(supabase, propertyId, { pageSize: 100 }),
-        getPropertyStaff(supabase, propertyId),
-        getStaffGuestServiceRequests(propertyId),
-      ]);
-
-      const hkGuestReqs = (allGuestReqs || []).filter(
-        (r) => r.category === "HOUSEKEEPING" || r.category === "LAUNDRY"
-      );
-      setGuestRequests(hkGuestReqs);
-
-      // 2. Fetch Floors & Rooms for filters / creation
-      const { data: floorsData } = await supabase
-        .from("floors")
-        .select("id, floor_number, name")
-        .eq("property_id", propertyId)
-        .order("floor_number", { ascending: true });
-
-      const { data: roomsData } = await supabase
-        .from("rooms")
-        .select(`
-          id,
-          room_number,
-          status,
-          housekeeping_status,
-          room_types:room_type_id (
-            name
-          )
-        `)
-        .eq("property_id", propertyId)
-        .eq("is_active", true)
-        .order("room_number", { ascending: true });
-
-      setStats(kpiRes);
-      setTasks(taskRes.tasks);
-      setStaffList(staffRes);
-
-      if (floorsData) {
-        setFloors(
-          floorsData.map((f) => ({
-            id: f.id,
-            floorNumber: f.floor_number,
-            name: f.name || `Floor ${f.floor_number}`,
-          }))
-        );
-      }
-
-      if (roomsData) {
-        setRooms(
-          roomsData.map((r) => {
-            const rt = r.room_types as unknown as { name?: string } | null;
-            return {
-              id: r.id,
-              roomNumber: r.room_number,
-              roomTypeName: rt?.name || "Room",
-              status: r.status,
-              housekeepingStatus: r.housekeeping_status,
-            };
-          })
-        );
-      }
+      const snap = await loadHousekeepingSnapshot(propertyId, Boolean(existingCache));
+      setGuestRequests(snap.guestRequests);
+      setStats(snap.stats);
+      setTasks(snap.tasks);
+      setStaffList(snap.staffList);
+      setFloors(snap.floors);
+      setRooms(snap.rooms);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load housekeeping operations";
-      setError(msg);
+      if (!existingCache) {
+        const msg = err instanceof Error ? err.message : "Failed to load housekeeping operations";
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }
@@ -256,20 +215,20 @@ function HousekeepingPageContent() {
     <div className="space-y-6">
       {/* ── LUXURY HERO HEADER ── */}
       <div
-        className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10"
+        className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-[#E6CA8B]/20"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
-          boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
+          background: "linear-gradient(155deg, #18080C 0%, #280D14 55%, #421420 100%)",
+          boxShadow: "0 16px 48px rgba(7,23,18,0.28), 0 4px 12px rgba(7,23,18,0.16)",
         }}
       >
         {/* Ambient radial lighting */}
         <div
           className="absolute -top-20 -right-20 h-64 w-64 rounded-full pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(81,70,229,0.18) 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(16,185,129,0.24) 0%, transparent 70%)" }}
         />
         <div
           className="absolute bottom-0 left-0 h-40 w-80 rounded-full pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(214,168,90,0.08) 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(212,175,55,0.12) 0%, transparent 70%)" }}
         />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-5">
@@ -286,43 +245,52 @@ function HousekeepingPageContent() {
               <span>Housekeeping Command Center</span>
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white font-heading">
-              Housekeeping & Room Readiness
+              Housekeeping &amp; Room Readiness
             </h1>
-            <p className="text-sm text-slate-300/80 mt-1 max-w-xl">
-              Real-time cleaning board, priority turn-down schedules, inspection queue, and room turnover control.
+            <p className="text-sm text-slate-200/85 mt-1 max-w-xl">
+              Real-time cleaning board, room inspections, and guest service requests.
             </p>
           </div>
 
           {/* Quick Metrics & Actions */}
           <div className="flex flex-wrap items-center gap-3">
-            <div className="hidden sm:flex items-center gap-4 px-4 py-2.5 rounded-xl bg-white/5 border border-white/10 backdrop-blur-md text-xs text-slate-300">
+            <div className="hidden sm:flex items-center gap-4 px-4 py-2.5 rounded-xl bg-white/10 border border-white/15 backdrop-blur-md text-xs text-slate-200">
               <div className="text-center">
-                <span className="block font-bold text-white font-mono text-sm">{stats.dirtyRooms}</span>
-                <span className="text-[10px] text-rose-400 uppercase tracking-wider font-semibold">Dirty</span>
+                <span className="block font-bold text-white font-mono text-base">{stats.dirtyRooms}</span>
+                <span className="text-[11px] text-rose-300 uppercase tracking-wider font-semibold">Dirty</span>
               </div>
-              <div className="h-6 w-px bg-white/10" />
+              <div className="h-6 w-px bg-white/15" />
               <div className="text-center">
-                <span className="block font-bold text-white font-mono text-sm">{stats.cleaningInProgress}</span>
-                <span className="text-[10px] text-purple-400 uppercase tracking-wider font-semibold">Cleaning</span>
+                <span className="block font-bold text-white font-mono text-base">{stats.cleaningInProgress}</span>
+                <span className="text-[11px] text-amber-300 uppercase tracking-wider font-semibold">Cleaning</span>
               </div>
-              <div className="h-6 w-px bg-white/10" />
+              <div className="h-6 w-px bg-white/15" />
               <div className="text-center">
-                <span className="block font-bold text-white font-mono text-sm">{stats.readyClean}</span>
-                <span className="text-[10px] text-emerald-400 uppercase tracking-wider font-semibold">Ready</span>
+                <span className="block font-bold text-white font-mono text-base">{stats.readyClean}</span>
+                <span className="text-[11px] text-emerald-300 uppercase tracking-wider font-semibold">Ready</span>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <Link href="/maintenance">
+                <Button
+                  variant="outline"
+                  size="md"
+                  className="gap-2 bg-white/10 hover:bg-white/15 text-white border-white/20 h-10 px-4"
+                >
+                  <span>Repairs &amp; Issues</span>
+                </Button>
+              </Link>
               <Link href="/housekeeping/inspections">
                 <Button
                   variant="outline"
-                  size="sm"
-                  className="gap-1.5 bg-white/10 hover:bg-white/15 text-white border-white/15 h-9"
+                  size="md"
+                  className="gap-2 bg-white/10 hover:bg-white/15 text-white border-white/20 h-10 px-4"
                 >
-                  <ClipboardCheck className="h-4 w-4 text-emerald-400" />
-                  <span>Inspections</span>
+                  <ClipboardCheck className="h-4 w-4 text-emerald-300" />
+                  <span>Room Checks</span>
                   {stats.inspectionPending > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-400 text-slate-950 font-black ml-1">
+                    <span className="px-2 py-0.5 rounded-full text-xs bg-amber-400 text-slate-950 font-black ml-1">
                       {stats.inspectionPending}
                     </span>
                   )}
@@ -331,22 +299,22 @@ function HousekeepingPageContent() {
 
               <Button
                 variant="primary"
-                size="sm"
+                size="md"
                 onClick={() => setIsNewTaskModalOpen(true)}
-                className="gap-1.5 h-9 font-semibold shadow-md shadow-indigo-900/40"
+                className="gap-2 h-10 px-5 font-bold bg-[#E6CA8B] hover:bg-[#D4AF37] text-[#18080C]"
               >
                 <Plus className="h-4 w-4" />
-                <span>New Cleaning Task</span>
+                <span>Add Cleaning Job</span>
               </Button>
 
               <Button
                 variant="outline"
-                size="sm"
+                size="icon"
                 onClick={loadHousekeepingData}
-                title="Refresh Housekeeping Console"
-                className="bg-white/10 hover:bg-white/15 text-white border-white/15 h-9 w-9 p-0"
+                title="Refresh Cleaning Board"
+                className="bg-white/10 hover:bg-white/15 text-white border-white/20 h-10 w-10 p-0"
               >
-                <RotateCcw className="h-3.5 w-3.5" />
+                <RotateCcw className="h-4 w-4" />
               </Button>
             </div>
           </div>
@@ -383,22 +351,22 @@ function HousekeepingPageContent() {
       )}
 
       {/* Operational Navigation Tabs */}
-      <div className="flex items-center gap-1.5 p-1 rounded-xl bg-card border border-border/80 shadow-xs max-w-fit">
+      <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-card border border-border/80 shadow-xs max-w-fit">
         <button
           type="button"
           onClick={() => setActiveTab("tasks")}
           className={cn(
-            "px-4 py-2 rounded-lg text-xs font-bold transition-all duration-150 flex items-center gap-2 cursor-pointer",
+            "px-5 py-2.5 min-h-[44px] rounded-lg text-sm font-bold transition-all duration-150 flex items-center gap-2 cursor-pointer",
             activeTab === "tasks"
-              ? "bg-primary text-primary-foreground shadow-xs"
+              ? "bg-primary text-primary-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground hover:bg-muted"
           )}
         >
-          <Sparkles className={cn("w-3.5 h-3.5", activeTab === "tasks" ? "text-primary-foreground" : "text-emerald-500")} />
-          <span>Cleaning Tasks</span>
+          <Sparkles className={cn("w-4 h-4", activeTab === "tasks" ? "text-primary-foreground" : "text-emerald-500")} />
+          <span>Room Cleaning Board</span>
           <span
             className={cn(
-              "px-2 py-0.5 rounded-full text-[10px] font-mono font-bold",
+              "px-2 py-0.5 rounded-full text-xs font-mono font-bold",
               activeTab === "tasks"
                 ? "bg-white/20 text-primary-foreground"
                 : "bg-muted text-muted-foreground"
@@ -412,17 +380,17 @@ function HousekeepingPageContent() {
           type="button"
           onClick={() => setActiveTab("guest_requests")}
           className={cn(
-            "px-4 py-2 rounded-lg text-xs font-bold transition-all duration-150 flex items-center gap-2 cursor-pointer",
+            "px-5 py-2.5 min-h-[44px] rounded-lg text-sm font-bold transition-all duration-150 flex items-center gap-2 cursor-pointer",
             activeTab === "guest_requests"
-              ? "bg-primary text-primary-foreground shadow-xs"
+              ? "bg-primary text-primary-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground hover:bg-muted"
           )}
         >
-          <BellRing className={cn("w-3.5 h-3.5", activeTab === "guest_requests" ? "text-primary-foreground" : "text-amber-500")} />
+          <BellRing className={cn("w-4 h-4", activeTab === "guest_requests" ? "text-primary-foreground" : "text-amber-500")} />
           <span>Guest QR Requests</span>
           <span
             className={cn(
-              "px-2 py-0.5 rounded-full text-[10px] font-mono font-bold",
+              "px-2 py-0.5 rounded-full text-xs font-mono font-bold",
               activeTab === "guest_requests"
                 ? "bg-white/20 text-primary-foreground"
                 : pendingGuestRequests > 0

@@ -52,7 +52,7 @@ export function KdsTicketCard({
   const isDelayed = ticket.is_delayed || waitingMins >= 15;
 
   // Header style based on priority & status
-  let headerBg = "bg-slate-800 text-white";
+  let headerBg = "bg-[#280D14] text-white";
   if (ticket.status === "READY") {
     headerBg = "bg-emerald-600 text-white";
   } else if (ticket.priority === "URGENT" || isDelayed) {
@@ -60,7 +60,7 @@ export function KdsTicketCard({
   } else if (ticket.priority === "HIGH") {
     headerBg = "bg-amber-600 text-white";
   } else if (ticket.status === "IN_PROGRESS") {
-    headerBg = "bg-indigo-700 text-white";
+    headerBg = "bg-red-700 text-white";
   }
 
   // All items quick actions check
@@ -176,9 +176,9 @@ export function KdsTicketCard({
                 isItemReady
                   ? "bg-emerald-500/10 border-emerald-500/30 text-foreground"
                   : isItemInProgress
-                  ? "bg-indigo-500/10 border-indigo-500/30 text-foreground"
+                  ? "bg-red-500/10 border-red-500/30 text-foreground"
                   : isItemRemake
-                  ? "bg-rose-500/10 border-rose-500/30 text-foreground"
+                  ? "bg-rose-500/10 border-emerald-500/30 text-foreground"
                   : isItemCompleted
                   ? "bg-muted/40 border-border text-muted-foreground line-through opacity-70"
                   : "bg-background border-border text-foreground"
@@ -236,7 +236,7 @@ export function KdsTicketCard({
                       size="sm"
                       onClick={() => onStartItem(item.id)}
                       disabled={disabled}
-                      className="h-7 text-xs bg-indigo-600 hover:bg-indigo-700 text-white px-2.5"
+                      className="h-7 text-xs bg-red-600 hover:bg-red-700 text-white px-2.5"
                     >
                       <Play className="h-3 w-3 mr-1" /> Start
                     </Button>
@@ -258,7 +258,7 @@ export function KdsTicketCard({
                       size="sm"
                       onClick={() => onCompleteItem(item.id)}
                       disabled={disabled}
-                      className="h-7 text-xs bg-slate-700 hover:bg-slate-800 text-white px-2"
+                      className="h-7 text-xs bg-slate-700 hover:bg-[#280D14] text-white px-2"
                     >
                       <CheckCircle2 className="h-3 w-3 mr-1" /> Serve
                     </Button>
@@ -312,7 +312,7 @@ export function KdsTicketCard({
                 });
               }}
               disabled={disabled}
-              className="h-6 text-[11px] px-2 text-indigo-600 hover:bg-indigo-50"
+              className="h-6 text-[11px] px-2 text-red-600 hover:bg-red-50"
             >
               Start All
             </Button>

@@ -106,11 +106,11 @@ export function getDepartmentQueueHref(category: string, requestId?: string): st
     return `/guest-requests/${requestId}`;
   }
   const cat = category.toUpperCase();
-  if (cat === "HOUSEKEEPING" || cat === "LAUNDRY") {
-    return "/housekeeping";
+  if (cat === "FOOD" || cat === "DINING") {
+    return "/guest-requests?category=ROOM_SERVICE";
   }
-  if (cat === "MAINTENANCE") {
-    return "/maintenance";
+  if (cat) {
+    return `/guest-requests?category=${encodeURIComponent(cat)}`;
   }
   return "/guest-requests";
 }

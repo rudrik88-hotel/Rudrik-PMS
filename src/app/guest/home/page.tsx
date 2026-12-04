@@ -36,6 +36,8 @@ import { getGuestRestaurants, getGuestFoodOrders } from "@/lib/guest-ordering/qu
 import { getGuestServiceRequests } from "@/lib/guest-services/queries";
 import { WifiCopyButton } from "@/components/guest/wifi-copy-button";
 
+export const dynamic = "force-dynamic";
+
 function getDaysUntilCheckout(checkoutDate?: string): number | null {
   if (!checkoutDate) return null;
   const today = new Date();
@@ -84,7 +86,7 @@ export default async function GuestHomePage() {
   return (
     <div className="space-y-5 pb-8">
       {/* ── 1. EDITORIAL LUXURY HERO SECTION ── */}
-      <div className="relative overflow-hidden bg-gradient-to-b from-[#070D18] via-[#0D1829] to-[#0A1322] text-white rounded-b-[2rem] shadow-xl border-b border-[#D4AF37]/25 pb-7 pt-5 px-5">
+      <div className="relative overflow-hidden bg-gradient-to-b from-[#0D0608] via-[#280D14] to-[#18080C] text-white rounded-b-[2rem] shadow-xl border-b border-[#D4AF37]/25 pb-7 pt-5 px-5">
         {/* Ambient Decorative Lighting & Radiant Aura */}
         <div className="absolute top-0 right-0 w-72 h-72 rounded-full bg-[#D4AF37]/15 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-56 h-56 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
@@ -101,7 +103,7 @@ export default async function GuestHomePage() {
               sizes="(max-width: 768px) 100vw, 480px"
               className="object-cover object-center opacity-25 mix-blend-luminosity"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0A1322] via-[#0A1322]/80 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#18080C] via-[#18080C]/80 to-transparent" />
           </div>
         )}
 
@@ -157,7 +159,7 @@ export default async function GuestHomePage() {
               <span>24/7 Butler Support</span>
             </div>
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-slate-200 shrink-0 backdrop-blur-xs">
-              <Receipt className="w-3.5 h-3.5 text-indigo-400" />
+              <Receipt className="w-3.5 h-3.5 text-red-400" />
               <span>Live Folio</span>
             </div>
           </div>
@@ -206,17 +208,17 @@ export default async function GuestHomePage() {
           <Link
             href="/guest/requests"
             prefetch={true}
-            className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-white to-purple-50/40 border border-indigo-200/90 text-slate-900 shadow-2xs hover:shadow-sm active:scale-[0.98] transition-transform duration-75 group relative overflow-hidden"
+            className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-br from-red-50/90 via-white to-purple-50/40 border border-red-200/90 text-slate-900 shadow-2xs hover:shadow-sm active:scale-[0.98] transition-transform duration-75 group relative overflow-hidden"
           >
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-400 to-purple-600" />
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-400 to-rose-600" />
             <div className="flex items-center gap-3.5 min-w-0 pt-0.5">
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/25">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#881326] to-[#A4243B] text-white flex items-center justify-center shrink-0 shadow-md shadow-red-500/25">
                 <BellRing className="w-5 h-5" />
               </div>
               <div className="space-y-0.5 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-indigo-500 animate-pulse" />
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-700">
+                  <span className="h-2 w-2 rounded-full bg-red-500 animate-pulse" />
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-red-700">
                     {activeServiceReqs.length} Service Request{activeServiceReqs.length > 1 ? "s" : ""} In Progress
                   </span>
                 </div>
@@ -226,7 +228,7 @@ export default async function GuestHomePage() {
                 </p>
               </div>
             </div>
-            <div className="flex items-center text-xs font-bold text-indigo-700 gap-1 shrink-0">
+            <div className="flex items-center text-xs font-bold text-red-700 gap-1 shrink-0">
               <span>View</span>
               <ChevronRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
             </div>
@@ -268,9 +270,9 @@ export default async function GuestHomePage() {
                 <span className="text-[9.5px] uppercase font-bold text-amber-800 block">Check-out</span>
                 <span className="text-xs font-bold text-amber-950 block truncate">{formatDate(session?.expected_check_out_date)}</span>
               </div>
-              <div className="p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80 space-y-0.5">
-                <span className="text-[9.5px] uppercase font-bold text-indigo-800 block">Remaining</span>
-                <span className="text-xs font-bold text-indigo-950 block truncate">
+              <div className="p-2.5 rounded-xl bg-red-50/70 border border-red-200/80 space-y-0.5">
+                <span className="text-[9.5px] uppercase font-bold text-red-800 block">Remaining</span>
+                <span className="text-xs font-bold text-red-950 block truncate">
                   {daysLeft === null ? "—" : daysLeft === 0 ? "Today" : `${daysLeft} night${daysLeft > 1 ? "s" : ""}`}
                 </span>
               </div>
@@ -310,10 +312,10 @@ export default async function GuestHomePage() {
             <Link
               href="/guest/services"
               prefetch={true}
-              className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/40 border border-emerald-200/90 transition-transform duration-75 active:scale-95 flex flex-col items-center text-center shadow-2xs hover:shadow-sm group select-none relative overflow-hidden"
+              className="p-3.5 rounded-2xl bg-gradient-to-br from-red-50/90 via-white to-rose-50/40 border border-red-200/90 transition-transform duration-75 active:scale-95 flex flex-col items-center text-center shadow-2xs hover:shadow-sm group select-none relative overflow-hidden"
             >
-              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-400 to-teal-600" />
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 text-white flex items-center justify-center transition-transform group-hover:scale-105 mb-2 shadow-md shadow-emerald-500/25">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-400 to-rose-600" />
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-red-400 via-rose-500 to-rose-600 text-white flex items-center justify-center transition-transform group-hover:scale-105 mb-2 shadow-md shadow-red-500/25">
                 <ConciergeBell className="w-5 h-5" />
               </div>
               <h4 className="text-xs font-bold text-slate-900 group-hover:text-emerald-800 transition-colors">
@@ -328,16 +330,16 @@ export default async function GuestHomePage() {
             <Link
               href="/guest/folio"
               prefetch={true}
-              className="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-white to-purple-50/40 border border-indigo-200/90 transition-transform duration-75 active:scale-95 flex flex-col items-center text-center shadow-2xs hover:shadow-sm group select-none relative overflow-hidden"
+              className="p-3.5 rounded-2xl bg-gradient-to-br from-red-50/90 via-white to-purple-50/40 border border-red-200/90 transition-transform duration-75 active:scale-95 flex flex-col items-center text-center shadow-2xs hover:shadow-sm group select-none relative overflow-hidden"
             >
-              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-400 to-purple-600" />
-              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-indigo-400 via-indigo-500 to-purple-600 text-white flex items-center justify-center transition-transform group-hover:scale-105 mb-2 shadow-md shadow-indigo-500/25">
+              <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-400 to-rose-600" />
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-red-400 via-red-500 to-purple-600 text-white flex items-center justify-center transition-transform group-hover:scale-105 mb-2 shadow-md shadow-red-500/25">
                 <Receipt className="w-5 h-5" />
               </div>
-              <h4 className="text-xs font-bold text-slate-900 group-hover:text-indigo-800 transition-colors">
+              <h4 className="text-xs font-bold text-slate-900 group-hover:text-red-800 transition-colors">
                 My Bill
               </h4>
-              <p className="text-[10px] text-indigo-900 font-medium mt-0.5 line-clamp-1">
+              <p className="text-[10px] text-red-900 font-medium mt-0.5 line-clamp-1">
                 View folio
               </p>
             </Link>
@@ -345,7 +347,7 @@ export default async function GuestHomePage() {
         </div>
 
         {/* ── 6. EDITORIAL DINING INVITATION ── */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0B1526] via-[#111D31] to-[#0B1526] text-white p-5 shadow-lg border border-[#D4AF37]/30">
+        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#18080C] via-[#280D14] to-[#18080C] text-white p-5 shadow-lg border border-[#D4AF37]/30">
           <div className="absolute top-0 right-0 w-36 h-36 bg-[#D4AF37]/10 blur-3xl rounded-full pointer-events-none" />
           
           <div className="relative z-10 space-y-3">
@@ -372,7 +374,7 @@ export default async function GuestHomePage() {
               <Link
                 href="/guest/dining"
                 prefetch={true}
-                className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E4C980] hover:brightness-105 text-[#0B1526] font-bold text-xs text-center shadow-md transition-transform duration-75 active:scale-95 flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 px-4 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E4C980] hover:brightness-105 text-[#18080C] font-bold text-xs text-center shadow-md transition-transform duration-75 active:scale-95 flex items-center justify-center gap-1.5"
               >
                 <UtensilsCrossed className="w-4 h-4" />
                 <span>Explore Menus &amp; Order</span>
@@ -429,9 +431,9 @@ export default async function GuestHomePage() {
             <Link
               href="/guest/services?category=FRONT_DESK"
               prefetch={true}
-              className="p-3 rounded-2xl bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/30 border border-emerald-200/90 hover:border-emerald-400 transition-transform duration-75 active:scale-95 flex items-center gap-3 group shadow-2xs"
+              className="p-3 rounded-2xl bg-gradient-to-br from-red-50/80 via-white to-rose-50/30 border border-red-200/90 hover:border-red-400 transition-transform duration-75 active:scale-95 flex items-center gap-3 group shadow-2xs"
             >
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-500/25">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-400 to-rose-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-red-500/25">
                 <BedDouble className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -444,14 +446,14 @@ export default async function GuestHomePage() {
             <Link
               href="/guest/services?category=MAINTENANCE"
               prefetch={true}
-              className="p-3 rounded-2xl bg-gradient-to-br from-sky-50/80 via-white to-blue-50/30 border border-sky-200/90 hover:border-sky-400 transition-transform duration-75 active:scale-95 flex items-center gap-3 group shadow-2xs"
+              className="p-3 rounded-2xl bg-gradient-to-br from-rose-50/80 via-white to-rose-50/30 border border-rose-200/90 hover:border-rose-400 transition-transform duration-75 active:scale-95 flex items-center gap-3 group shadow-2xs"
             >
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-sky-500/25">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-400 to-rose-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-rose-500/25">
                 <Wrench className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h4 className="text-[11.5px] font-bold text-slate-900 group-hover:text-blue-800 leading-tight truncate">Maintenance</h4>
-                <p className="text-[10px] text-sky-900/80 font-medium truncate">AC &amp; repairs</p>
+                <h4 className="text-[11.5px] font-bold text-slate-900 group-hover:text-rose-800 leading-tight truncate">Maintenance</h4>
+                <p className="text-[10px] text-rose-900/80 font-medium truncate">AC &amp; repairs</p>
               </div>
             </Link>
 
@@ -459,14 +461,14 @@ export default async function GuestHomePage() {
             <Link
               href="/guest/services?category=LAUNDRY"
               prefetch={true}
-              className="p-3 rounded-2xl bg-gradient-to-br from-indigo-50/80 via-white to-purple-50/30 border border-indigo-200/90 hover:border-indigo-400 transition-transform duration-75 active:scale-95 flex items-center gap-3 group shadow-2xs"
+              className="p-3 rounded-2xl bg-gradient-to-br from-red-50/80 via-white to-purple-50/30 border border-red-200/90 hover:border-red-400 transition-transform duration-75 active:scale-95 flex items-center gap-3 group shadow-2xs"
             >
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-400 to-purple-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-500/25">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-400 to-rose-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-red-500/25">
                 <Shirt className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <h4 className="text-[11.5px] font-bold text-slate-900 group-hover:text-indigo-800 leading-tight truncate">Laundry</h4>
-                <p className="text-[10px] text-indigo-900/80 font-medium truncate">Dry clean &amp; wash</p>
+                <h4 className="text-[11.5px] font-bold text-slate-900 group-hover:text-red-800 leading-tight truncate">Laundry</h4>
+                <p className="text-[10px] text-red-900/80 font-medium truncate">Dry clean &amp; wash</p>
               </div>
             </Link>
 
@@ -489,9 +491,9 @@ export default async function GuestHomePage() {
             <Link
               href="/guest/services?category=TRANSPORT"
               prefetch={true}
-              className="p-3 rounded-2xl bg-gradient-to-br from-teal-50/80 via-white to-cyan-50/30 border border-teal-200/90 hover:border-teal-400 transition-transform duration-75 active:scale-95 flex items-center gap-3 group shadow-2xs"
+              className="p-3 rounded-2xl bg-gradient-to-br from-rose-50/80 via-white to-cyan-50/30 border border-rose-200/90 hover:border-rose-400 transition-transform duration-75 active:scale-95 flex items-center gap-3 group shadow-2xs"
             >
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-400 to-cyan-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-teal-500/25">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-400 to-cyan-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-rose-500/25">
                 <Car className="w-4 h-4" />
               </div>
               <div className="min-w-0">
@@ -504,14 +506,14 @@ export default async function GuestHomePage() {
 
         {/* ── 8. COMPLIMENTARY WI-FI CARD (COLORFUL) ── */}
         {session?.wifi_ssid && (
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-sky-50/80 via-white to-blue-50/30 border border-sky-200/90 flex items-center justify-between shadow-2xs relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-400 to-blue-600" />
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-rose-50/80 via-white to-rose-50/30 border border-rose-200/90 flex items-center justify-between shadow-2xs relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-400 to-rose-600" />
             <div className="flex items-center gap-3 pt-0.5">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-sky-500/25">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-400 to-rose-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-rose-500/25">
                 <Wifi className="w-5 h-5" />
               </div>
               <div className="space-y-0.5">
-                <span className="text-[10px] text-sky-900 uppercase tracking-wider font-bold">
+                <span className="text-[10px] text-rose-900 uppercase tracking-wider font-bold">
                   Complimentary High-Speed Wi-Fi
                 </span>
                 <h4 className="text-xs font-bold text-slate-900">{session.wifi_ssid}</h4>

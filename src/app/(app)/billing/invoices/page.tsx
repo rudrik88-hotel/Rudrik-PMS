@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
-  title: 'Tax Invoices | StayHub Billing',
+  title: 'Tax Invoices | Rudrik Hotel PMS',
   description: 'View and manage guest tax invoices, line item snapshots, and payment status.',
 };
 
@@ -22,14 +22,14 @@ export default async function InvoicesPage() {
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10 shadow-2xl"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >
         {/* Ambient radial glows */}
         <div
           className="absolute -top-20 -right-20 h-64 w-64 rounded-full pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(81,70,229,0.18) 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, rgba(16,185,129,0.22) 0%, transparent 70%)" }}
         />
         <div
           className="absolute bottom-0 left-0 h-40 w-80 rounded-full pointer-events-none"
@@ -102,7 +102,7 @@ export default async function InvoicesPage() {
                 className="h-10 text-xs px-4 gap-2 font-bold shadow-lg"
                 style={{
                   background: "linear-gradient(135deg, #D4AF37 0%, #F59E0B 100%)",
-                  color: "#08111F",
+                  color: "#18080C",
                 }}
               >
                 All Bills Feed
@@ -136,14 +136,14 @@ export default async function InvoicesPage() {
       <div className="rounded-2xl border bg-card shadow-xs overflow-hidden">
         <div className="p-4 border-b bg-muted/30 flex items-center justify-between">
           <div className="flex items-center gap-2 font-bold text-sm text-foreground">
-            <FileText className="w-4 h-4 text-indigo-500" />
+            <FileText className="w-4 h-4 text-red-500" />
             <span>All Issued Invoices ({invoices.length})</span>
           </div>
         </div>
 
         {invoices.length === 0 ? (
           <div className="text-center py-16 px-4 space-y-3">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-500/10 text-indigo-500 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-red-500/10 text-red-500 flex items-center justify-center mx-auto">
               <FileText className="w-6 h-6" />
             </div>
             <h3 className="text-base font-bold text-foreground">No Invoices Issued Yet</h3>
@@ -152,7 +152,7 @@ export default async function InvoicesPage() {
             </p>
             <Link
               href="/billing/folios"
-              className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold shadow-xs transition"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-xs font-bold shadow-xs transition"
             >
               Go to Guest Folios
             </Link>
@@ -180,9 +180,9 @@ export default async function InvoicesPage() {
                       <td className="py-3.5 px-4 font-mono font-black text-foreground text-xs">
                         <Link
                           href={`/billing/invoices/${inv.id}`}
-                          className="hover:text-indigo-600 flex items-center gap-1.5"
+                          className="hover:text-red-600 flex items-center gap-1.5"
                         >
-                          <FileText className="w-3.5 h-3.5 text-indigo-500" />
+                          <FileText className="w-3.5 h-3.5 text-red-500" />
                           <span>{inv.invoice_number}</span>
                         </Link>
                       </td>
@@ -206,7 +206,7 @@ export default async function InvoicesPage() {
                             inv.invoice_status === "PAID"
                               ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
                               : inv.invoice_status === "VOID"
-                              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30"
+                              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-emerald-500/30"
                               : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30"
                           )}
                         >
@@ -230,7 +230,7 @@ export default async function InvoicesPage() {
                       <td className="py-3.5 px-4 text-right">
                         <Link
                           href={`/billing/invoices/${inv.id}`}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-700 p-1.5 rounded-lg hover:bg-indigo-500/10 transition"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-red-600 hover:text-red-700 p-1.5 rounded-lg hover:bg-red-500/10 transition"
                         >
                           View <ExternalLink className="w-3.5 h-3.5" />
                         </Link>

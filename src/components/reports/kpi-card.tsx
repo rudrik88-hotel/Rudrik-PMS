@@ -59,38 +59,42 @@ export function KpiCard({
     );
   };
 
-  const getBorderColor = () => {
+  const getCardStyle = () => {
     switch (variant) {
       case "gold":
-        return "border-amber-500/30 dark:border-amber-500/20";
+        return "bg-gradient-to-br from-[#C59B4E]/[0.12] via-card to-[#881326]/[0.04] border-[#C59B4E]/35 border-t-4 border-t-[#C59B4E]";
       case "emerald":
-        return "border-emerald-500/30 dark:border-emerald-500/20";
+        return "bg-gradient-to-br from-emerald-500/[0.09] via-card to-teal-500/[0.04] border-emerald-500/30 border-t-4 border-t-emerald-600";
       case "rose":
-        return "border-rose-500/30 dark:border-rose-500/20";
+        return "bg-gradient-to-br from-rose-500/[0.10] via-card to-red-500/[0.04] border-rose-500/30 border-t-4 border-t-rose-600";
       case "indigo":
-        return "border-indigo-500/30 dark:border-indigo-500/20";
+        return "bg-gradient-to-br from-[#881326]/[0.09] via-card to-[#A4243B]/[0.04] border-[#881326]/25 border-t-4 border-t-[#881326]";
       default:
-        return "border-border/80";
+        return "bg-gradient-to-br from-[#A4243B]/[0.05] via-card to-[#C59B4E]/[0.05] border-border border-t-4 border-t-[#A4243B]";
     }
   };
 
   return (
-    <Card className={`relative overflow-hidden transition-all duration-200 hover:shadow-md ${getBorderColor()}`}>
+    <Card className={`relative overflow-hidden transition-all duration-200 hover:shadow-md ${getCardStyle()}`}>
       <CardContent className="p-4 flex flex-col justify-between h-full gap-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground truncate">
+          <span className="text-[11.5px] font-bold uppercase tracking-wider text-muted-foreground truncate">
             {title}
           </span>
-          {icon && <div className="text-muted-foreground/70 shrink-0">{icon}</div>}
+          {icon && (
+            <div className="h-8 w-8 rounded-xl bg-[var(--secondary)] flex items-center justify-center shrink-0">
+              {icon}
+            </div>
+          )}
         </div>
 
         <div className="flex items-baseline justify-between gap-2 mt-1">
-          <div className="text-2xl font-bold tracking-tight text-foreground">{value}</div>
+          <div className="text-2xl font-black tracking-tight text-foreground tabular-nums">{value}</div>
           {getTrendBadge()}
         </div>
 
         {subtitle && (
-          <div className="text-[11px] text-muted-foreground mt-0.5 truncate">{subtitle}</div>
+          <div className="text-[11.5px] text-muted-foreground mt-0.5 truncate">{subtitle}</div>
         )}
       </CardContent>
     </Card>

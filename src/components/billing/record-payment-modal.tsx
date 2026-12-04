@@ -77,7 +77,7 @@ function RecordPaymentForm({
   return (
     <form onSubmit={handleSubmit} className="space-y-4 pt-2">
       {balanceDue > 0 && (
-        <div className="p-3 bg-gradient-to-r from-amber-50 to-amber-100/60 dark:from-amber-950/40 dark:to-slate-900 border border-amber-200 dark:border-amber-800/60 rounded-xl flex items-center justify-between text-xs shadow-xs">
+        <div className="p-3 bg-gradient-to-r from-amber-50 to-amber-100/60 dark:from-amber-950/40 dark:to-[#280D14] border border-amber-200 dark:border-amber-800/60 rounded-xl flex items-center justify-between text-xs shadow-xs">
           <div>
             <span className="text-amber-800 dark:text-amber-300 font-bold block">Current Running Bill Balance:</span>
             <span className="text-[11px] text-amber-700/80 dark:text-amber-400">
@@ -117,7 +117,7 @@ function RecordPaymentForm({
               <button
                 type="button"
                 onClick={() => setAmount((balanceDue * 0.5).toFixed(2))}
-                className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 border border-indigo-200 dark:border-indigo-800 transition"
+                className="text-[10.5px] font-bold px-2 py-0.5 rounded-md bg-red-50 dark:bg-red-950/60 text-red-700 dark:text-red-300 hover:bg-red-100 border border-red-200 dark:border-red-800 transition"
               >
                 50% ({(balanceDue * 0.5).toFixed(0)})
               </button>
@@ -156,8 +156,8 @@ function RecordPaymentForm({
 
         {/* Projected Remaining Balance Indicator */}
         {balanceDue > 0 && parsedAmount > 0 && (
-          <div className="mt-2 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs">
-            <span className="text-slate-600 dark:text-slate-400 font-medium">
+          <div className="mt-2 p-2.5 rounded-lg bg-slate-50 dark:bg-[#160B0E] border border-slate-200 dark:border-[#341B21] flex items-center justify-between text-xs">
+            <span className="text-slate-600 dark:text-[#E6CA8B]/80 font-medium">
               {isPartial ? "Remaining Balance to Collect Later:" : "Balance After This Payment:"}
             </span>
             <span className={`font-mono font-bold ${projectedRemaining > 0 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"}`}>

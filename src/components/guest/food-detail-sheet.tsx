@@ -81,7 +81,7 @@ export function FoodDetailSheet({
         </div>
 
         {/* Food Cover Image Banner */}
-        <div className="relative h-52 sm:h-60 w-full bg-slate-900 shrink-0 overflow-hidden">
+        <div className="relative h-52 sm:h-60 w-full bg-[#18080C] shrink-0 overflow-hidden">
           <img
             src={foodImage}
             alt={item.name}

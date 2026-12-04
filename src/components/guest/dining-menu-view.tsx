@@ -163,14 +163,14 @@ export function DiningMenuView({
   return (
     <div className="space-y-5 pb-36">
       {/* ── 1. RESTAURANT HERO HEADER ── */}
-      <div className="relative overflow-hidden bg-[#0B1526] text-white">
+      <div className="relative overflow-hidden bg-[#18080C] text-white">
         <div className="absolute inset-0 z-0">
           <img
             src={headerCover}
             alt={restaurant.name}
             className="w-full h-full object-cover object-center opacity-30 mix-blend-luminosity"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0B1526] via-[#0B1526]/80 to-[#0B1526]/40" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#18080C] via-[#18080C]/80 to-[#18080C]/40" />
         </div>
 
         <div className="relative z-10 px-5 pt-6 pb-6 space-y-3.5">
@@ -247,7 +247,7 @@ export function DiningMenuView({
               onClick={() => setSelectedCategory("ALL")}
               className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-transform duration-75 active:scale-95 select-none ${
                 selectedCategory === "ALL"
-                  ? "bg-[#0B1526] text-[#E4C980] border border-[#D4AF37]/50 shadow-xs"
+                  ? "bg-[#18080C] text-[#E4C980] border border-[#D4AF37]/50 shadow-xs"
                   : "bg-white text-slate-700 border border-[#EAE3D2] hover:bg-slate-50"
               }`}
             >

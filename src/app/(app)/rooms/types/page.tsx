@@ -195,6 +195,11 @@ export default function RoomTypesPage() {
         ]}
         actions={
           <div className="flex items-center gap-2">
+            <Link href="/rooms/pricing">
+              <Button variant="outline" size="sm">
+                Date &amp; Range Pricing
+              </Button>
+            </Link>
             <Link href="/rooms">
               <Button variant="outline" size="sm">
                 <ArrowLeft className="h-4 w-4 mr-1.5" />
@@ -228,7 +233,7 @@ export default function RoomTypesPage() {
             <div key={type.id} className="stayhub-card p-5 flex flex-col justify-between hover:shadow-md transition-shadow">
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-indigo-50 text-[var(--primary)] border border-indigo-200">
+                  <span className="font-mono text-xs font-bold px-2 py-0.5 rounded bg-red-50 text-[var(--primary)] border border-red-200">
                     {type.code}
                   </span>
                   <span className="text-xs text-[var(--foreground-muted)]">

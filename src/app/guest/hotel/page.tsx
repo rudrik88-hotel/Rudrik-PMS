@@ -34,19 +34,19 @@ export default async function GuestHotelPage() {
     : [];
 
   const defaultAmenities = [
-    { title: "24/7 Front Desk Concierge", desc: "Round-the-clock guest support and inquiries.", icon: PhoneCall, color: "from-indigo-500 to-purple-600", bg: "from-indigo-50/80 via-white to-purple-50/30", border: "border-indigo-200/90", topBar: "from-indigo-400 to-purple-600" },
-    { title: "High-Speed Fiber Wi-Fi", desc: "Seamless connectivity across all rooms and public areas.", icon: Wifi, color: "from-sky-500 to-blue-600", bg: "from-sky-50/80 via-white to-sky-50/30", border: "border-sky-200/90", topBar: "from-sky-400 to-blue-600" },
+    { title: "24/7 Front Desk Concierge", desc: "Round-the-clock guest support and inquiries.", icon: PhoneCall, color: "from-[#881326] to-[#A4243B]", bg: "from-red-50/80 via-white to-purple-50/30", border: "border-red-200/90", topBar: "from-red-400 to-rose-600" },
+    { title: "High-Speed Fiber Wi-Fi", desc: "Seamless connectivity across all rooms and public areas.", icon: Wifi, color: "from-rose-500 to-rose-600", bg: "from-rose-50/80 via-white to-rose-50/30", border: "border-rose-200/90", topBar: "from-rose-400 to-rose-600" },
     { title: "On-Site Fine Dining & Lounge", desc: "Curated culinary experiences and premium beverages.", icon: UtensilsCrossed, color: "from-amber-500 to-amber-600", bg: "from-amber-50/80 via-white to-amber-50/30", border: "border-amber-200/90", topBar: "from-amber-400 to-amber-600" },
-    { title: "Daily Housekeeping & Turndown", desc: "Attentive room cleaning and linen replenishment.", icon: Sparkles, color: "from-emerald-500 to-teal-600", bg: "from-emerald-50/80 via-white to-emerald-50/30", border: "border-emerald-200/90", topBar: "from-emerald-400 to-teal-600" },
-    { title: "Valet Parking & Luggage Care", desc: "Complimentary valet parking and secure bag storage.", icon: Car, color: "from-teal-500 to-cyan-600", bg: "from-teal-50/80 via-white to-teal-50/30", border: "border-teal-200/90", topBar: "from-teal-400 to-cyan-600" },
+    { title: "Daily Housekeeping & Turndown", desc: "Attentive room cleaning and linen replenishment.", icon: Sparkles, color: "from-[#881326] to-[#A4243B]", bg: "from-red-50/80 via-white to-rose-50/30", border: "border-red-200/90", topBar: "from-red-400 to-rose-600" },
+    { title: "Valet Parking & Luggage Care", desc: "Complimentary valet parking and secure bag storage.", icon: Car, color: "from-rose-500 to-cyan-600", bg: "from-rose-50/80 via-white to-rose-50/30", border: "border-rose-200/90", topBar: "from-rose-400 to-cyan-600" },
     { title: "Express Check-In & Check-Out", desc: "Frictionless digital check-in and room billing.", icon: ShieldCheck, color: "from-purple-500 to-pink-600", bg: "from-purple-50/80 via-white to-pink-50/30", border: "border-purple-200/90", topBar: "from-purple-400 to-pink-600" },
   ];
 
   return (
     <div className="space-y-5 pb-28">
       {/* ── 1. EDITORIAL HEADER BANNER ── */}
-      <div className="relative overflow-hidden bg-[#0B1526] text-white">
-        <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#0B1526] via-[#111D31] to-[#0B1526]">
+      <div className="relative overflow-hidden bg-[#18080C] text-white">
+        <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#18080C] via-[#280D14] to-[#18080C]">
           <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-[#D4AF37]/10 blur-3xl pointer-events-none" />
           <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-amber-500/5 blur-2xl pointer-events-none" />
         </div>
@@ -118,7 +118,7 @@ export default async function GuestHotelPage() {
               <span className="text-slate-900 font-bold">{session?.check_in_time || "14:00"}</span>
             </div>
             <div className="p-3 rounded-2xl bg-white/90 border border-amber-200/80 space-y-0.5 shadow-2xs">
-              <span className="text-[10px] text-sky-800 uppercase font-bold block font-serif">
+              <span className="text-[10px] text-rose-800 uppercase font-bold block font-serif">
                 Standard Check-Out
               </span>
               <span className="text-slate-900 font-bold">{session?.check_out_time || "11:00 AM"}</span>
@@ -128,14 +128,14 @@ export default async function GuestHotelPage() {
 
         {/* ── 3. WI-FI CARD ── */}
         {session?.wifi_ssid && (
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-sky-50/80 via-white to-sky-50/30 border border-sky-200/90 flex items-center justify-between shadow-2xs relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-400 via-sky-500 to-blue-600" />
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-rose-50/80 via-white to-rose-50/30 border border-rose-200/90 flex items-center justify-between shadow-2xs relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-400 via-rose-500 to-rose-600" />
             <div className="flex items-center gap-3 pt-0.5">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-md shadow-sky-500/25 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-rose-400 to-rose-600 text-white shadow-md shadow-rose-500/25 flex items-center justify-center">
                 <Wifi className="w-5 h-5" />
               </div>
               <div className="space-y-0.5">
-                <span className="text-[10px] text-sky-800 uppercase font-bold font-serif">High-Speed Wi-Fi</span>
+                <span className="text-[10px] text-rose-800 uppercase font-bold font-serif">High-Speed Wi-Fi</span>
                 <h3 className="text-xs font-bold text-slate-900 font-mono">{session.wifi_ssid}</h3>
               </div>
             </div>
@@ -220,7 +220,7 @@ export default async function GuestHotelPage() {
         {session?.phone && (
           <a
             href={`tel:${session.phone}`}
-            className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#0B1526] via-[#111D31] to-[#0B1526] hover:brightness-110 border border-[#D4AF37]/35 text-[#E4C980] font-bold text-xs flex items-center justify-center gap-2 shadow-md transition active:scale-95 duration-75 tap-active"
+            className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#18080C] via-[#280D14] to-[#18080C] hover:brightness-110 border border-[#D4AF37]/35 text-[#E4C980] font-bold text-xs flex items-center justify-center gap-2 shadow-md transition active:scale-95 duration-75 tap-active"
           >
             <PhoneCall className="w-4 h-4 text-[#D4AF37]" />
             <span>Contact Concierge Desk ({session.phone})</span>

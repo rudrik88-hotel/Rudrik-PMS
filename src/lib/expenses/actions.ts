@@ -36,34 +36,109 @@ interface ActionResponse<T = unknown> {
  */
 async function authenticatePropertySession(_propertyId?: string) {
   const supabase = await createClient();
-  const {
-    data: { user },
-    error: authError,
-  } = await supabase.auth.getUser();
+  let userId: string | undefined;
+  let userEmail: string | undefined;
 
-  if (authError || !user) {
-    return { supabase, user: null, profile: null, error: "Authentication required" };
+  try {
+    const { data: claimsData } = await supabase.auth.getClaims();
+    const claims = claimsData?.claims as { sub?: string; email?: string } | undefined;
+    userId = claims?.sub;
+    userEmail = claims?.email;
+  } catch {
+    // Fallback to getUser below
   }
 
-  // Fetch profile and active membership
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("id, first_name, last_name, email")
-    .eq("id", user.id)
-    .maybeSingle();
+  if (!userId) {
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser();
 
-  const { data: membership } = await supabase
-    .from("organization_members")
-    .select("id, role, is_active")
-    .eq("profile_id", user.id)
-    .eq("is_active", true)
-    .maybeSingle();
+    if (authError || !user) {
+      return { supabase, user: null, profile: null, error: "Authentication required" };
+    }
+    userId = user.id;
+    userEmail = user.email;
+  }
+
+  // Fetch profile and active membership in parallel
+  const [{ data: profile }, { data: membership }] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select("id, first_name, last_name, email")
+      .eq("id", userId)
+      .maybeSingle(),
+    supabase
+      .from("organization_members")
+      .select("id, role, is_active")
+      .eq("profile_id", userId)
+      .eq("is_active", true)
+      .maybeSingle(),
+  ]);
 
   const userName = profile
     ? `${profile.first_name || ""} ${profile.last_name || ""}`.trim() || profile.email
-    : user.email || "Staff";
+    : userEmail || "Staff";
 
-  return { supabase, user, profile, membership, userName, error: null };
+  return {
+    supabase,
+    user: { id: userId, email: userEmail },
+    profile,
+    membership,
+    userName,
+    error: null,
+  };
+}
+
+/**
+ * Combined Expense Workspace Loader: fetches ledger, analytics, and form options
+ * in ONE authenticated Server Action round-trip instead of 3 serial calls.
+ */
+export async function fetchExpenseWorkspaceBundleAction(
+  propertyId: string,
+  params: ExpenseFilterParams
+): Promise<
+  ActionResponse<{
+    ledger: ExpensePaginationResult;
+    analytics: ExpenseAnalyticsData;
+    formOptions: {
+      categories: ExpenseCategory[];
+      suppliers: Array<{ id: string; name: string; supplier_code: string | null }>;
+      departments: Array<{ id: string; name: string; department_code: string | null }>;
+    };
+  }>
+> {
+  try {
+    const { supabase, error } = await authenticatePropertySession(propertyId);
+    if (error || !supabase) return { success: false, error: error || "Unauthorized" };
+
+    const [ledger, analytics, categories, suppliers, departments] = await Promise.all([
+      getHotelExpenses(supabase, propertyId, params),
+      getExpenseSummaryAnalytics(supabase, propertyId, {
+        preset: params.preset,
+        startDate: params.startDate,
+        endDate: params.endDate,
+      }),
+      getExpenseCategories(supabase, propertyId),
+      getSuppliersList(supabase, propertyId),
+      getStaffDepartmentsList(supabase, propertyId),
+    ]);
+
+    return {
+      success: true,
+      data: {
+        ledger,
+        analytics,
+        formOptions: { categories, suppliers, departments },
+      },
+    };
+  } catch (err) {
+    console.error("fetchExpenseWorkspaceBundleAction error:", err);
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to load expenses workspace",
+    };
+  }
 }
 
 /**

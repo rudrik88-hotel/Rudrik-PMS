@@ -96,10 +96,10 @@ export function RoomKpiGrid({
       subtext: stats.inactive > 0 ? `${stats.inactive} Deactivated` : "All Configured",
       badge: "100%",
       icon: BedDouble,
-      accentGradient: "from-indigo-500 via-blue-500 to-indigo-600",
-      iconBg: "bg-indigo-50 border-indigo-100 text-indigo-600",
-      iconColor: "text-indigo-600",
-      activeRing: "ring-2 ring-indigo-500 border-indigo-400 bg-gradient-to-b from-indigo-50/50 to-white",
+      accentGradient: "from-red-500 via-rose-500 to-rose-600",
+      iconBg: "bg-red-50 border-red-100 text-red-600",
+      iconColor: "text-red-600",
+      activeRing: "ring-2 ring-red-500 border-red-400 bg-gradient-to-b from-red-50/50 to-white",
       activeGlow: "shadow-[0_8px_20px_rgba(79,70,229,0.15)]",
     },
     {
@@ -109,10 +109,10 @@ export function RoomKpiGrid({
       subtext: "Ready for Check-In",
       badge: `${availPct}%`,
       icon: DoorOpen,
-      accentGradient: "from-emerald-400 via-teal-500 to-emerald-600",
+      accentGradient: "from-red-400 via-red-500 to-rose-600",
       iconBg: "bg-emerald-50 border-emerald-100 text-emerald-600",
       iconColor: "text-emerald-600",
-      activeRing: "ring-2 ring-emerald-500 border-emerald-400 bg-gradient-to-b from-emerald-50/50 to-white",
+      activeRing: "ring-2 ring-red-500 border-red-400 bg-gradient-to-b from-red-50/50 to-white",
       activeGlow: "shadow-[0_8px_20px_rgba(16,185,129,0.15)]",
     },
     {
@@ -122,7 +122,7 @@ export function RoomKpiGrid({
       subtext: "Active In-House Stays",
       badge: `${occPct}%`,
       icon: Users,
-      accentGradient: "from-purple-500 via-violet-500 to-fuchsia-600",
+      accentGradient: "from-purple-500 via-rose-500 to-fuchsia-600",
       iconBg: "bg-purple-50 border-purple-100 text-purple-600",
       iconColor: "text-purple-600",
       activeRing: "ring-2 ring-purple-500 border-purple-400 bg-gradient-to-b from-purple-50/50 to-white",
@@ -148,10 +148,10 @@ export function RoomKpiGrid({
       subtext: "HK In-Progress",
       badge: `${stats.inspected} insp`,
       icon: AlertTriangle,
-      accentGradient: "from-sky-400 via-cyan-500 to-blue-600",
-      iconBg: "bg-sky-50 border-sky-100 text-sky-600",
-      iconColor: "text-sky-600",
-      activeRing: "ring-2 ring-sky-500 border-sky-400 bg-gradient-to-b from-sky-50/50 to-white",
+      accentGradient: "from-rose-400 via-cyan-500 to-rose-600",
+      iconBg: "bg-rose-50 border-rose-100 text-rose-600",
+      iconColor: "text-rose-600",
+      activeRing: "ring-2 ring-rose-500 border-rose-400 bg-gradient-to-b from-rose-50/50 to-white",
       activeGlow: "shadow-[0_8px_20px_rgba(14,165,233,0.15)]",
     },
     {
@@ -238,7 +238,7 @@ export function RoomKpiGrid({
                 className={cn(
                   "text-[10px] font-extrabold px-1.5 py-0.5 rounded-full border shadow-2xs",
                   isActive
-                    ? "bg-slate-900 text-white border-slate-900"
+                    ? "bg-[#18080C] text-white border-[#18080C]"
                     : "bg-slate-100 text-slate-600 border-slate-200/70 group-hover:bg-slate-200"
                 )}
               >

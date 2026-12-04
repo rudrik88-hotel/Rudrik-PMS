@@ -107,7 +107,7 @@ export function BookingSourceBadge({ source, className }: BookingSourceBadgeProp
     switch (source) {
       case "WEBSITE":
       case "OTA":
-        return <Globe className="h-3 w-3 mr-1 text-blue-500 inline-block" />;
+        return <Globe className="h-3 w-3 mr-1 text-rose-500 inline-block" />;
       case "PHONE":
         return <Phone className="h-3 w-3 mr-1 text-emerald-500 inline-block" />;
       case "EMAIL":
@@ -117,7 +117,7 @@ export function BookingSourceBadge({ source, className }: BookingSourceBadgeProp
       case "WALK_IN":
       case "DIRECT":
       default:
-        return <UserCheck className="h-3 w-3 mr-1 text-indigo-500 inline-block" />;
+        return <UserCheck className="h-3 w-3 mr-1 text-red-500 inline-block" />;
     }
   };
 

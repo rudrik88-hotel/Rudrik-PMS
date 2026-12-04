@@ -4,7 +4,7 @@ import { getFolioById, getFolioCharges, getFolioPayments, getFolioRefunds, getFo
 import { FolioDetailView } from '@/components/billing/folio-detail-view';
 
 export const metadata: Metadata = {
-  title: 'Folio Details | StayHub Billing',
+  title: 'Folio Details | Rudrik Hotel PMS',
   description: 'Manage guest folio charges, adjustments, payments, refunds and invoice generation.',
 };
 

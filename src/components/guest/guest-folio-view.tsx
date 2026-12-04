@@ -54,7 +54,7 @@ export function GuestFolioView({ folioContext, session }: GuestFolioViewProps) {
           </div>
           <Link
             href="/guest/home"
-            className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#0B1526] hover:bg-[#111D31] text-[#E4C980] border border-[#D4AF37]/35 text-xs font-semibold transition"
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#18080C] hover:bg-[#280D14] text-[#E4C980] border border-[#D4AF37]/35 text-xs font-semibold transition"
           >
             Return to Guest Home
           </Link>
@@ -71,12 +71,12 @@ export function GuestFolioView({ folioContext, session }: GuestFolioViewProps) {
   const getChargeIcon = (type: string) => {
     switch (type) {
       case "ROOM":
-        return <BedDouble className="w-4 h-4 text-indigo-600" />;
+        return <BedDouble className="w-4 h-4 text-red-600" />;
       case "ROOM_SERVICE":
       case "RESTAURANT":
         return <UtensilsCrossed className="w-4 h-4 text-[#D4AF37]" />;
       case "LAUNDRY":
-        return <Shirt className="w-4 h-4 text-indigo-600" />;
+        return <Shirt className="w-4 h-4 text-red-600" />;
       case "SPA":
         return <Flower2 className="w-4 h-4 text-pink-600" />;
       case "TRANSPORT":
@@ -94,8 +94,8 @@ export function GuestFolioView({ folioContext, session }: GuestFolioViewProps) {
   return (
     <div className="space-y-5 pb-28">
       {/* ── 1. EDITORIAL HEADER BANNER ── */}
-      <div className="relative overflow-hidden bg-[#0B1526] text-white">
-        <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#0B1526] via-[#111D31] to-[#0B1526]">
+      <div className="relative overflow-hidden bg-[#18080C] text-white">
+        <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#18080C] via-[#280D14] to-[#18080C]">
           <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-[#D4AF37]/10 blur-3xl pointer-events-none" />
           <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-amber-500/5 blur-2xl pointer-events-none" />
         </div>
@@ -137,12 +137,12 @@ export function GuestFolioView({ folioContext, session }: GuestFolioViewProps) {
         {/* ── 2. AUTHORITATIVE BALANCE DUE HERO CARD ── */}
         <div className={`p-6 rounded-3xl border text-center space-y-3 shadow-md relative overflow-hidden ${
           isSettled
-            ? "bg-gradient-to-br from-emerald-50 via-white to-teal-50 border-emerald-200"
+            ? "bg-gradient-to-br from-red-50 via-white to-rose-50 border-red-200"
             : "bg-gradient-to-br from-amber-50 via-white to-amber-100/50 border-amber-300"
         }`}>
           <div className={`absolute top-0 left-0 right-0 h-1.5 ${
             isSettled
-              ? "bg-gradient-to-r from-emerald-400 via-emerald-500 to-teal-600"
+              ? "bg-gradient-to-r from-red-400 via-rose-500 to-rose-600"
               : "bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600"
           }`} />
 
@@ -234,18 +234,18 @@ export function GuestFolioView({ folioContext, session }: GuestFolioViewProps) {
               {/* Room Charges Group */}
               {roomCharges.length > 0 && (
                 <div className="space-y-2">
-                  <span className="text-[10px] font-bold text-indigo-800 uppercase tracking-wider px-1 font-serif">
+                  <span className="text-[10px] font-bold text-red-800 uppercase tracking-wider px-1 font-serif">
                     Accommodation ({roomCharges.length})
                   </span>
                   <div className="space-y-2">
                     {roomCharges.map((charge) => (
                       <div
                         key={charge.id}
-                        className="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50/70 via-white to-indigo-50/30 border border-indigo-200/90 flex items-center justify-between gap-3 shadow-2xs relative overflow-hidden"
+                        className="p-3.5 rounded-2xl bg-gradient-to-br from-red-50/70 via-white to-rose-50/30 border border-red-200/90 flex items-center justify-between gap-3 shadow-2xs relative overflow-hidden"
                       >
-                        <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-indigo-400 to-violet-600" />
+                        <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-red-400 to-rose-600" />
                         <div className="flex items-start gap-3 min-w-0 pt-0.5">
-                          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white shadow-xs flex items-center justify-center shrink-0 mt-0.5">
+                          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#881326] to-[#A4243B] text-white shadow-xs flex items-center justify-center shrink-0 mt-0.5">
                             <BedDouble className="w-4 h-4 text-white" />
                           </div>
                           <div className="space-y-0.5 min-w-0">
@@ -368,11 +368,11 @@ export function GuestFolioView({ folioContext, session }: GuestFolioViewProps) {
               {folioContext.payments.map((payment) => (
                 <div
                   key={payment.id}
-                  className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50/70 via-white to-emerald-50/30 border border-emerald-200/90 flex items-center justify-between gap-3 shadow-2xs relative overflow-hidden"
+                  className="p-3.5 rounded-2xl bg-gradient-to-br from-red-50/70 via-white to-rose-50/30 border border-red-200/90 flex items-center justify-between gap-3 shadow-2xs relative overflow-hidden"
                 >
-                  <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-emerald-400 to-teal-600" />
+                  <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-red-400 to-rose-600" />
                   <div className="flex items-center gap-3 pt-0.5">
-                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-xs flex items-center justify-center shrink-0">
+                    <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-red-400 to-rose-600 text-white shadow-xs flex items-center justify-center shrink-0">
                       <CreditCard className="w-4 h-4 text-white" />
                     </div>
                     <div className="space-y-0.5">

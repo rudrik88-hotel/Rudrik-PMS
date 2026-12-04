@@ -86,7 +86,7 @@ export function GuestLookup({
   return (
     <div ref={containerRef} className={cn("relative w-full space-y-1.5", className)}>
       {selectedGuest ? (
-        <div className="p-3 bg-indigo-50/60 rounded-[var(--radius-lg)] border border-indigo-200 flex items-center justify-between gap-3">
+        <div className="p-3 bg-red-50/60 rounded-[var(--radius-lg)] border border-red-200 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <Avatar
               name={`${selectedGuest.first_name} ${selectedGuest.last_name}`}
@@ -139,7 +139,7 @@ export function GuestLookup({
                   variant="ghost"
                   size="sm"
                   onClick={onCreateNew}
-                  className="h-7 text-xs text-indigo-600 hover:text-indigo-800 gap-1 px-2"
+                  className="h-7 text-xs text-red-600 hover:text-red-800 gap-1 px-2"
                 >
                   <UserPlus className="h-3 w-3" />
                   <span>New Guest</span>

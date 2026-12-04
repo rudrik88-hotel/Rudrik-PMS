@@ -337,19 +337,19 @@ export function BookingMonthlyCalendar({
     <div className="space-y-4 w-full max-w-full overflow-hidden">
       {/* ── 1. UNIFIED LUXURY COMMAND CENTER HERO ── */}
       <div
-        className="w-full rounded-2xl p-4 sm:p-5 shadow-2xl text-white relative overflow-hidden border border-white/15"
+        className="w-full rounded-2xl p-4 sm:p-5 shadow-2xl text-white relative overflow-hidden border border-[#E6CA8B]/20"
         style={{
-          background: "linear-gradient(135deg, #091224 0%, #0F1D38 45%, #14244A 100%)",
+          background: "linear-gradient(135deg, #18080C 0%, #280D14 45%, #421420 100%)",
         }}
       >
         {/* Ambient glows */}
         <div
           className="absolute -top-16 -right-16 h-56 w-56 rounded-full pointer-events-none opacity-25"
-          style={{ background: "radial-gradient(circle, #D4AF37 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, #C8233E 0%, transparent 70%)" }}
         />
         <div
-          className="absolute -bottom-16 -left-16 h-56 w-56 rounded-full pointer-events-none opacity-20"
-          style={{ background: "radial-gradient(circle, #6366F1 0%, transparent 70%)" }}
+          className="absolute -bottom-16 -left-16 h-56 w-56 rounded-full pointer-events-none opacity-25"
+          style={{ background: "radial-gradient(circle, #881326 0%, transparent 70%)" }}
         />
 
         <div className="relative z-10 space-y-3.5">
@@ -476,7 +476,7 @@ export function BookingMonthlyCalendar({
                 placeholder="Search guest, room #, conf..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-1 text-xs bg-white/10 hover:bg-white/15 focus:bg-slate-950 border border-white/20 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/60 rounded-xl h-8 transition"
+                className="w-full pl-8 pr-3 py-1 text-xs bg-white/10 hover:bg-white/15 focus:bg-[#0D0608] border border-white/20 text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400/60 rounded-xl h-8 transition"
               />
             </div>
 
@@ -485,7 +485,7 @@ export function BookingMonthlyCalendar({
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="w-full h-8 px-2.5 rounded-xl text-xs font-bold bg-slate-900 border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-amber-400/60 cursor-pointer"
+                className="w-full h-8 px-2.5 rounded-xl text-xs font-bold bg-[#18080C] border border-white/20 text-white focus:outline-none focus:ring-2 focus:ring-amber-400/60 cursor-pointer"
               >
                 <option value="ALL">All Reservation Statuses</option>
                 <option value="CONFIRMED">Confirmed Only</option>
@@ -521,20 +521,20 @@ export function BookingMonthlyCalendar({
           {/* ── LEFT COLUMN: CALENDAR GRID + OPERATIONS DOCK (7-8 COLS) ── */}
           <div className="lg:col-span-7 xl:col-span-8 w-full min-w-0 space-y-4">
             {/* Calendar Grid Card */}
-            <div className="w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xl overflow-hidden">
+            <div className="w-full rounded-2xl bg-white dark:bg-[#160B0E] border border-slate-200/90 dark:border-[#341B21] shadow-xl overflow-hidden">
             {/* Weekdays Header Strip */}
-            <div className="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-slate-100 via-slate-50 to-slate-100 dark:from-slate-800/90 dark:via-slate-800/60 dark:to-slate-800/90 text-center text-[10.5px] font-black uppercase tracking-wider py-2.5">
+            <div className="grid grid-cols-7 border-b border-slate-200 dark:border-[#341B21] bg-gradient-to-r from-slate-100 via-slate-50 to-slate-100 dark:from-slate-800/90 dark:via-slate-800/60 dark:to-[#34101A]/90 text-center text-[10.5px] font-black uppercase tracking-wider py-2.5">
               <span className="text-rose-600 dark:text-rose-400">Sun</span>
-              <span className="text-slate-700 dark:text-slate-300">Mon</span>
-              <span className="text-slate-700 dark:text-slate-300">Tue</span>
-              <span className="text-slate-700 dark:text-slate-300">Wed</span>
-              <span className="text-slate-700 dark:text-slate-300">Thu</span>
-              <span className="text-slate-700 dark:text-slate-300">Fri</span>
+              <span className="text-slate-700 dark:text-[#F3E7CC]/85">Mon</span>
+              <span className="text-slate-700 dark:text-[#F3E7CC]/85">Tue</span>
+              <span className="text-slate-700 dark:text-[#F3E7CC]/85">Wed</span>
+              <span className="text-slate-700 dark:text-[#F3E7CC]/85">Thu</span>
+              <span className="text-slate-700 dark:text-[#F3E7CC]/85">Fri</span>
               <span className="text-amber-600 dark:text-amber-400">Sat</span>
             </div>
 
             {/* 7-Column Day Card Matrix */}
-            <div className="grid grid-cols-7 gap-1.5 p-2 bg-slate-50/80 dark:bg-slate-950/50">
+            <div className="grid grid-cols-7 gap-1.5 p-2 bg-slate-50/80 dark:bg-[#120407]/50">
               {calendarDays.map((cell) => {
                 const dayData = bookingsByDate[cell.dateStr] || {
                   arrivals: [],
@@ -562,8 +562,8 @@ export function BookingMonthlyCalendar({
                     className={cn(
                       "min-h-[88px] p-2 rounded-xl transition-all duration-150 cursor-pointer flex flex-col justify-between group relative select-none border",
                       !cell.isCurrentMonth
-                        ? "bg-slate-100/40 dark:bg-slate-900/30 border-transparent opacity-40 hover:opacity-80"
-                        : "bg-white dark:bg-slate-800/90 border-slate-200/80 dark:border-slate-700/60 hover:border-amber-300 hover:shadow-xs",
+                        ? "bg-slate-100/40 dark:bg-[#160B0E]/30 border-transparent opacity-40 hover:opacity-80"
+                        : "bg-white dark:bg-[#241116]/90 border-slate-200/80 dark:border-[#4D2831]/60 hover:border-amber-300 hover:shadow-xs",
                       cell.isSelected &&
                         "border-2 border-amber-500 bg-gradient-to-b from-amber-50/90 via-white to-amber-50/40 dark:from-amber-950/70 dark:via-slate-800 dark:to-amber-950/50 shadow-md shadow-amber-500/15 scale-[1.01] z-10",
                       cell.isToday && !cell.isSelected && "border-amber-400 bg-amber-50/25 dark:bg-amber-950/20"
@@ -577,8 +577,8 @@ export function BookingMonthlyCalendar({
                           cell.isToday
                             ? "bg-amber-500 text-slate-950 font-black shadow-xs ring-2 ring-amber-400/40"
                             : cell.isSelected
-                            ? "bg-slate-950 dark:bg-white text-white dark:text-slate-950 font-black shadow-xs"
-                            : "text-slate-800 dark:text-slate-200 group-hover:text-amber-600 dark:group-hover:text-amber-400"
+                            ? "bg-[#0D0608] dark:bg-white text-white dark:text-slate-950 font-black shadow-xs"
+                            : "text-slate-800 dark:text-[#F3E7CC] group-hover:text-amber-600 dark:group-hover:text-amber-400"
                         )}
                       >
                         {cell.dayNum}
@@ -592,7 +592,7 @@ export function BookingMonthlyCalendar({
                           {dayData.departures.length > 0 && (
                             <span className="h-1.5 w-1.5 rounded-full bg-rose-500 shadow-xs" title={`${dayData.departures.length} departures`} />
                           )}
-                          <span className="text-[9px] font-black px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600">
+                          <span className="text-[9px] font-black px-1.5 py-0.2 rounded-full bg-slate-100 dark:bg-[#30171D] text-slate-700 dark:text-[#F3E7CC] border border-slate-200 dark:border-[#4D2831]">
                             {totalBookingsCount}
                           </span>
                         </div>
@@ -618,10 +618,10 @@ export function BookingMonthlyCalendar({
                             className={cn(
                               "px-1.5 py-0.5 rounded-md text-[9px] font-black truncate flex items-center gap-1 border shadow-2xs transition-all hover:scale-[1.02]",
                               type === "arrival"
-                                ? "bg-gradient-to-r from-emerald-50 to-emerald-100/80 dark:from-emerald-950/80 dark:to-emerald-900/60 text-emerald-900 dark:text-emerald-300 border-emerald-300/80 dark:border-emerald-800"
+                                ? "bg-gradient-to-r from-red-50 to-rose-100/80 dark:from-red-950/80 dark:to-rose-900/60 text-red-900 dark:text-red-300 border-red-300/80 dark:border-red-800"
                                 : type === "departure"
                                 ? "bg-gradient-to-r from-rose-50 to-rose-100/80 dark:from-rose-950/80 dark:to-rose-900/60 text-rose-900 dark:text-rose-300 border-rose-300/80 dark:border-rose-800"
-                                : "bg-gradient-to-r from-indigo-50 to-indigo-100/80 dark:from-indigo-950/80 dark:to-indigo-900/60 text-indigo-900 dark:text-indigo-300 border-indigo-300/80 dark:border-indigo-800"
+                                : "bg-gradient-to-r from-red-50 to-rose-100/80 dark:from-red-950/80 dark:to-rose-900/60 text-red-900 dark:text-red-300 border-red-300/80 dark:border-red-800"
                             )}
                             title={`${guestName} (Room ${roomNo}) - ${res.status}`}
                           >
@@ -632,7 +632,7 @@ export function BookingMonthlyCalendar({
                                   ? "bg-emerald-500 animate-pulse"
                                   : type === "departure"
                                   ? "bg-rose-500"
-                                  : "bg-indigo-500"
+                                  : "bg-red-500"
                               )}
                             />
                             <span className="font-mono font-black text-[8.5px] px-0.5 rounded bg-black/5 dark:bg-white/10 shrink-0">
@@ -654,7 +654,7 @@ export function BookingMonthlyCalendar({
                     </div>
 
                     {/* Bottom Day Indicator Pills */}
-                    <div className="flex items-center justify-between text-[8px] font-extrabold text-slate-400 pt-0.5 border-t border-slate-100 dark:border-slate-700/60">
+                    <div className="flex items-center justify-between text-[8px] font-extrabold text-slate-400 pt-0.5 border-t border-slate-100 dark:border-[#4D2831]/60">
                       <span className="text-emerald-600 dark:text-emerald-400">
                         {dayData.arrivals.length > 0 ? `↓ ${dayData.arrivals.length} In` : ""}
                       </span>
@@ -669,9 +669,9 @@ export function BookingMonthlyCalendar({
           </div>
 
           {/* ── HOTEL OPERATIONS & INVENTORY INTELLIGENCE DOCK (BELOW CALENDAR) ── */}
-          <div className="w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-xl space-y-4">
+          <div className="w-full rounded-2xl bg-white dark:bg-[#160B0E] border border-slate-200/90 dark:border-[#341B21] p-4 sm:p-5 shadow-xl space-y-4">
             {/* Dock Header */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-slate-800">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-100 dark:border-[#341B21]">
               <div className="flex items-center gap-2.5">
                 <div className="h-8 w-8 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center font-black">
                   <Flame className="h-4 w-4 text-amber-500" />
@@ -695,13 +695,13 @@ export function BookingMonthlyCalendar({
                   </Button>
                 </Link>
                 <Link href="/housekeeping">
-                  <Button variant="outline" size="sm" className="h-7 px-2.5 text-[11px] font-bold rounded-lg border-indigo-300 text-indigo-800 hover:bg-indigo-50 dark:border-indigo-800 dark:text-indigo-300">
+                  <Button variant="outline" size="sm" className="h-7 px-2.5 text-[11px] font-bold rounded-lg border-red-300 text-red-800 hover:bg-red-50 dark:border-red-800 dark:text-red-300">
                     <Sparkles className="h-3 w-3 mr-1" />
                     Housekeeping
                   </Button>
                 </Link>
                 <Link href="/bookings/calendar">
-                  <Button variant="outline" size="sm" className="h-7 px-2.5 text-[11px] font-bold rounded-lg border-slate-300 text-slate-800 hover:bg-slate-100 dark:border-slate-700 dark:text-slate-200">
+                  <Button variant="outline" size="sm" className="h-7 px-2.5 text-[11px] font-bold rounded-lg border-slate-300 text-slate-800 hover:bg-slate-100 dark:border-[#4D2831] dark:text-[#F3E7CC]">
                     <LayoutGrid className="h-3 w-3 mr-1" />
                     Tape Chart
                   </Button>
@@ -712,7 +712,7 @@ export function BookingMonthlyCalendar({
             {/* 4 Colorful Operational Metric Cards */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {/* Arrivals Card */}
-              <div className="p-3.5 rounded-xl bg-gradient-to-br from-emerald-500/10 via-emerald-500/5 to-transparent border border-emerald-500/30 space-y-1 shadow-2xs">
+              <div className="p-3.5 rounded-xl bg-gradient-to-br from-red-500/10 via-rose-500/5 to-transparent border border-red-500/30 space-y-1 shadow-2xs">
                 <div className="flex items-center justify-between text-emerald-800 dark:text-emerald-300">
                   <span className="text-[10px] font-black uppercase tracking-wider">Arrivals</span>
                   <LogIn className="h-3.5 w-3.5" />
@@ -726,7 +726,7 @@ export function BookingMonthlyCalendar({
               </div>
 
               {/* Departures Card */}
-              <div className="p-3.5 rounded-xl bg-gradient-to-br from-rose-500/10 via-rose-500/5 to-transparent border border-rose-500/30 space-y-1 shadow-2xs">
+              <div className="p-3.5 rounded-xl bg-gradient-to-br from-rose-500/10 via-rose-500/5 to-transparent border border-emerald-500/30 space-y-1 shadow-2xs">
                 <div className="flex items-center justify-between text-rose-800 dark:text-rose-300">
                   <span className="text-[10px] font-black uppercase tracking-wider">Departures</span>
                   <LogOut className="h-3.5 w-3.5" />
@@ -740,15 +740,15 @@ export function BookingMonthlyCalendar({
               </div>
 
               {/* In-House Card */}
-              <div className="p-3.5 rounded-xl bg-gradient-to-br from-indigo-500/10 via-indigo-500/5 to-transparent border border-indigo-500/30 space-y-1 shadow-2xs">
-                <div className="flex items-center justify-between text-indigo-800 dark:text-indigo-300">
+              <div className="p-3.5 rounded-xl bg-gradient-to-br from-red-500/10 via-red-500/5 to-transparent border border-red-500/30 space-y-1 shadow-2xs">
+                <div className="flex items-center justify-between text-red-800 dark:text-red-300">
                   <span className="text-[10px] font-black uppercase tracking-wider">In-House</span>
                   <BedDouble className="h-3.5 w-3.5" />
                 </div>
-                <div className="text-xl font-black text-indigo-900 dark:text-indigo-200 font-mono">
+                <div className="text-xl font-black text-red-900 dark:text-red-200 font-mono">
                   {selectedDayData.inHouse.length}
                 </div>
-                <div className="text-[10px] text-indigo-700 dark:text-indigo-400 font-medium">
+                <div className="text-[10px] text-red-700 dark:text-red-400 font-medium">
                   Active guest stays in rooms
                 </div>
               </div>
@@ -769,8 +769,8 @@ export function BookingMonthlyCalendar({
             </div>
 
             {/* Room Demand & Category Distribution */}
-            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/80 dark:border-slate-700/80 space-y-2">
-              <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-slate-300">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-[#241116]/60 border border-slate-200/80 dark:border-[#4D2831]/80 space-y-2">
+              <div className="flex items-center justify-between text-[11px] font-bold text-slate-700 dark:text-[#F3E7CC]/85">
                 <span className="flex items-center gap-1.5">
                   <Layers className="h-3.5 w-3.5 text-amber-500" />
                   <span>Room Type Distribution in Current View</span>
@@ -793,17 +793,17 @@ export function BookingMonthlyCalendar({
                 ).slice(0, 3).map(([typeName, count], idx) => {
                   const colors = [
                     "bg-amber-500 text-amber-900 border-amber-300",
-                    "bg-indigo-500 text-indigo-900 border-indigo-300",
+                    "bg-red-500 text-red-900 border-red-300",
                     "bg-emerald-500 text-emerald-900 border-emerald-300",
                   ];
                   return (
                     <div
                       key={typeName}
-                      className="p-2 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-between"
+                      className="p-2 rounded-lg bg-white dark:bg-[#160B0E] border border-slate-200 dark:border-[#4D2831] flex items-center justify-between"
                     >
                       <div className="flex items-center gap-1.5 truncate">
                         <span className={cn("h-2 w-2 rounded-full", colors[idx % colors.length].split(" ")[0])} />
-                        <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 truncate">{typeName}</span>
+                        <span className="text-[11px] font-bold text-slate-800 dark:text-[#F3E7CC] truncate">{typeName}</span>
                       </div>
                       <span className="font-mono font-black text-xs text-slate-900 dark:text-white pl-2">
                         {count} {count === 1 ? "stay" : "stays"}
@@ -819,9 +819,9 @@ export function BookingMonthlyCalendar({
           {/* ── RIGHT COLUMN: SELECTED DATE & BOOKINGS INSPECTOR (4-5 COLS) ── */}
           <div className="lg:col-span-5 xl:col-span-4 w-full min-w-0 space-y-3 sticky top-4">
             {/* Selected Date Header Card */}
-            <div className="w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 p-4 shadow-xl space-y-3">
+            <div className="w-full rounded-2xl bg-white dark:bg-[#160B0E] border border-slate-200/90 dark:border-[#341B21] p-4 shadow-xl space-y-3">
               {/* Day Navigation & Title */}
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#341B21]">
                 <div className="flex items-center gap-2.5">
                   <div className="h-9 w-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center font-black shadow-md shadow-amber-500/20 shrink-0">
                     <CalendarDays className="h-4 w-4" />
@@ -841,12 +841,12 @@ export function BookingMonthlyCalendar({
                 </div>
 
                 {/* Day Navigation Buttons */}
-                <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
+                <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#241116] p-1 rounded-xl border border-slate-200 dark:border-[#4D2831]">
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={handlePrevDay}
-                    className="h-6 w-6 p-0 text-slate-600 dark:text-slate-300 hover:text-slate-900 rounded-lg"
+                    className="h-6 w-6 p-0 text-slate-600 dark:text-[#F3E7CC]/85 hover:text-slate-900 rounded-lg"
                     title="Previous Day"
                   >
                     <ChevronLeft className="h-3.5 w-3.5" />
@@ -855,7 +855,7 @@ export function BookingMonthlyCalendar({
                     variant="ghost"
                     size="sm"
                     onClick={handleNextDay}
-                    className="h-6 w-6 p-0 text-slate-600 dark:text-slate-300 hover:text-slate-900 rounded-lg"
+                    className="h-6 w-6 p-0 text-slate-600 dark:text-[#F3E7CC]/85 hover:text-slate-900 rounded-lg"
                     title="Next Day"
                   >
                     <ChevronRight className="h-3.5 w-3.5" />
@@ -864,14 +864,14 @@ export function BookingMonthlyCalendar({
               </div>
 
               {/* Day Sub-Filter Tabs */}
-              <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700 text-[10.5px] font-black">
+              <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#241116] border border-slate-200/80 dark:border-[#4D2831] text-[10.5px] font-black">
                 <button
                   type="button"
                   onClick={() => setDayTabFilter("ALL")}
                   className={cn(
                     "py-1 rounded-lg transition text-center",
                     dayTabFilter === "ALL"
-                      ? "bg-white dark:bg-slate-700 text-slate-950 dark:text-white shadow-xs"
+                      ? "bg-white dark:bg-[#30171D] text-slate-950 dark:text-white shadow-xs"
                       : "text-slate-500 hover:text-slate-900"
                   )}
                 >
@@ -893,10 +893,10 @@ export function BookingMonthlyCalendar({
                   type="button"
                   onClick={() => setDayTabFilter("IN_HOUSE")}
                   className={cn(
-                    "py-1 rounded-lg transition text-center text-indigo-700 dark:text-indigo-400",
+                    "py-1 rounded-lg transition text-center text-red-700 dark:text-red-400",
                     dayTabFilter === "IN_HOUSE"
-                      ? "bg-indigo-600 text-white font-black shadow-xs"
-                      : "hover:bg-indigo-50/50"
+                      ? "bg-red-600 text-white font-black shadow-xs"
+                      : "hover:bg-red-50/50"
                   )}
                 >
                   Stay ({selectedDayData.inHouse.length})
@@ -919,10 +919,10 @@ export function BookingMonthlyCalendar({
               <div className="space-y-2.5 max-h-[460px] overflow-y-auto pr-1">
                 {filteredDayBookings.length === 0 ? (
                   <div className="py-8 text-center space-y-2">
-                    <div className="h-10 w-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400 mx-auto flex items-center justify-center">
+                    <div className="h-10 w-10 rounded-xl bg-slate-100 dark:bg-[#241116] text-slate-400 mx-auto flex items-center justify-center">
                       <BedDouble className="h-5 w-5" />
                     </div>
-                    <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    <h4 className="text-xs font-bold text-slate-800 dark:text-[#F3E7CC]">
                       No stays matching this filter
                     </h4>
                     <p className="text-[10.5px] text-slate-500">
@@ -952,7 +952,7 @@ export function BookingMonthlyCalendar({
                           "p-3 rounded-xl border transition-all cursor-pointer shadow-xs hover:shadow-md space-y-2",
                           isCardSelected
                             ? "bg-amber-50/50 dark:bg-amber-950/40 border-amber-500 ring-2 ring-amber-500/30"
-                            : "bg-slate-50/60 dark:bg-slate-800/50 border-slate-200 dark:border-slate-800 hover:border-amber-400"
+                            : "bg-slate-50/60 dark:bg-[#241116]/50 border-slate-200 dark:border-[#341B21] hover:border-amber-400"
                         )}
                       >
                         {/* Top: Role & Status */}
@@ -964,7 +964,7 @@ export function BookingMonthlyCalendar({
                                 ? "bg-emerald-100 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-300 border border-emerald-300/80"
                                 : role === "DEPARTURE"
                                 ? "bg-rose-100 dark:bg-rose-950/90 text-rose-800 dark:text-rose-300 border border-rose-300/80"
-                                : "bg-indigo-100 dark:bg-indigo-950/90 text-indigo-800 dark:text-indigo-300 border border-indigo-300/80"
+                                : "bg-red-100 dark:bg-red-950/90 text-red-800 dark:text-red-300 border border-red-300/80"
                             )}
                           >
                             <span className="h-1.5 w-1.5 rounded-full bg-current" />
@@ -994,15 +994,15 @@ export function BookingMonthlyCalendar({
                               #{res.confirmation_number}
                             </span>
                             <span>•</span>
-                            <span className="font-bold text-slate-800 dark:text-slate-200">
+                            <span className="font-bold text-slate-800 dark:text-[#F3E7CC]">
                               {roomNo ? `Room ${roomNo}` : "Unassigned"}
                             </span>
                           </div>
                         </div>
 
                         {/* Duration Strip */}
-                        <div className="px-2 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 flex items-center justify-between text-[10px]">
-                          <span className="text-slate-600 dark:text-slate-300">
+                        <div className="px-2 py-1 rounded-lg bg-white dark:bg-[#160B0E] border border-slate-200/70 dark:border-[#341B21] flex items-center justify-between text-[10px]">
+                          <span className="text-slate-600 dark:text-[#F3E7CC]/85">
                             {res.check_in_date} → {res.check_out_date}
                           </span>
                           <span className="font-bold text-amber-600 dark:text-amber-400">
@@ -1011,7 +1011,7 @@ export function BookingMonthlyCalendar({
                         </div>
 
                         {/* Actions */}
-                        <div className="flex items-center justify-end gap-1 pt-1.5 border-t border-slate-200/60 dark:border-slate-700/60">
+                        <div className="flex items-center justify-end gap-1 pt-1.5 border-t border-slate-200/60 dark:border-[#4D2831]/60">
                           {firstRoom && !firstRoom.room_number && (
                             <Button
                               size="sm"
@@ -1039,7 +1039,7 @@ export function BookingMonthlyCalendar({
                           <Link href={`/bookings/${res.id}`} onClick={(e) => e.stopPropagation()}>
                             <Button
                               size="sm"
-                              className="h-6 px-2.5 text-[10px] font-bold rounded-md bg-indigo-600 hover:bg-indigo-700 text-white gap-1"
+                              className="h-6 px-2.5 text-[10px] font-bold rounded-md bg-red-600 hover:bg-red-700 text-white gap-1"
                             >
                               <span>Inspect</span>
                               <ArrowRight className="h-2.5 w-2.5" />
@@ -1053,7 +1053,7 @@ export function BookingMonthlyCalendar({
               </div>
 
               {/* Bottom Quick Action */}
-              <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="pt-2 border-t border-slate-100 dark:border-[#341B21]">
                 <Link href={`/bookings/new?checkIn=${selectedDayStr}`} className="block">
                   <Button size="sm" className="w-full h-8 font-black bg-gradient-to-r from-amber-400 to-amber-500 hover:brightness-105 text-slate-950 rounded-xl text-xs">
                     + Create Booking for {selectedDay.toLocaleDateString("en-US", { month: "short", day: "numeric" })}
@@ -1067,8 +1067,8 @@ export function BookingMonthlyCalendar({
 
       {/* ── 3. 7-DAY WEEK VIEW (GRAPHICAL HORIZONTAL GANTT STRIP) ── */}
       {subView === "week" && (
-        <div className="w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-5 space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div className="w-full bg-white dark:bg-[#160B0E] rounded-2xl border border-slate-200 dark:border-[#341B21] shadow-xl p-5 space-y-4">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-[#341B21]">
             <div className="flex items-center gap-2.5">
               <div className="h-9 w-9 rounded-xl bg-amber-500/15 text-amber-500 flex items-center justify-center font-black">
                 <Columns className="h-5 w-5" />
@@ -1108,12 +1108,12 @@ export function BookingMonthlyCalendar({
                     "rounded-2xl border p-3 flex flex-col justify-between min-h-[320px] transition-all cursor-pointer shadow-xs hover:shadow-md",
                     col.isSelected
                       ? "bg-amber-50/50 dark:bg-amber-950/40 border-amber-500 ring-2 ring-amber-500/30"
-                      : "bg-slate-50/60 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 hover:border-slate-300",
+                      : "bg-slate-50/60 dark:bg-[#241116]/40 border-slate-200 dark:border-[#341B21] hover:border-slate-300",
                     col.isToday && "border-amber-400 bg-amber-50/20"
                   )}
                 >
                   {/* Header */}
-                  <div className="pb-2.5 border-b border-slate-200/60 dark:border-slate-700/60 text-center">
+                  <div className="pb-2.5 border-b border-slate-200/60 dark:border-[#4D2831]/60 text-center">
                     <div className="text-[10px] font-black uppercase tracking-wider text-slate-400">
                       {col.date.toLocaleDateString("en-US", { weekday: "short" })}
                     </div>
@@ -1123,8 +1123,8 @@ export function BookingMonthlyCalendar({
                         col.isToday
                           ? "bg-amber-500 text-slate-950 shadow-md ring-2 ring-amber-400/40"
                           : col.isSelected
-                          ? "bg-indigo-600 text-white font-black"
-                          : "text-slate-800 dark:text-slate-200"
+                          ? "bg-red-600 text-white font-black"
+                          : "text-slate-800 dark:text-[#F3E7CC]"
                       )}
                     >
                       {col.date.getDate()}
@@ -1152,7 +1152,7 @@ export function BookingMonthlyCalendar({
                               ? "bg-emerald-50 dark:bg-emerald-950/80 border-emerald-300/90 text-emerald-800 dark:text-emerald-300"
                               : type === "departure"
                               ? "bg-rose-50 dark:bg-rose-950/80 border-rose-300/90 text-rose-800 dark:text-rose-300"
-                              : "bg-indigo-50 dark:bg-indigo-950/80 border-indigo-300/90 text-indigo-800 dark:text-indigo-300"
+                              : "bg-red-50 dark:bg-red-950/80 border-red-300/90 text-red-800 dark:text-red-300"
                           )}
                         >
                           <div className="flex items-center justify-between">
@@ -1182,8 +1182,8 @@ export function BookingMonthlyCalendar({
 
       {/* ── 4. DAY OPERATIONS DESK (SWIMLANE WORKSTATION) ── */}
       {subView === "day" && (
-        <div className="w-full bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xl p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
+        <div className="w-full bg-white dark:bg-[#160B0E] rounded-2xl border border-slate-200 dark:border-[#341B21] shadow-xl p-5 space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-[#341B21]">
             <div>
               <h3 className="text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
                 <CalendarDays className="h-5 w-5 text-amber-500" />
@@ -1228,7 +1228,7 @@ export function BookingMonthlyCalendar({
                   {selectedDayData.arrivals.map((res) => (
                     <div
                       key={res.id}
-                      className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-emerald-200/80 dark:border-emerald-800 shadow-xs space-y-2"
+                      className="p-3.5 rounded-xl bg-white dark:bg-[#241116] border border-emerald-200/80 dark:border-emerald-800 shadow-xs space-y-2"
                     >
                       <div className="flex items-center justify-between">
                         <h4 className="text-xs font-bold text-slate-900 dark:text-white">
@@ -1240,7 +1240,7 @@ export function BookingMonthlyCalendar({
                         <span>Room {res.rooms?.[0]?.room_number || "Unassigned"}</span>
                         <span className="font-mono font-bold">{formatCurrency(res.total_amount, currency)}</span>
                       </div>
-                      <div className="flex items-center justify-end gap-1 pt-1 border-t border-slate-100 dark:border-slate-700">
+                      <div className="flex items-center justify-end gap-1 pt-1 border-t border-slate-100 dark:border-[#4D2831]">
                         <Link href={`/bookings/${res.id}`}>
                           <Button size="sm" variant="outline" className="h-6 px-2 text-[10px] font-bold">
                             View Folio
@@ -1254,9 +1254,9 @@ export function BookingMonthlyCalendar({
             </div>
 
             {/* In-House Column */}
-            <div className="rounded-2xl border border-indigo-200 dark:border-indigo-900/50 bg-indigo-50/30 dark:bg-indigo-950/20 p-4 space-y-3">
+            <div className="rounded-2xl border border-red-200 dark:border-red-900/50 bg-red-50/30 dark:bg-red-950/20 p-4 space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black text-indigo-800 dark:text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
+                <span className="text-xs font-black text-red-800 dark:text-red-300 uppercase tracking-wider flex items-center gap-1.5">
                   <BedDouble className="h-4 w-4" />
                   <span>In-House Stays ({selectedDayData.inHouse.length})</span>
                 </span>
@@ -1269,21 +1269,21 @@ export function BookingMonthlyCalendar({
                   {selectedDayData.inHouse.map((res) => (
                     <div
                       key={res.id}
-                      className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-indigo-200/80 dark:border-indigo-800 shadow-xs space-y-2"
+                      className="p-3.5 rounded-xl bg-white dark:bg-[#241116] border border-red-200/80 dark:border-red-800 shadow-xs space-y-2"
                     >
                       <div className="flex items-center justify-between">
                         <h4 className="text-xs font-bold text-slate-900 dark:text-white">
                           {res.primary_guest ? `${res.primary_guest.first_name} ${res.primary_guest.last_name}` : "Guest"}
                         </h4>
-                        <span className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                        <span className="font-mono text-xs font-bold text-red-600 dark:text-red-400">
                           Rm {res.rooms?.[0]?.room_number || "Unassigned"}
                         </span>
                       </div>
                       <div className="text-[11px] text-slate-500 flex items-center justify-between">
                         <span>Check-Out: {res.check_out_date}</span>
-                        <span className="font-bold text-slate-700 dark:text-slate-300">{res.nights || 1} Nights</span>
+                        <span className="font-bold text-slate-700 dark:text-[#F3E7CC]/85">{res.nights || 1} Nights</span>
                       </div>
-                      <div className="flex items-center justify-end gap-1 pt-1 border-t border-slate-100 dark:border-slate-700">
+                      <div className="flex items-center justify-end gap-1 pt-1 border-t border-slate-100 dark:border-[#4D2831]">
                         <Link href={`/bookings/${res.id}`}>
                           <Button size="sm" variant="outline" className="h-6 px-2 text-[10px] font-bold">
                             Stay Details
@@ -1312,7 +1312,7 @@ export function BookingMonthlyCalendar({
                   {selectedDayData.departures.map((res) => (
                     <div
                       key={res.id}
-                      className="p-3.5 rounded-xl bg-white dark:bg-slate-800 border border-rose-200/80 dark:border-rose-800 shadow-xs space-y-2"
+                      className="p-3.5 rounded-xl bg-white dark:bg-[#241116] border border-rose-200/80 dark:border-rose-800 shadow-xs space-y-2"
                     >
                       <div className="flex items-center justify-between">
                         <h4 className="text-xs font-bold text-slate-900 dark:text-white">
@@ -1324,7 +1324,7 @@ export function BookingMonthlyCalendar({
                         <span>Room {res.rooms?.[0]?.room_number || "Unassigned"}</span>
                         <span className="font-mono font-bold text-rose-600">{formatCurrency(res.total_amount, currency)}</span>
                       </div>
-                      <div className="flex items-center justify-end gap-1 pt-1 border-t border-slate-100 dark:border-slate-700">
+                      <div className="flex items-center justify-end gap-1 pt-1 border-t border-slate-100 dark:border-[#4D2831]">
                         <Link href={`/bookings/${res.id}`}>
                           <Button size="sm" variant="outline" className="h-6 px-2 text-[10px] font-bold">
                             Settle Folio

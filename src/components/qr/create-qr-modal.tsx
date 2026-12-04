@@ -131,7 +131,7 @@ export function CreateQrModal({
                 onClick={() => setQrType("HOTEL_GENERAL")}
                 className={`p-3 rounded-xl border text-xs font-bold flex flex-col items-center gap-1.5 transition-all ${
                   qrType === "HOTEL_GENERAL"
-                    ? "border-indigo-500/80 bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 shadow-xs"
+                    ? "border-red-500/80 bg-red-500/10 text-red-600 dark:text-red-400 shadow-xs"
                     : "border-border/80 text-muted-foreground hover:bg-secondary"
                 }`}
               >

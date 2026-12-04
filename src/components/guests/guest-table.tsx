@@ -40,7 +40,7 @@ export function GuestTable({
   return (
     <div className="space-y-3">
       {/* Table header row - visible on larger screens */}
-      <div className="hidden lg:grid grid-cols-[2fr_1.5fr_1fr_80px_1fr_1fr_1fr_100px] gap-4 px-5 py-2.5 bg-white rounded-xl border border-slate-200/80 text-[10.5px] font-bold uppercase tracking-wider text-slate-400 shadow-xs">
+      <div className="hidden lg:grid grid-cols-[2fr_1.5fr_1fr_80px_1fr_1fr_1fr_120px] gap-4 px-5 py-3.5 rounded-t-2xl bg-gradient-to-r from-[#6E0F1E] via-[#881326] to-[#A4243B] dark:from-[#3D101B] dark:via-[#581829] dark:to-[#722036] border-b-2 border-[#C59B4E] text-[11.5px] font-bold uppercase tracking-wider text-[#FFFBF4] shadow-sm">
         <span>Guest Profile</span>
         <span>Contact</span>
         <span>Nationality</span>
@@ -53,7 +53,7 @@ export function GuestTable({
 
       {/* Guest rows */}
       <div className="space-y-2">
-        {guests.map((guest) => {
+        {guests.map((guest, idx) => {
           const fullName = `${guest.title ? `${guest.title} ` : ""}${guest.first_name} ${guest.last_name}`;
           const isVip = Boolean(guest.stats?.isReturning || (guest.stats?.totalStays && guest.stats.totalStays > 1));
           const isInHouse = Boolean(guest.current_stay);
@@ -61,10 +61,12 @@ export function GuestTable({
           return (
             <div
               key={guest.id}
-              className={`group relative flex flex-col lg:grid lg:grid-cols-[2fr_1.5fr_1fr_80px_1fr_1fr_1fr_100px] gap-4 items-center px-5 py-4 bg-white rounded-2xl border transition-all duration-180 hover:shadow-md hover:border-indigo-200/60 hover:-translate-y-px ${
+              className={`group relative flex flex-col lg:grid lg:grid-cols-[2fr_1.5fr_1fr_80px_1fr_1fr_1fr_120px] gap-4 items-center px-5 py-4 rounded-2xl border transition-all duration-180 hover:shadow-md hover:border-[#C59B4E]/60 hover:-translate-y-px ${
                 isInHouse
-                  ? "border-violet-200/70 bg-gradient-to-r from-violet-50/40 via-white to-white"
-                  : "border-slate-200/80"
+                  ? "border-emerald-500/35 bg-gradient-to-r from-emerald-500/[0.08] via-[var(--card)] to-[var(--card)] border-l-4 border-l-emerald-500"
+                  : idx % 2 === 1
+                  ? "border-[var(--border)] bg-[#FDF4F5] dark:bg-[var(--card)]"
+                  : "border-[var(--border)] bg-[var(--card)]"
               }`}
             >
               {/* Guest avatar + name */}
@@ -85,17 +87,17 @@ export function GuestTable({
                   <div className="flex items-center gap-2 flex-wrap">
                     <Link
                       href={`/guests/${guest.id}`}
-                      className="font-bold text-sm text-slate-900 group-hover:text-indigo-600 transition-colors truncate max-w-[180px]"
+                      className="font-bold text-sm text-[var(--foreground)] group-hover:text-[var(--primary)] transition-colors truncate max-w-[180px]"
                     >
                       {fullName}
                     </Link>
                     {isVip && (
-                      <span className="shrink-0 text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700 border border-amber-300">
+                      <span className="shrink-0 text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
                         VIP
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] text-slate-400 truncate block">
+                  <span className="text-xs text-[var(--foreground-muted)] truncate block">
                     {guest.company_name || "Leisure Guest"}
                   </span>
                 </div>
@@ -104,35 +106,35 @@ export function GuestTable({
               {/* Contact */}
               <div className="hidden lg:block">
                 {guest.email ? (
-                  <div className="flex items-center gap-1.5 text-[11.5px] text-slate-600">
-                    <Mail className="h-3 w-3 text-slate-400 shrink-0" />
+                  <div className="flex items-center gap-1.5 text-xs text-[var(--foreground-muted)]">
+                    <Mail className="h-3.5 w-3.5 text-[#881326] dark:text-[#E6CA8B] shrink-0" />
                     <span className="truncate max-w-[180px]">{guest.email}</span>
                   </div>
                 ) : (
-                  <span className="text-slate-300 italic text-xs">No email</span>
+                  <span className="text-[var(--foreground-subtle)] italic text-xs">No email</span>
                 )}
                 {guest.phone && (
-                  <div className="flex items-center gap-1.5 text-[11px] text-slate-500 mt-0.5">
-                    <Phone className="h-3 w-3 text-slate-400 shrink-0" />
-                    <span className="font-mono">{guest.phone}</span>
+                  <div className="flex items-center gap-1.5 text-xs text-[var(--foreground)] mt-0.5">
+                    <Phone className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                    <span className="font-mono font-medium">{guest.phone}</span>
                   </div>
                 )}
               </div>
 
               {/* Nationality */}
               <div className="hidden lg:block">
-                <span className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                  <Globe className="h-3 w-3 text-slate-400" />
-                  {guest.nationality || "International"}
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#881326]/10 text-[#881326] dark:bg-[#C59B4E]/15 dark:text-[#E6CA8B] border border-[#881326]/20 dark:border-[#C59B4E]/25">
+                  <Globe className="h-3 w-3" />
+                  {guest.nationality || "Indian"}
                 </span>
               </div>
 
               {/* Stays */}
               <div className="hidden lg:flex flex-col items-center">
-                <span className="text-base font-black text-slate-900">
+                <span className="text-base font-black text-[var(--foreground)]">
                   {guest.stats?.totalStays || 0}
                 </span>
-                <span className="text-[10px] text-slate-400 font-medium leading-none">
+                <span className="text-[10.5px] text-[var(--foreground-muted)] font-medium leading-none">
                   {guest.stats?.totalNights ? `${guest.stats.totalNights}n` : "stays"}
                 </span>
               </div>
@@ -140,8 +142,8 @@ export function GuestTable({
               {/* Last Visit */}
               <div className="hidden lg:block">
                 {guest.stats?.lastVisitDate ? (
-                  <div className="flex items-center gap-1.5 text-xs text-slate-600">
-                    <Calendar className="h-3.5 w-3.5 text-slate-400" />
+                  <div className="flex items-center gap-1.5 text-xs text-[var(--foreground-muted)]">
+                    <Calendar className="h-3.5 w-3.5 text-[#C59B4E]" />
                     <span className="font-medium">
                       {new Date(guest.stats.lastVisitDate).toLocaleDateString("en-IN", {
                         month: "short",
@@ -151,7 +153,7 @@ export function GuestTable({
                     </span>
                   </div>
                 ) : (
-                  <span className="text-slate-300 italic text-[11px]">First visit</span>
+                  <span className="text-[var(--foreground-subtle)] italic text-xs">First visit</span>
                 )}
               </div>
 
@@ -160,17 +162,17 @@ export function GuestTable({
                 {guest.current_stay ? (
                   <Link
                     href={`/front-desk/stays/${guest.current_stay.id}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[11px] font-bold bg-violet-600 text-white hover:bg-violet-700 transition-colors shadow-sm shadow-violet-200"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:opacity-95 transition-all shadow-sm"
                   >
                     <span className="relative flex h-1.5 w-1.5">
                       <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-70" />
                       <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-white" />
                     </span>
-                    <BedDouble className="h-3 w-3" />
+                    <BedDouble className="h-3.5 w-3.5" />
                     Room {guest.current_stay.room_number}
                   </Link>
                 ) : (
-                  <span className="text-slate-300 text-sm">—</span>
+                  <span className="text-[var(--foreground-subtle)] text-sm">—</span>
                 )}
               </div>
 
@@ -180,23 +182,23 @@ export function GuestTable({
               </div>
 
               {/* Actions */}
-              <div className="flex items-center justify-end gap-1.5 lg:ml-auto w-full lg:w-auto mt-2 lg:mt-0">
+              <div className="flex items-center justify-end gap-2 lg:ml-auto w-full lg:w-auto mt-2 lg:mt-0">
                 <Link href={`/guests/${guest.id}`}>
                   <Button
                     variant="outline"
                     size="sm"
-                    className="h-8 px-3 text-[11px] font-semibold text-slate-700 hover:text-indigo-600 hover:border-indigo-300 hover:bg-indigo-50 gap-1.5 rounded-xl transition-all"
+                    className="h-9 px-3.5 text-xs font-bold gap-1.5 rounded-xl"
                   >
                     <Eye className="h-3.5 w-3.5" />
-                    <span className="hidden sm:inline">Profile</span>
+                    <span>View</span>
                   </Button>
                 </Link>
 
                 <Link href={`/guests/${guest.id}/edit`}>
                   <Button
                     variant="ghost"
-                    size="sm"
-                    className="h-8 w-8 p-0 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-xl"
+                    size="icon-sm"
+                    className="h-9 w-9 p-0 rounded-xl"
                     title="Edit Guest Profile"
                   >
                     <Edit2 className="h-3.5 w-3.5" />
@@ -210,16 +212,16 @@ export function GuestTable({
 
       {/* Pagination */}
       <div className="flex items-center justify-between px-1 pt-1">
-        <span className="text-xs text-slate-500">
+        <span className="text-xs text-[var(--foreground-muted)]">
           Showing{" "}
-          <span className="font-semibold text-slate-700">
+          <span className="font-semibold text-[var(--foreground)]">
             {total === 0 ? 0 : (page - 1) * pageSize + 1}
           </span>{" "}
           to{" "}
-          <span className="font-semibold text-slate-700">
+          <span className="font-semibold text-[var(--foreground)]">
             {Math.min(page * pageSize, total)}
           </span>{" "}
-          of <span className="font-semibold text-slate-700">{total}</span> guests
+          of <span className="font-semibold text-[var(--foreground)]">{total}</span> guests
         </span>
 
         <div className="flex items-center gap-1.5">
@@ -228,12 +230,12 @@ export function GuestTable({
             size="sm"
             onClick={() => onPageChange(page - 1)}
             disabled={page <= 1}
-            className="h-8 px-2.5 text-xs gap-1 rounded-xl"
+            className="h-9 px-3 text-xs gap-1 rounded-xl"
           >
             <ChevronLeft className="h-3.5 w-3.5" />
             <span className="hidden sm:inline">Previous</span>
           </Button>
-          <span className="text-xs font-bold text-slate-700 px-2">
+          <span className="text-xs font-bold text-[var(--foreground)] px-2">
             {page} / {totalPages}
           </span>
           <Button
@@ -241,7 +243,7 @@ export function GuestTable({
             size="sm"
             onClick={() => onPageChange(page + 1)}
             disabled={page >= totalPages}
-            className="h-8 px-2.5 text-xs gap-1 rounded-xl"
+            className="h-9 px-3 text-xs gap-1 rounded-xl"
           >
             <span className="hidden sm:inline">Next</span>
             <ChevronRight className="h-3.5 w-3.5" />

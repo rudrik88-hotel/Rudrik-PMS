@@ -50,7 +50,7 @@ export function FinancialOperatingSection({
         <CardHeader className="py-3 px-4 border-b border-border/50 bg-muted/20">
           <CardTitle className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+              <TrendingUp className="w-4 h-4 text-red-600 dark:text-red-400" />
               P&L Operating Equation
             </div>
             <span
@@ -148,7 +148,7 @@ export function FinancialOperatingSection({
               </div>
               <div className="w-full h-1.5 bg-muted rounded-full overflow-hidden">
                 <div
-                  className="h-full bg-gradient-to-r from-emerald-500 to-teal-400 rounded-full transition-all"
+                  className="h-full bg-gradient-to-r from-red-500 to-rose-400 rounded-full transition-all"
                   style={{ width: `${Math.min(100, Math.max(3, rev.percentage))}%` }}
                 />
               </div>
@@ -162,7 +162,7 @@ export function FinancialOperatingSection({
         <CardHeader className="py-3 px-4 border-b border-border/50 bg-muted/20">
           <CardTitle className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Wallet className="w-4 h-4 text-cyan-600 dark:text-cyan-400" />
+              <Wallet className="w-4 h-4 text-cyan-600 dark:text-rose-400" />
               Cash Collections & Receivables
             </div>
             <Link href="/billing">

@@ -87,7 +87,7 @@ export function EditStaffModal({
     <Modal open={isOpen} onClose={onClose} title={`Edit Staff: ${staff.employee_code}`}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <div className="p-3 text-xs bg-rose-500/10 border border-rose-500/30 text-rose-500 rounded-lg">
+          <div className="p-3 text-xs bg-rose-500/10 border border-emerald-500/30 text-rose-500 rounded-lg">
             {error}
           </div>
         )}

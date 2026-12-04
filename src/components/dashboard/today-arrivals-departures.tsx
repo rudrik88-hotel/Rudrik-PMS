@@ -50,27 +50,28 @@ export function TodayArrivalsDepartures({
   ];
 
   return (
-    <div className="group relative overflow-hidden rounded-2xl bg-white border border-slate-200/80 p-4 sm:p-4.5 shadow-[0_1px_4px_rgba(15,23,42,0.03)] hover:shadow-[0_6px_20px_rgba(15,23,42,0.06)] transition-all duration-200">
+    <div className="group relative overflow-hidden rounded-2xl bg-[var(--card)] border border-[var(--border)] p-4 sm:p-5 shadow-xs hover:shadow-md transition-all duration-200">
       {/* Card Header & Tabs */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 mb-3.5">
-        <div className="flex items-center gap-1 p-0.5 bg-slate-100/90 rounded-lg border border-slate-200/80 self-start">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div className="flex flex-wrap items-center gap-1.5 p-1.5 bg-[var(--secondary)] rounded-xl border border-[var(--border)] self-start">
           <button
+            type="button"
             onClick={() => setActiveTab("arrivals")}
             className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11.5px] font-bold transition-all",
+              "flex items-center gap-2 px-4 py-2 rounded-lg text-[13.5px] font-bold transition-all cursor-pointer",
               activeTab === "arrivals"
-                ? "bg-white text-indigo-700 shadow-2xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
-            <CalendarCheck className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Arrivals</span>
+            <CalendarCheck className="w-4 h-4" />
+            <span>Arriving Today</span>
             <span
               className={cn(
-                "px-1.5 py-0 rounded-full text-[9.5px] font-black",
+                "px-2 py-0.5 rounded-full text-xs font-bold",
                 activeTab === "arrivals"
-                  ? "bg-indigo-100 text-indigo-700"
-                  : "bg-slate-200 text-slate-700"
+                  ? "bg-white/20 text-white"
+                  : "bg-[var(--border)] text-[var(--foreground)]"
               )}
             >
               {arrivals.length}
@@ -78,22 +79,23 @@ export function TodayArrivalsDepartures({
           </button>
 
           <button
+            type="button"
             onClick={() => setActiveTab("departures")}
             className={cn(
-              "flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11.5px] font-bold transition-all",
+              "flex items-center gap-2 px-4 py-2 rounded-lg text-[13.5px] font-bold transition-all cursor-pointer",
               activeTab === "departures"
-                ? "bg-white text-amber-800 shadow-2xs"
-                : "text-slate-600 hover:text-slate-900"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
             )}
           >
-            <CalendarX className="w-3.5 h-3.5 text-amber-600" />
-            <span>Departures</span>
+            <CalendarX className="w-4 h-4" />
+            <span>Leaving Today</span>
             <span
               className={cn(
-                "px-1.5 py-0 rounded-full text-[9.5px] font-black",
+                "px-2 py-0.5 rounded-full text-xs font-bold",
                 activeTab === "departures"
-                  ? "bg-amber-100 text-amber-800"
-                  : "bg-slate-200 text-slate-700"
+                  ? "bg-white/20 text-white"
+                  : "bg-[var(--border)] text-[var(--foreground)]"
               )}
             >
               {departures.length}
@@ -103,7 +105,7 @@ export function TodayArrivalsDepartures({
 
         <Link
           href="/bookings"
-          className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100/80 px-2.5 py-1 rounded-lg border border-indigo-200/60 transition-all self-end sm:self-auto shadow-2xs"
+          className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 hover:text-red-700 bg-red-50/80 hover:bg-red-100/80 px-2.5 py-1 rounded-lg border border-red-200/60 transition-all self-end sm:self-auto shadow-2xs"
         >
           <span>All Bookings</span>
           <ArrowUpRight className="h-3 w-3" />
@@ -130,11 +132,11 @@ export function TodayArrivalsDepartures({
               {arrivals.map((arrival) => (
                 <div
                   key={arrival.id}
-                  className="group/item flex flex-col sm:flex-row sm:items-center justify-between p-2.5 sm:p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-indigo-50/30 hover:border-indigo-200 transition-all duration-150 gap-2.5 shadow-2xs"
+                  className="group/item flex flex-col sm:flex-row sm:items-center justify-between p-2.5 sm:p-3 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-red-50/30 hover:border-red-200 transition-all duration-150 gap-2.5 shadow-2xs"
                 >
                   <div className="flex items-center gap-2.5">
                     {/* Luxury Avatar Initial */}
-                    <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center font-black text-[11px] text-white shadow-2xs shrink-0 border border-indigo-300/40">
+                    <div className="h-8 w-8 rounded-lg bg-gradient-to-br from-[#881326] to-[#A4243B] flex items-center justify-center font-black text-[11px] text-white shadow-2xs shrink-0 border border-red-300/40">
                       {arrival.guestName.slice(0, 2).toUpperCase()}
                     </div>
                     <div>
@@ -148,7 +150,7 @@ export function TodayArrivalsDepartures({
                       </div>
                       <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5">
                         <span className="flex items-center gap-1 font-semibold text-slate-700">
-                          <BedDouble className="h-3 w-3 text-indigo-500" />
+                          <BedDouble className="h-3 w-3 text-red-500" />
                           {arrival.roomNumber ? `Room ${arrival.roomNumber}` : "Unassigned"}
                         </span>
                         <span className="text-slate-300">·</span>
@@ -168,7 +170,7 @@ export function TodayArrivalsDepartures({
                     <Link href={`/front-desk?action=checkin&id=${arrival.id}`}>
                       <Button
                         size="sm"
-                        className="h-7 px-2.5 text-[11px] font-bold rounded-lg gap-1 bg-gradient-to-r from-indigo-600 to-indigo-700 hover:from-indigo-700 hover:to-indigo-800 text-white shadow-2xs shadow-indigo-900/20"
+                        className="h-7 px-2.5 text-[11px] font-bold rounded-lg gap-1 bg-gradient-to-r from-red-600 to-rose-700 hover:from-red-700 hover:to-rose-800 text-white shadow-2xs shadow-red-900/20"
                       >
                         <LogIn className="w-3 h-3" />
                         <span>Check In</span>

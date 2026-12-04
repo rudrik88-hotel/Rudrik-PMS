@@ -127,30 +127,30 @@ export function InHouseTable({
                   </td>
 
                   {/* Actions */}
-                  <td className="py-3 px-4 text-right whitespace-nowrap">
-                    <div className="flex items-center justify-end gap-1.5">
+                  <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                    <div className="flex items-center justify-end gap-2">
                       <Button
                         variant="outline"
                         size="sm"
                         onClick={() => onReassignRoom(stay)}
-                        className="h-7 px-2 text-[11px] gap-1"
-                        title="Reassign Guest Room"
+                        className="h-9 px-3 text-xs gap-1.5"
+                        title="Change Guest Room"
                       >
-                        <ArrowRightLeft className="h-3 w-3" />
-                        Move Room
+                        <ArrowRightLeft className="h-3.5 w-3.5" />
+                        Change Room
                       </Button>
                       <Button
                         variant="primary"
                         size="sm"
                         onClick={() => onCheckOut(stay)}
-                        className="h-7 px-3 text-[11px] font-bold gap-1 shadow-xs bg-[var(--warning)] hover:opacity-95 text-white"
+                        className="h-9 px-4 text-xs font-bold gap-1.5 shadow-xs bg-[var(--warning)] hover:opacity-95 text-white"
                       >
-                        <LogOut className="h-3.5 w-3.5" />
+                        <LogOut className="h-4 w-4" />
                         Check Out
                       </Button>
                       <Link href={`/front-desk/stays/${stay.stayId}`}>
-                        <Button variant="ghost" size="sm" className="h-7 px-2 text-[11px]">
-                          Stay
+                        <Button variant="outline" size="sm" className="h-9 px-3 text-xs">
+                          Stay &amp; Bill
                         </Button>
                       </Link>
                     </div>

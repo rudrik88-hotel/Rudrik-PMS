@@ -98,7 +98,7 @@ export function OwnerExecutiveKpisView({
           <div
             className={`w-7 h-7 rounded-lg flex items-center justify-center ${
               isResultPos
-                ? "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
+                ? "bg-red-500/10 text-red-600 dark:text-red-400"
                 : "bg-amber-500/10 text-amber-600"
             }`}
           >
@@ -123,7 +123,7 @@ export function OwnerExecutiveKpisView({
           <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
             Occupancy Rate
           </span>
-          <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+          <div className="w-7 h-7 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center">
             <BedDouble className="w-3.5 h-3.5" />
           </div>
         </div>
@@ -161,7 +161,7 @@ export function OwnerExecutiveKpisView({
           <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
             RevPAR
           </span>
-          <div className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center">
+          <div className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-rose-400 flex items-center justify-center">
             <TrendingUp className="w-3.5 h-3.5" />
           </div>
         </div>

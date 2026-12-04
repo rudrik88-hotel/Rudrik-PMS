@@ -209,17 +209,17 @@ export function NotificationsDropdown() {
   const getIcon = (category: LiveNotificationItem["category"]) => {
     switch (category) {
       case "booking":
-        return <CalendarDays className="h-4 w-4 text-indigo-400" />;
+        return <CalendarDays className="h-4 w-4 text-emerald-400" />;
       case "service":
-        return <Bell className="h-4 w-4 text-amber-400" />;
+        return <Bell className="h-4 w-4 text-[#E6CA8B]" />;
       case "restaurant":
-        return <UtensilsCrossed className="h-4 w-4 text-emerald-400" />;
+        return <UtensilsCrossed className="h-4 w-4 text-teal-400" />;
       case "housekeeping":
-        return <Sparkles className="h-4 w-4 text-cyan-400" />;
+        return <Sparkles className="h-4 w-4 text-emerald-300" />;
       case "maintenance":
-        return <Wrench className="h-4 w-4 text-rose-400" />;
+        return <Wrench className="h-4 w-4 text-amber-400" />;
       case "billing":
-        return <CreditCard className="h-4 w-4 text-blue-400" />;
+        return <CreditCard className="h-4 w-4 text-[#E6CA8B]" />;
       default:
         return <Sparkles className="h-4 w-4 text-slate-400" />;
     }
@@ -228,17 +228,17 @@ export function NotificationsDropdown() {
   const getCategoryBadgeClass = (category: LiveNotificationItem["category"]) => {
     switch (category) {
       case "booking":
-        return "bg-indigo-500/15 text-indigo-300 border-indigo-500/30";
+        return "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
       case "service":
         return "bg-amber-500/15 text-amber-300 border-amber-500/30";
       case "restaurant":
-        return "bg-emerald-500/15 text-emerald-300 border-emerald-500/30";
+        return "bg-teal-500/15 text-teal-300 border-teal-500/30";
       case "housekeeping":
-        return "bg-cyan-500/15 text-cyan-300 border-cyan-500/30";
+        return "bg-emerald-500/15 text-emerald-200 border-emerald-500/30";
       case "maintenance":
-        return "bg-rose-500/15 text-rose-300 border-rose-500/30";
+        return "bg-amber-500/15 text-amber-200 border-amber-500/30";
       case "billing":
-        return "bg-blue-500/15 text-blue-300 border-blue-500/30";
+        return "bg-emerald-500/15 text-[#E6CA8B] border-[#E6CA8B]/30";
       default:
         return "bg-slate-500/15 text-slate-300 border-slate-500/30";
     }
@@ -260,14 +260,14 @@ export function NotificationsDropdown() {
         className={cn(
           "relative h-9.5 w-9.5 rounded-xl flex items-center justify-center border transition-all duration-150",
           "bg-white/[0.07] border-white/[0.12] text-slate-300 hover:text-white hover:bg-white/[0.12] shadow-inner",
-          isOpen && "bg-white/[0.14] text-white border-indigo-400 ring-2 ring-indigo-500/30"
+          isOpen && "bg-white/[0.14] text-white border-red-400 ring-2 ring-red-500/30"
         )}
       >
         <Bell className="h-4.5 w-4.5" />
         {unreadCount > 0 && (
           <span className="absolute top-1.5 right-1.5 flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500 ring-2 ring-[#08111F]" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#C8233E] opacity-75" />
+            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#C8233E] ring-2 ring-[#18080C]" />
           </span>
         )}
       </button>
@@ -276,12 +276,12 @@ export function NotificationsDropdown() {
         <div
           role="dialog"
           aria-label="Notifications panel"
-          className="absolute right-0 mt-2 w-84 sm:w-[420px] rounded-2xl bg-[#0A1124] border border-white/[0.14] shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 overflow-hidden backdrop-blur-2xl"
+          className="absolute right-0 mt-2 w-84 sm:w-[420px] rounded-2xl bg-[#18080C] border border-[#E6CA8B]/20 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 overflow-hidden backdrop-blur-2xl"
         >
           {/* Top Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08] bg-white/[0.03]">
             <div className="flex items-center gap-2.5">
-              <div className="h-7 w-7 rounded-lg bg-indigo-500/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+              <div className="h-7 w-7 rounded-lg bg-[#881326]/35 border border-[#E6CA8B]/30 flex items-center justify-center text-[#E6CA8B]">
                 <Bell className="h-3.5 w-3.5" />
               </div>
               <div>
@@ -290,7 +290,7 @@ export function NotificationsDropdown() {
                     Live Notifications
                   </h3>
                   {unreadCount > 0 ? (
-                    <span className="bg-rose-500/20 text-rose-400 border border-rose-500/30 text-[10.5px] font-bold px-2 py-0.2 rounded-full">
+                    <span className="bg-[#881326]/40 text-[#F3E7CC] border border-[#E6CA8B]/30 text-[10.5px] font-bold px-2 py-0.2 rounded-full">
                       {unreadCount} new
                     </span>
                   ) : (
@@ -309,14 +309,14 @@ export function NotificationsDropdown() {
                 title="Refresh notifications"
                 className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/[0.08] transition-colors"
               >
-                <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin text-indigo-400")} />
+                <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin text-[#E6CA8B]")} />
               </button>
 
               {unreadCount > 0 && (
                 <button
                   type="button"
                   onClick={markAllAsRead}
-                  className="text-[11.5px] font-bold text-indigo-400 hover:text-indigo-300 transition-colors flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/[0.06]"
+                  className="text-[11.5px] font-bold text-[#E6CA8B] hover:text-amber-200 transition-colors flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-white/[0.06]"
                 >
                   <Check className="h-3 w-3" />
                   Mark all read
@@ -333,7 +333,7 @@ export function NotificationsDropdown() {
               className={cn(
                 "px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap",
                 activeFilter === "ALL"
-                  ? "bg-indigo-600 text-white shadow-xs font-bold"
+                  ? "bg-[#881326] text-white shadow-xs font-bold"
                   : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]"
               )}
             >
@@ -345,7 +345,7 @@ export function NotificationsDropdown() {
               className={cn(
                 "px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap",
                 activeFilter === "UNREAD"
-                  ? "bg-indigo-600 text-white shadow-xs font-bold"
+                  ? "bg-[#881326] text-white shadow-xs font-bold"
                   : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]"
               )}
             >
@@ -357,7 +357,7 @@ export function NotificationsDropdown() {
               className={cn(
                 "px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap",
                 activeFilter === "BOOKINGS"
-                  ? "bg-indigo-600 text-white shadow-xs font-bold"
+                  ? "bg-[#881326] text-white shadow-xs font-bold"
                   : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]"
               )}
             >
@@ -369,7 +369,7 @@ export function NotificationsDropdown() {
               className={cn(
                 "px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap",
                 activeFilter === "SERVICES"
-                  ? "bg-indigo-600 text-white shadow-xs font-bold"
+                  ? "bg-[#881326] text-white shadow-xs font-bold"
                   : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]"
               )}
             >
@@ -381,7 +381,7 @@ export function NotificationsDropdown() {
               className={cn(
                 "px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap",
                 activeFilter === "OPERATIONS"
-                  ? "bg-indigo-600 text-white shadow-xs font-bold"
+                  ? "bg-[#881326] text-white shadow-xs font-bold"
                   : "text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]"
               )}
             >
@@ -393,7 +393,7 @@ export function NotificationsDropdown() {
           <div className="max-h-[390px] overflow-y-auto divide-y divide-white/[0.04]">
             {loading && notifications.length === 0 ? (
               <div className="py-12 text-center space-y-2">
-                <RefreshCw className="h-6 w-6 text-indigo-400 animate-spin mx-auto opacity-75" />
+                <RefreshCw className="h-6 w-6 text-red-400 animate-spin mx-auto opacity-75" />
                 <p className="text-[12.5px] font-medium text-slate-400">
                   Fetching latest hotel events...
                 </p>
@@ -469,7 +469,7 @@ export function NotificationsDropdown() {
 
                     {/* Unread indicator dot */}
                     {!isItemRead ? (
-                      <span className="h-2 w-2 rounded-full bg-indigo-500 shrink-0 self-center shadow-xs shadow-indigo-500 ring-2 ring-indigo-500/20" />
+                      <span className="h-2 w-2 rounded-full bg-red-500 shrink-0 self-center shadow-xs shadow-red-500 ring-2 ring-red-500/20" />
                     ) : (
                       <ArrowRight className="h-3 w-3 text-slate-600 opacity-0 group-hover:opacity-100 shrink-0 self-center transition-opacity" />
                     )}
@@ -490,7 +490,7 @@ export function NotificationsDropdown() {
               <button
                 type="button"
                 onClick={markAllAsRead}
-                className="text-[11px] font-bold text-indigo-400 hover:text-indigo-300 transition-colors cursor-pointer"
+                className="text-[11px] font-bold text-red-400 hover:text-red-300 transition-colors cursor-pointer"
               >
                 Mark all as read
               </button>

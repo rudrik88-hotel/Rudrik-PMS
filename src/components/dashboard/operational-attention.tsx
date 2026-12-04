@@ -15,8 +15,8 @@ interface OperationalAttentionProps {
 const severityConfig = {
   danger: {
     iconBg: "bg-rose-100 text-rose-600 border-rose-200",
-    iconColor: "#E11D48",
-    borderColor: "#E11D48",
+    iconColor: "#A4243B",
+    borderColor: "#A4243B",
     rowBg: "bg-rose-50/60 hover:bg-rose-50 border-rose-200/80",
     badgeBg: "bg-rose-100 text-rose-800 border-rose-200",
     icon: AlertCircle,
@@ -30,11 +30,11 @@ const severityConfig = {
     icon: AlertTriangle,
   },
   info: {
-    iconBg: "bg-sky-100 text-sky-700 border-sky-200",
+    iconBg: "bg-rose-100 text-rose-700 border-rose-200",
     iconColor: "#0284C7",
     borderColor: "#0EA5E9",
-    rowBg: "bg-sky-50/60 hover:bg-sky-50 border-sky-200/80",
-    badgeBg: "bg-sky-100 text-sky-800 border-sky-200",
+    rowBg: "bg-rose-50/60 hover:bg-rose-50 border-rose-200/80",
+    badgeBg: "bg-rose-100 text-rose-800 border-rose-200",
     icon: Info,
   },
 };

@@ -36,11 +36,11 @@ function getInitials(name: string): string {
 
 function getAvatarColor(name: string): string {
   const colors = [
-    "bg-[#5146E5]",   // brand indigo
-    "bg-[#6C5CE7]",   // brand violet
+    "bg-[#881326]",   // brand indigo
+    "bg-[#A4243B]",   // brand violet
     "bg-[#16A36A]",   // brand success green
     "bg-[#E7A51A]",   // brand warning amber
-    "bg-[#3B82F6]",   // brand info blue
+    "bg-[#6E1426]",   // brand burgundy rose
     "bg-[#E05252]",   // brand danger red
     "bg-[#D6A85A]",   // brand gold
     "bg-teal-600",

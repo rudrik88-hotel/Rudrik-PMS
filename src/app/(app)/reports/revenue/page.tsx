@@ -20,7 +20,7 @@ import { DollarSign, Percent, Receipt, CreditCard } from "lucide-react";
 
 export default function RevenueReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -32,6 +32,7 @@ export default function RevenueReportPage() {
   const [report, setReport] = React.useState<RevenueReportData | null>(null);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchRevenueReportAction(propertyId, {
@@ -51,6 +52,7 @@ export default function RevenueReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchRevenueReportAction(propertyId, {
           preset,
@@ -145,7 +147,7 @@ export default function RevenueReportPage() {
           value={formatCurrency(report?.summary.grossCharges.current, currency)}
           metric={report?.summary.grossCharges}
           subtitle="Total ledger items posted"
-          icon={<Receipt className="w-4 h-4 text-indigo-500" />}
+          icon={<Receipt className="w-4 h-4 text-red-500" />}
           variant="indigo"
         />
 
@@ -162,7 +164,7 @@ export default function RevenueReportPage() {
           value={formatCurrency(report?.summary.totalPayments.current, currency)}
           metric={report?.summary.totalPayments}
           subtitle="Completed settlements"
-          icon={<CreditCard className="w-4 h-4 text-blue-500" />}
+          icon={<CreditCard className="w-4 h-4 text-rose-500" />}
         />
       </div>
 
@@ -192,7 +194,7 @@ export default function RevenueReportPage() {
                     <td className="py-2 px-3 font-mono text-rose-600">-{formatCurrency(c.discountAmount, currency)}</td>
                     <td className="py-2 px-3 font-mono text-amber-600">{formatCurrency(c.taxAmount, currency)}</td>
                     <td className="py-2 px-3 font-mono font-bold text-foreground">{formatCurrency(c.netAmount, currency)}</td>
-                    <td className="py-2 px-4 text-right font-medium text-indigo-600">{c.percentage}%</td>
+                    <td className="py-2 px-4 text-right font-medium text-red-600">{c.percentage}%</td>
                   </tr>
                 ))
               ) : (

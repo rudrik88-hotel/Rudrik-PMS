@@ -46,7 +46,7 @@ export function BillingDashboardView({
           </Link>
           <Link href="/billing/invoices">
             <Button size="sm" variant="outline">
-              <FileText className="w-4 h-4 mr-1.5 text-indigo-500" />
+              <FileText className="w-4 h-4 mr-1.5 text-red-500" />
               Tax Invoices
             </Button>
           </Link>
@@ -186,12 +186,12 @@ export function BillingDashboardView({
         <div className="p-5 rounded-xl bg-card border shadow-xs space-y-4">
           <div className="flex items-center justify-between border-b pb-3">
             <div className="flex items-center gap-2">
-              <FileText className="w-4 h-4 text-indigo-500" />
+              <FileText className="w-4 h-4 text-red-500" />
               <h3 className="text-sm font-bold text-foreground">Recent Invoices</h3>
             </div>
             <Link
               href="/billing/invoices"
-              className="text-xs text-indigo-600 hover:text-indigo-700 font-semibold inline-flex items-center gap-1"
+              className="text-xs text-red-600 hover:text-red-700 font-semibold inline-flex items-center gap-1"
             >
               <span>View All</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -209,7 +209,7 @@ export function BillingDashboardView({
                   <div className="space-y-0.5">
                     <Link
                       href={`/billing/invoices/${inv.id}`}
-                      className="font-mono font-bold text-foreground hover:text-indigo-600 transition"
+                      className="font-mono font-bold text-foreground hover:text-red-600 transition"
                     >
                       {inv.invoice_number}
                     </Link>

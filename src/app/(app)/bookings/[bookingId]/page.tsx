@@ -129,7 +129,7 @@ export default function BookingDetailPage() {
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 py-7 border border-white/10"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >
@@ -374,7 +374,7 @@ export default function BookingDetailPage() {
 
                       <Link
                         href={`/front-desk/stays/${roomItem.stay.id}`}
-                        className="text-indigo-600 hover:text-indigo-800 font-medium inline-flex items-center gap-1 text-[11px]"
+                        className="text-red-600 hover:text-red-800 font-medium inline-flex items-center gap-1 text-[11px]"
                       >
                         <span>View Stay Console</span>
                         <ExternalLink className="h-3 w-3" />
@@ -385,7 +385,7 @@ export default function BookingDetailPage() {
                       <span>Not checked in yet</span>
                       <Link
                         href="/front-desk"
-                        className="text-indigo-600 hover:underline inline-flex items-center gap-1 text-[11px]"
+                        className="text-red-600 hover:underline inline-flex items-center gap-1 text-[11px]"
                       >
                         <span>Go to Front Desk Arrivals</span>
                         <ExternalLink className="h-3 w-3" />

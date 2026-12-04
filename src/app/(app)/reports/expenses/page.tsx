@@ -20,7 +20,7 @@ import { CreditCard, DollarSign, Clock, CheckCircle2 } from "lucide-react";
 
 export default function ExpenseReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -32,6 +32,7 @@ export default function ExpenseReportPage() {
   const [report, setReport] = React.useState<ExpenseReportData | null>(null);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchExpenseReportAction(propertyId, {
@@ -51,6 +52,7 @@ export default function ExpenseReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchExpenseReportAction(propertyId, {
           preset,
@@ -150,7 +152,7 @@ export default function ExpenseReportPage() {
           title="Approved & Reimbursed"
           value={formatCurrency(report?.summary.paidAmount, currency)}
           subtitle="Disbursed payments"
-          icon={<CheckCircle2 className="w-4 h-4 text-indigo-500" />}
+          icon={<CheckCircle2 className="w-4 h-4 text-red-500" />}
           variant="indigo"
         />
 
@@ -159,7 +161,7 @@ export default function ExpenseReportPage() {
           value={report?.summary.totalExpensesCount.current || 0}
           metric={report?.summary.totalExpensesCount}
           subtitle="Submitted claims"
-          icon={<CreditCard className="w-4 h-4 text-blue-500" />}
+          icon={<CreditCard className="w-4 h-4 text-rose-500" />}
         />
       </div>
 
@@ -185,7 +187,7 @@ export default function ExpenseReportPage() {
                     <td className="py-2 px-4 font-semibold text-foreground">{c.category}</td>
                     <td className="py-2 px-3 font-mono">{c.count}</td>
                     <td className="py-2 px-3 font-mono font-bold text-foreground">{formatCurrency(c.amount, currency)}</td>
-                    <td className="py-2 px-4 text-right font-medium text-indigo-600">{c.percentage}%</td>
+                    <td className="py-2 px-4 text-right font-medium text-red-600">{c.percentage}%</td>
                   </tr>
                 ))
               ) : (

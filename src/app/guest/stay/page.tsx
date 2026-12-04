@@ -61,7 +61,7 @@ export default async function GuestStayPage() {
         </div>
         <Link
           href="/guest/home"
-          className="inline-flex items-center justify-center py-3 px-6 rounded-2xl bg-[#0B1526] hover:bg-[#111D31] text-[#E4C980] border border-[#D4AF37]/35 font-semibold text-xs shadow-md transition active:scale-[0.98]"
+          className="inline-flex items-center justify-center py-3 px-6 rounded-2xl bg-[#18080C] hover:bg-[#280D14] text-[#E4C980] border border-[#D4AF37]/35 font-semibold text-xs shadow-md transition active:scale-[0.98]"
         >
           Return to Guest Home
         </Link>
@@ -82,8 +82,8 @@ export default async function GuestStayPage() {
       <GuestLiveRefresher />
 
       {/* ── 1. EDITORIAL HEADER BANNER ── */}
-      <div className="relative overflow-hidden bg-[#0B1526] text-white">
-        <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#0B1526] via-[#111D31] to-[#0B1526]">
+      <div className="relative overflow-hidden bg-[#18080C] text-white">
+        <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#18080C] via-[#280D14] to-[#18080C]">
           <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-[#D4AF37]/10 blur-3xl pointer-events-none" />
           <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-amber-500/5 blur-2xl pointer-events-none" />
         </div>
@@ -147,7 +147,7 @@ export default async function GuestStayPage() {
 
             <div className="grid grid-cols-3 gap-1 pt-1">
               <div className="text-center space-y-1">
-                <div className="h-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-teal-500" />
+                <div className="h-1.5 rounded-full bg-gradient-to-r from-red-500 to-rose-500" />
                 <span className="text-[9.5px] font-bold text-slate-800 block">Check-In</span>
                 <span className="text-[9px] text-slate-500 block">{session.check_in_time || "14:00"}</span>
               </div>
@@ -176,9 +176,9 @@ export default async function GuestStayPage() {
               </span>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50/80 via-white to-indigo-50/30 border border-indigo-200/80 space-y-1 shadow-2xs">
-              <span className="text-[10px] text-indigo-800 uppercase font-bold flex items-center gap-1.5 font-serif">
-                <Users className="w-3.5 h-3.5 text-indigo-600" />
+            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-red-50/80 via-white to-rose-50/30 border border-red-200/80 space-y-1 shadow-2xs">
+              <span className="text-[10px] text-red-800 uppercase font-bold flex items-center gap-1.5 font-serif">
+                <Users className="w-3.5 h-3.5 text-red-600" />
                 Party Size
               </span>
               <span className="text-slate-900 font-bold block text-xs">
@@ -190,7 +190,7 @@ export default async function GuestStayPage() {
 
           {/* Schedule Grid */}
           <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-emerald-50/80 via-white to-emerald-50/30 border border-emerald-200/80 space-y-1 shadow-2xs">
+            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-red-50/80 via-white to-rose-50/30 border border-red-200/80 space-y-1 shadow-2xs">
               <span className="text-[10px] text-emerald-800 uppercase font-bold flex items-center gap-1.5 font-serif">
                 <CalendarDays className="w-3.5 h-3.5 text-emerald-600" />
                 Check-In Date
@@ -200,9 +200,9 @@ export default async function GuestStayPage() {
               </span>
             </div>
 
-            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-sky-50/80 via-white to-sky-50/30 border border-sky-200/80 space-y-1 shadow-2xs">
-              <span className="text-[10px] text-sky-800 uppercase font-bold flex items-center gap-1.5 font-serif">
-                <Clock className="w-3.5 h-3.5 text-sky-600" />
+            <div className="p-3.5 rounded-2xl bg-gradient-to-br from-rose-50/80 via-white to-rose-50/30 border border-rose-200/80 space-y-1 shadow-2xs">
+              <span className="text-[10px] text-rose-800 uppercase font-bold flex items-center gap-1.5 font-serif">
+                <Clock className="w-3.5 h-3.5 text-rose-600" />
                 Expected Check-Out
               </span>
               <span className="text-slate-900 font-bold block text-xs">
@@ -231,10 +231,10 @@ export default async function GuestStayPage() {
 
             <Link
               href="/guest/services?category=HOUSEKEEPING"
-              className="p-3 rounded-2xl bg-gradient-to-br from-emerald-50/80 via-white to-emerald-50/30 border border-emerald-200/90 hover:border-emerald-300 text-center space-y-1.5 transition active:scale-95 duration-75 tap-active group shadow-2xs relative overflow-hidden"
+              className="p-3 rounded-2xl bg-gradient-to-br from-red-50/80 via-white to-rose-50/30 border border-red-200/90 hover:border-red-300 text-center space-y-1.5 transition active:scale-95 duration-75 tap-active group shadow-2xs relative overflow-hidden"
             >
-              <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-emerald-400 to-teal-600" />
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-md shadow-emerald-500/25 mx-auto flex items-center justify-center group-hover:scale-105 transition">
+              <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-red-400 to-rose-600" />
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-red-400 to-rose-600 text-white shadow-md shadow-red-500/25 mx-auto flex items-center justify-center group-hover:scale-105 transition">
                 <Sparkles className="w-4 h-4 text-white" />
               </div>
               <span className="text-[11px] font-bold text-slate-900 block">Housekeeping</span>
@@ -255,11 +255,11 @@ export default async function GuestStayPage() {
 
         {/* ── 4. IN-ROOM WI-FI CONNECTION CARD ── */}
         {session.wifi_ssid && (
-          <div className="p-4 rounded-2xl bg-gradient-to-br from-sky-50/80 via-white to-sky-50/30 border border-sky-200/90 space-y-2.5 shadow-2xs relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-sky-400 via-sky-500 to-blue-600" />
+          <div className="p-4 rounded-2xl bg-gradient-to-br from-rose-50/80 via-white to-rose-50/30 border border-rose-200/90 space-y-2.5 shadow-2xs relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-400 via-rose-500 to-rose-600" />
             <div className="flex items-center justify-between pt-0.5">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-blue-600 text-white shadow-md shadow-sky-500/25 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-400 to-rose-600 text-white shadow-md shadow-rose-500/25 flex items-center justify-center">
                   <Wifi className="w-4 h-4 text-white" />
                 </div>
                 <div>
@@ -327,12 +327,12 @@ export default async function GuestStayPage() {
             <div className="space-y-2.5">
               <div className="flex items-center justify-between px-1">
                 <div className="flex items-center gap-2">
-                  <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse shadow-sm shadow-indigo-500/50" />
+                  <span className="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shadow-sm shadow-red-500/50" />
                   <h2 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-serif">
                     Active Concierge Requests ({activeRequests.length})
                   </h2>
                 </div>
-                <Link href="/guest/requests" className="text-[10.5px] text-indigo-700 hover:underline font-bold">
+                <Link href="/guest/requests" className="text-[10.5px] text-red-700 hover:underline font-bold">
                   View Requests →
                 </Link>
               </div>
@@ -342,16 +342,16 @@ export default async function GuestStayPage() {
                   <Link
                     key={req.id}
                     href={`/guest/requests/${req.id}`}
-                    className="block p-3.5 rounded-2xl bg-gradient-to-br from-indigo-50/80 via-white to-indigo-50/30 border border-indigo-200/90 hover:border-indigo-300 transition active:scale-95 duration-75 tap-active shadow-2xs relative overflow-hidden"
+                    className="block p-3.5 rounded-2xl bg-gradient-to-br from-red-50/80 via-white to-rose-50/30 border border-red-200/90 hover:border-red-300 transition active:scale-95 duration-75 tap-active shadow-2xs relative overflow-hidden"
                   >
-                    <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-indigo-400 to-violet-600" />
+                    <div className="absolute top-0 left-0 right-0 h-0.5 bg-gradient-to-r from-red-400 to-rose-600" />
                     <div className="flex items-center justify-between pt-0.5">
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold text-slate-900">
                             {req.title}
                           </span>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-300">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 border border-red-300">
                             {req.status}
                           </span>
                         </div>
@@ -397,7 +397,7 @@ export default async function GuestStayPage() {
         {session.front_desk_phone && (
           <a
             href={`tel:${session.front_desk_phone}`}
-            className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#0B1526] via-[#111D31] to-[#0B1526] hover:brightness-110 border border-[#D4AF37]/35 text-[#E4C980] font-bold text-xs flex items-center justify-center gap-2 shadow-md transition active:scale-95 duration-75 tap-active"
+            className="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#18080C] via-[#280D14] to-[#18080C] hover:brightness-110 border border-[#D4AF37]/35 text-[#E4C980] font-bold text-xs flex items-center justify-center gap-2 shadow-md transition active:scale-95 duration-75 tap-active"
           >
             <PhoneCall className="w-4 h-4 text-[#D4AF37]" />
             <span>Call Front Desk ({session.front_desk_phone})</span>

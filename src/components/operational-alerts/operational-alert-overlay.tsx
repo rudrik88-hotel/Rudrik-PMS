@@ -107,7 +107,7 @@ export function OperationalAlertOverlay() {
   const getCategoryIcon = (cat: string) => {
     const c = cat.toUpperCase();
     if (c === "HOUSEKEEPING" || c === "LAUNDRY") return <Sparkles className="w-5 h-5 text-emerald-400" />;
-    if (c === "MAINTENANCE") return <Wrench className="w-5 h-5 text-blue-400" />;
+    if (c === "MAINTENANCE") return <Wrench className="w-5 h-5 text-rose-400" />;
     if (c === "ROOM_SERVICE" || c === "FOOD" || c === "DINING") return <Utensils className="w-5 h-5 text-amber-400" />;
     return <BedDouble className="w-5 h-5 text-amber-400" />;
   };
@@ -123,7 +123,7 @@ export function OperationalAlertOverlay() {
               ? "bg-[#1A0A0E] text-white border-rose-500/80 ring-4 ring-rose-500/20 shadow-rose-950/60"
               : isHigh
               ? "bg-[#181206] text-white border-[#D4AF37]/80 ring-4 ring-[#D4AF37]/20 shadow-amber-950/60"
-              : "bg-[#08111F] text-white border-white/20 shadow-black/60"
+              : "bg-[#18080C] text-white border-white/20 shadow-black/60"
           }`}
         >
           <div className="relative">
@@ -163,10 +163,10 @@ export function OperationalAlertOverlay() {
       <div
         className={`w-full max-w-lg rounded-3xl overflow-hidden border shadow-2xl transition-all relative ${
           isUrgent
-            ? "border-rose-500/60 bg-gradient-to-b from-[#1C0B12] via-[#0A101D] to-[#050B14] ring-2 ring-rose-500/30 shadow-rose-950/50"
+            ? "border-rose-500/60 bg-gradient-to-b from-[#2A0911] via-[#18080C] to-[#0D0608] ring-2 ring-rose-500/30 shadow-rose-950/60"
             : isHigh
-            ? "border-[#D4AF37]/60 bg-gradient-to-b from-[#1C1608] via-[#0A101D] to-[#050B14] ring-2 ring-[#D4AF37]/30 shadow-amber-950/50"
-            : "border-white/20 bg-gradient-to-b from-[#08111F] via-[#0D172E] to-[#050B14] shadow-black/80"
+            ? "border-[#C59B4E]/60 bg-gradient-to-b from-[#280D14] via-[#18080C] to-[#0D0608] ring-2 ring-[#C59B4E]/30 shadow-rose-950/50"
+            : "border-[#E6CA8B]/25 bg-gradient-to-b from-[#220B11] via-[#14070A] to-[#0D0608] shadow-black/80"
         }`}
       >
         {/* Glow ambient background */}
@@ -197,7 +197,7 @@ export function OperationalAlertOverlay() {
                       ? "bg-rose-600 text-white animate-pulse shadow-sm shadow-rose-900"
                       : isHigh
                       ? "bg-[#D4AF37] text-slate-950 font-bold shadow-sm shadow-amber-900"
-                      : "bg-slate-800 text-slate-200 border border-white/10"
+                      : "bg-[#280D14] text-slate-200 border border-white/10"
                   }`}
                 >
                   {isFoodOrder ? "FOOD LIVE" : currentAlert.priority}
@@ -352,7 +352,7 @@ export function OperationalAlertOverlay() {
           <button
             disabled={isSubmitting}
             onClick={() => handleAccept(false)}
-            className="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#E5C158] hover:from-[#E5C158] hover:to-[#F3D77B] text-[#08111F] font-black text-sm uppercase tracking-wider transition-all shadow-lg shadow-[#D4AF37]/25 active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
+            className="flex-1 py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#D4AF37] to-[#E5C158] hover:from-[#E5C158] hover:to-[#F3D77B] text-[#18080C] font-black text-sm uppercase tracking-wider transition-all shadow-lg shadow-[#D4AF37]/25 active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>{isFoodOrder ? "Acknowledge & Fire to KDS" : "Acknowledge Request"}</span>

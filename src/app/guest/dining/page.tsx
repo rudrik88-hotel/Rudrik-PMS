@@ -3,6 +3,8 @@ import { getActiveGuestSession } from "@/lib/guest-portal/actions";
 import { getGuestRestaurants } from "@/lib/guest-ordering/queries";
 import { DiningDirectoryView } from "@/components/guest/dining-directory-view";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "StayHub — In-Room Dining & Restaurants",
   description: "Browse luxury hotel restaurants and order in-room dining directly to your suite.",

@@ -26,10 +26,11 @@ export const metadata = {
 export default async function GuestOrdersPage() {
   const session = await getActiveGuestSession();
   const isVerifiedStay = session?.session_type === "VERIFIED_STAY";
+  const isTableQr = session?.qr_type === "RESTAURANT_TABLE";
 
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get("stayhub_guest_session");
-  const orders = isVerifiedStay && sessionCookie?.value ? await getGuestFoodOrders(sessionCookie.value) : [];
+  const orders = (isVerifiedStay || isTableQr) && sessionCookie?.value ? await getGuestFoodOrders(sessionCookie.value) : [];
 
   const activeOrders = orders.filter((o) => !["COMPLETED", "SERVED", "CANCELLED"].includes(o.status));
   const pastOrders = orders.filter((o) => ["COMPLETED", "SERVED", "CANCELLED"].includes(o.status));
@@ -46,8 +47,8 @@ export default async function GuestOrdersPage() {
         );
       case "READY":
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 flex items-center gap-1">
-            <span className="h-1.5 w-1.5 rounded-full bg-sky-500 animate-pulse" />
+          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-rose-500 animate-pulse" />
             Ready for Delivery
           </span>
         );
@@ -80,8 +81,8 @@ export default async function GuestOrdersPage() {
       <GuestLiveRefresher />
 
       {/* ── 1. EDITORIAL HEADER BANNER ── */}
-      <div className="relative overflow-hidden bg-[#0B1526] text-white">
-        <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#0B1526] via-[#111D31] to-[#0B1526]">
+      <div className="relative overflow-hidden bg-[#18080C] text-white">
+        <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#18080C] via-[#280D14] to-[#18080C]">
           <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-[#D4AF37]/10 blur-3xl pointer-events-none" />
           <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-amber-500/5 blur-2xl pointer-events-none" />
         </div>
@@ -201,7 +202,7 @@ export default async function GuestOrdersPage() {
                           </div>
                         </div>
 
-                        <div className="w-8 h-8 rounded-full bg-amber-100/80 border border-amber-300/80 flex items-center justify-center text-amber-800 group-hover:bg-[#0B1526] group-hover:text-[#E4C980] transition shrink-0">
+                        <div className="w-8 h-8 rounded-full bg-amber-100/80 border border-amber-300/80 flex items-center justify-center text-amber-800 group-hover:bg-[#18080C] group-hover:text-[#E4C980] transition shrink-0">
                           <ChevronRight className="w-4 h-4" />
                         </div>
                       </div>
@@ -238,13 +239,13 @@ export default async function GuestOrdersPage() {
                         className={`block p-3.5 rounded-2xl transition-all duration-75 active:scale-95 tap-active group shadow-2xs relative overflow-hidden ${
                           isCancelled
                             ? "bg-gradient-to-br from-rose-50/60 via-white to-rose-50/30 border border-rose-200/80 hover:border-rose-300"
-                            : "bg-gradient-to-br from-emerald-50/60 via-white to-emerald-50/30 border border-emerald-200/80 hover:border-emerald-300"
+                            : "bg-gradient-to-br from-red-50/60 via-white to-rose-50/30 border border-red-200/80 hover:border-red-300"
                         }`}
                       >
                         <div className={`absolute top-0 left-0 right-0 h-0.5 ${
                           isCancelled
                             ? "bg-gradient-to-r from-rose-400 to-rose-600"
-                            : "bg-gradient-to-r from-emerald-400 to-teal-600"
+                            : "bg-gradient-to-r from-red-400 to-rose-600"
                         }`} />
 
                         <div className="flex items-start justify-between gap-2 pt-0.5">

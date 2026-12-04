@@ -106,8 +106,8 @@ export function MaintenanceBoard({
   });
 
   const kanbanColumns: { title: string; status: WorkOrderStatus[]; color: string }[] = [
-    { title: "Open / Unassigned", status: ["OPEN"], color: "border-blue-500" },
-    { title: "Assigned", status: ["ASSIGNED"], color: "border-indigo-500" },
+    { title: "Open / Unassigned", status: ["OPEN"], color: "border-rose-500" },
+    { title: "Assigned", status: ["ASSIGNED"], color: "border-red-500" },
     { title: "In Progress", status: ["IN_PROGRESS"], color: "border-purple-500" },
     { title: "On Hold", status: ["ON_HOLD"], color: "border-amber-500" },
     { title: "Resolved & Closed", status: ["RESOLVED", "CLOSED"], color: "border-emerald-500" },
@@ -159,7 +159,7 @@ export function MaintenanceBoard({
                 onClick={() => setViewMode("kanban")}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors ${
                   viewMode === "kanban"
-                    ? "bg-white dark:bg-slate-800 text-[var(--foreground)] shadow-xs font-bold"
+                    ? "bg-white dark:bg-[#241116] text-[var(--foreground)] shadow-xs font-bold"
                     : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
                 }`}
               >
@@ -171,7 +171,7 @@ export function MaintenanceBoard({
                 onClick={() => setViewMode("table")}
                 className={`px-3 py-1.5 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors ${
                   viewMode === "table"
-                    ? "bg-white dark:bg-slate-800 text-[var(--foreground)] shadow-xs font-bold"
+                    ? "bg-white dark:bg-[#241116] text-[var(--foreground)] shadow-xs font-bold"
                     : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
                 }`}
               >
@@ -357,15 +357,15 @@ export function MaintenanceBoard({
                           isUrgent ? "border-rose-400/50 ring-2 ring-rose-400/15" : ""
                         }`}
                       >
-                        {/* Midnight Card Header */}
-                        <div className="bg-gradient-to-r from-[#08111F] via-[#0E1A36] to-[#14234A] px-3.5 py-2.5 text-white flex items-center justify-between border-b border-white/10">
+                        {/* Oxblood-Garnet Card Header */}
+                        <div className="bg-gradient-to-r from-[#18080C] via-[#34101A] to-[#4A1522] px-3.5 py-2.5 text-white flex items-center justify-between border-b border-[#E6CA8B]/20">
                           <div className="flex items-center gap-1.5">
                             {wo.room ? (
                               <span className="text-xs font-extrabold font-mono px-2 py-0.5 rounded bg-white/15 text-white">
                                 Room {wo.room.room_number}
                               </span>
                             ) : (
-                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-500/20 text-blue-300">
+                              <span className="text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-500/25 text-rose-200">
                                 Property Area
                               </span>
                             )}
@@ -516,14 +516,14 @@ export function MaintenanceBoard({
                   const isOverdue = isUnresolved && wo.scheduled_for && new Date(wo.scheduled_for) < now;
 
                   return (
-                    <tr key={wo.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                    <tr key={wo.id} className="hover:bg-slate-50/60 dark:hover:bg-[#241116]/40 transition-colors">
                       <td className="py-3.5 px-4 font-medium whitespace-nowrap">
                         {wo.room ? (
                           <span className="font-extrabold font-mono text-[var(--foreground)] text-sm">
                             Room {wo.room.room_number}
                           </span>
                         ) : (
-                          <span className="text-xs font-semibold text-blue-700 bg-blue-500/10 px-2 py-0.5 rounded-full border border-blue-500/20">
+                          <span className="text-xs font-semibold text-rose-700 bg-rose-500/10 px-2 py-0.5 rounded-full border border-rose-500/20">
                             Property Area
                           </span>
                         )}

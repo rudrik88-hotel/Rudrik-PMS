@@ -1,10 +1,11 @@
 /**
- * STAYHUB - AIOSELL INBOUND WEBHOOK PROCESSOR
+ * RUDRIK HOTEL PMS - AIOSELL INBOUND WEBHOOK PROCESSOR
  * Handles OTA bookings, modifications, and cancellations pushed by Aiosell
  */
 
-import { SupabaseClient } from "@supabase/supabase-js";
-import { AiosellWebhookPayload } from "./types";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { AiosellWebhookPayload, AiosellWebhookRoom } from "./types";
+import { syncAiosellInventoryNonBlocking } from "./sync";
 
 export interface WebhookProcessResult {
   success: boolean;
@@ -14,9 +15,19 @@ export interface WebhookProcessResult {
   error?: string;
 }
 
+export interface ProcessAiosellWebhookOptions {
+  /** Only intended for UI sandbox simulation when property config has not been saved yet */
+  allowPropertyFallback?: boolean;
+  /** Optional explicit propertyId when running in simulation mode */
+  explicitPropertyId?: string;
+  /** Trigger outbound real-time inventory push to Aiosell after processing */
+  triggerAvailabilitySync?: boolean;
+}
+
 export async function processAiosellWebhook(
   supabase: SupabaseClient,
-  payload: AiosellWebhookPayload
+  payload: AiosellWebhookPayload,
+  options: ProcessAiosellWebhookOptions = {}
 ): Promise<WebhookProcessResult> {
   const { action, hotelCode, channel, bookingId, cmBookingId } = payload;
 
@@ -28,29 +39,32 @@ export async function processAiosellWebhook(
     };
   }
 
-  // 1. Resolve Property by Hotel Code
-  let propertyId: string | null = null;
+  // 1. Strictly resolve Property by Hotel Code
+  let propertyId: string | null = options.explicitPropertyId || null;
+  let autoAssignRoom = true;
+  let isIntegrationActive = true;
+
   const { data: config } = await supabase
     .from("aiosell_property_configs")
-    .select("property_id, auto_assign_room")
+    .select("property_id, auto_assign_room, is_active")
     .eq("hotel_code", hotelCode)
     .maybeSingle();
 
   if (config) {
     propertyId = config.property_id;
-  } else {
-    // Fallback: Check if property_code matches hotelCode in properties table
+    autoAssignRoom = config.auto_assign_room !== false;
+    isIntegrationActive = config.is_active !== false;
+  } else if (!propertyId) {
     const { data: prop } = await supabase
       .from("properties")
       .select("id")
-      .or(`property_code.eq.${hotelCode},slug.ilike.%${hotelCode}%`)
+      .or(`property_code.eq.${hotelCode},slug.eq.${hotelCode}`)
       .limit(1)
       .maybeSingle();
 
     if (prop) {
       propertyId = prop.id;
-    } else {
-      // Development fallback: pick the active property so testing never hangs
+    } else if (options.allowPropertyFallback) {
       const { data: defaultProp } = await supabase
         .from("properties")
         .select("id")
@@ -72,22 +86,41 @@ export async function processAiosellWebhook(
   }
 
   // 2. Log Inbound Event for 100% Audit & Resiliency
-  const { data: eventRecord, error: logError } = await supabase
+  const { data: eventRecord } = await supabase
     .from("aiosell_webhook_events")
     .insert({
       hotel_code: hotelCode,
       property_id: propertyId,
-      action: action,
+      action,
       channel: channel || "OTA",
       booking_id: bookingId,
       cm_booking_id: cmBookingId || null,
-      payload: payload,
+      payload,
       processing_status: "PENDING",
     })
     .select("id")
     .single();
 
   const eventId = eventRecord?.id;
+
+  if (!isIntegrationActive) {
+    if (eventId) {
+      await supabase
+        .from("aiosell_webhook_events")
+        .update({
+          processing_status: "IGNORED",
+          error_message: "Aiosell integration is paused for this property.",
+          processed_at: new Date().toISOString(),
+        })
+        .eq("id", eventId);
+    }
+    return {
+      success: false,
+      message: `Aiosell integration is paused for hotelCode ${hotelCode}.`,
+      error: "INTEGRATION_PAUSED",
+      eventId,
+    };
+  }
 
   try {
     // 3. Handle Duplicate / Idempotency Check for "book" action
@@ -113,33 +146,56 @@ export async function processAiosellWebhook(
         }
         return {
           success: true,
-          message: `Booking ${bookingId} already recorded in StayHub.`,
+          message: `Booking ${bookingId} already recorded in Rudrik Hotel PMS.`,
           reservationId: existingRes.id,
           eventId,
         };
       }
     }
 
-    // 4. ACTION: BOOK (New Reservation)
+    let result: WebhookProcessResult;
+
     if (action === "book") {
-      return await handleBookingCreated(supabase, propertyId, payload, eventId);
+      result = await handleBookingCreated(
+        supabase,
+        propertyId,
+        payload,
+        autoAssignRoom,
+        eventId
+      );
+    } else if (action === "modify") {
+      result = await handleBookingModified(
+        supabase,
+        propertyId,
+        payload,
+        autoAssignRoom,
+        eventId
+      );
+    } else if (action === "cancel") {
+      result = await handleBookingCancelled(supabase, propertyId, payload, eventId);
+    } else {
+      if (eventId) {
+        await supabase
+          .from("aiosell_webhook_events")
+          .update({
+            processing_status: "IGNORED",
+            processed_at: new Date().toISOString(),
+          })
+          .eq("id", eventId);
+      }
+      return {
+        success: true,
+        message: `Action ${action} noted.`,
+        eventId,
+      };
     }
 
-    // 5. ACTION: MODIFY (Reservation Modification)
-    if (action === "modify") {
-      return await handleBookingModified(supabase, propertyId, payload, eventId);
+    // 4. Push updated availability back to Aiosell (non-blocking)
+    if (options.triggerAvailabilitySync !== false && payload.checkin && payload.checkout) {
+      void syncAiosellInventoryNonBlocking(propertyId, payload.checkin, payload.checkout);
     }
 
-    // 6. ACTION: CANCEL (Reservation Cancellation)
-    if (action === "cancel") {
-      return await handleBookingCancelled(supabase, propertyId, payload, eventId);
-    }
-
-    return {
-      success: true,
-      message: `Action ${action} noted.`,
-      eventId,
-    };
+    return result;
   } catch (err: unknown) {
     const errorMsg = err instanceof Error ? err.message : String(err);
     if (eventId) {
@@ -161,6 +217,97 @@ export async function processAiosellWebhook(
   }
 }
 
+async function resolveRoomTypeForAiosellRoom(
+  supabase: SupabaseClient,
+  propertyId: string,
+  roomPayload?: AiosellWebhookRoom | null
+): Promise<string> {
+  if (roomPayload?.roomCode) {
+    // Prefer exact roomCode + rateplanCode match if rateplanCode provided
+    if (roomPayload.rateplanCode) {
+      const { data: exactMapping } = await supabase
+        .from("aiosell_room_mappings")
+        .select("room_type_id")
+        .eq("property_id", propertyId)
+        .eq("aiosell_room_code", roomPayload.roomCode)
+        .eq("aiosell_rateplan_code", roomPayload.rateplanCode)
+        .eq("is_active", true)
+        .limit(1)
+        .maybeSingle();
+
+      if (exactMapping?.room_type_id) {
+        return exactMapping.room_type_id;
+      }
+    }
+
+    // Fallback to matching just roomCode
+    const { data: roomMapping } = await supabase
+      .from("aiosell_room_mappings")
+      .select("room_type_id")
+      .eq("property_id", propertyId)
+      .eq("aiosell_room_code", roomPayload.roomCode)
+      .eq("is_active", true)
+      .limit(1)
+      .maybeSingle();
+
+    if (roomMapping?.room_type_id) {
+      return roomMapping.room_type_id;
+    }
+  }
+
+  // Fallback to first active room type if unmapped
+  const { data: defaultRoomType } = await supabase
+    .from("room_types")
+    .select("id")
+    .eq("property_id", propertyId)
+    .eq("is_active", true)
+    .limit(1)
+    .maybeSingle();
+
+  if (!defaultRoomType) {
+    throw new Error(`No room types configured for property ${propertyId}`);
+  }
+
+  return defaultRoomType.id;
+}
+
+async function findFreePhysicalRoomId(
+  supabase: SupabaseClient,
+  propertyId: string,
+  roomTypeId: string,
+  checkin: string,
+  checkout: string,
+  excludeRoomIds: Set<string>
+): Promise<string | null> {
+  const [{ data: candidateRooms }, { data: conflictingResRooms }] = await Promise.all([
+    supabase
+      .from("rooms")
+      .select("id, room_number")
+      .eq("property_id", propertyId)
+      .eq("room_type_id", roomTypeId)
+      .eq("is_active", true)
+      .not("status", "in", '("OUT_OF_ORDER","OUT_OF_SERVICE")')
+      .order("room_number", { ascending: true }),
+    supabase
+      .from("reservation_rooms")
+      .select("room_id, reservation:reservations!inner(status)")
+      .eq("property_id", propertyId)
+      .eq("is_cancelled", false)
+      .not("room_id", "is", null)
+      .in("reservation.status", ["PENDING", "CONFIRMED", "IN_HOUSE", "CHECKED_IN"])
+      .lt("check_in_date", checkout)
+      .gt("check_out_date", checkin),
+  ]);
+
+  const busyIds = new Set<string>(excludeRoomIds);
+  for (const row of conflictingResRooms || []) {
+    if (row.room_id) busyIds.add(row.room_id);
+  }
+
+  const available = (candidateRooms || []).find((r) => !busyIds.has(r.id));
+  return available?.id || null;
+}
+
 /**
  * Handle new incoming OTA booking
  */
@@ -168,9 +315,14 @@ async function handleBookingCreated(
   supabase: SupabaseClient,
   propertyId: string,
   payload: AiosellWebhookPayload,
+  autoAssignRoom: boolean,
   eventId?: string
 ): Promise<WebhookProcessResult> {
   const { guest, rooms, amount, channel, bookingId, cmBookingId, checkin, checkout } = payload;
+
+  if (!checkin || !checkout) {
+    throw new Error("Missing check-in or check-out date in booking payload");
+  }
 
   // A. Find or Create Guest
   const firstName = guest?.firstName?.trim() || "Guest";
@@ -203,8 +355,8 @@ async function handleBookingCreated(
         property_id: propertyId,
         first_name: firstName,
         last_name: lastName,
-        email: email,
-        phone: phone,
+        email,
+        phone,
         status: "active",
         notes: `Guest registered via Aiosell Channel Manager (${channel || "OTA"}). Ref: ${bookingId}`,
       })
@@ -217,62 +369,17 @@ async function handleBookingCreated(
     guestId = newGuest.id;
   }
 
-  // B. Resolve Room Types
-  const primaryRoomPayload = rooms && rooms.length > 0 ? rooms[0] : null;
-  let roomTypeId: string | null = null;
+  // B. Normalize requested rooms (support multi-room payloads)
+  const roomEntries: AiosellWebhookRoom[] =
+    rooms && rooms.length > 0 ? rooms : [{ roomCode: "", rateplanCode: "" }];
 
-  if (primaryRoomPayload?.roomCode) {
-    const { data: mapping } = await supabase
-      .from("aiosell_room_mappings")
-      .select("room_type_id")
-      .eq("property_id", propertyId)
-      .eq("aiosell_room_code", primaryRoomPayload.roomCode)
-      .eq("is_active", true)
-      .limit(1)
-      .maybeSingle();
+  const totalAdults = roomEntries.reduce((sum, r) => sum + (r.occupancy?.adults || 1), 0);
+  const totalChildren = roomEntries.reduce((sum, r) => sum + (r.occupancy?.children || 0), 0);
 
-    if (mapping) {
-      roomTypeId = mapping.room_type_id;
-    }
-  }
-
-  // Fallback to first room type if unmapped
-  if (!roomTypeId) {
-    const { data: defaultRoomType } = await supabase
-      .from("room_types")
-      .select("id")
-      .eq("property_id", propertyId)
-      .limit(1)
-      .maybeSingle();
-
-    if (!defaultRoomType) {
-      throw new Error(`No room types configured for property ${propertyId}`);
-    }
-    roomTypeId = defaultRoomType.id;
-  }
-
-  // C. Find an available physical room (optional auto-assign)
-  let assignedRoomId: string | null = null;
-  const { data: availableRoom } = await supabase
-    .from("rooms")
-    .select("id")
-    .eq("property_id", propertyId)
-    .eq("room_type_id", roomTypeId)
-    .eq("is_active", true)
-    .not("status", "in", '("OUT_OF_ORDER","OUT_OF_SERVICE")')
-    .limit(1)
-    .maybeSingle();
-
-  if (availableRoom) {
-    assignedRoomId = availableRoom.id;
-  }
-
-  // D. Create Reservation Record
+  // C. Create Reservation Record
   const confirmationNumber = `OTA-${channel ? channel.slice(0, 3).toUpperCase() : "CM"}-${bookingId}`;
   const totalAmount = amount?.amountAfterTax || 0;
   const currency = amount?.currency || "INR";
-  const adults = primaryRoomPayload?.occupancy?.adults || 1;
-  const children = primaryRoomPayload?.occupancy?.children || 0;
 
   const { data: newReservation, error: resErr } = await supabase
     .from("reservations")
@@ -283,12 +390,14 @@ async function handleBookingCreated(
       booking_source: "OTA",
       check_in_date: checkin,
       check_out_date: checkout,
-      adults: adults,
-      children: children,
+      adults: totalAdults,
+      children: totalChildren,
       primary_guest_id: guestId,
       total_amount: totalAmount,
-      currency: currency,
-      special_requests: payload.specialRequests || `Booked via ${channel || "OTA"}. Channel Booking ID: ${bookingId}`,
+      currency,
+      special_requests:
+        payload.specialRequests ||
+        `Booked via ${channel || "OTA"}. Channel Booking ID: ${bookingId}`,
       internal_notes: `Aiosell Channel Manager Sync. Channel: ${channel || "OTA"}, Booking ID: ${bookingId}, CM ID: ${cmBookingId || "N/A"}.`,
     })
     .select("id")
@@ -300,28 +409,73 @@ async function handleBookingCreated(
 
   const reservationId = newReservation.id;
 
-  // E. Create Reservation Room Record
+  // D. Resolve room types & assign conflict-free physical rooms when autoAssignRoom is enabled
   const nights = Math.max(
     1,
-    Math.round((new Date(checkout).getTime() - new Date(checkin).getTime()) / (1000 * 60 * 60 * 24))
+    Math.round(
+      (new Date(checkout).getTime() - new Date(checkin).getTime()) / (1000 * 60 * 60 * 24)
+    )
   );
-  const nightlyRate = Math.round((totalAmount / nights) * 100) / 100;
+  const perRoomTotal = Math.round((totalAmount / roomEntries.length) * 100) / 100;
+  const perRoomNightly = Math.round((perRoomTotal / nights) * 100) / 100;
+  const usedPhysicalRoomIds = new Set<string>();
 
-  await supabase.from("reservation_rooms").insert({
-    reservation_id: reservationId,
-    property_id: propertyId,
-    room_type_id: roomTypeId,
-    room_id: assignedRoomId,
-    check_in_date: checkin,
-    check_out_date: checkout,
-    adults: adults,
-    children: children,
-    nightly_rate: nightlyRate,
-    total_amount: totalAmount,
-    currency: currency,
-  });
+  const reservationRoomsToInsert: Array<{
+    reservation_id: string;
+    property_id: string;
+    room_type_id: string;
+    room_id: string | null;
+    check_in_date: string;
+    check_out_date: string;
+    adults: number;
+    children: number;
+    nightly_rate: number;
+    total_amount: number;
+    currency: string;
+  }> = [];
+  for (const roomEntry of roomEntries) {
+    const resolvedTypeId = await resolveRoomTypeForAiosellRoom(supabase, propertyId, roomEntry);
+    let assignedRoomId: string | null = null;
 
-  // F. Update Webhook Event Log with created Reservation ID
+    if (autoAssignRoom) {
+      assignedRoomId = await findFreePhysicalRoomId(
+        supabase,
+        propertyId,
+        resolvedTypeId,
+        checkin,
+        checkout,
+        usedPhysicalRoomIds
+      );
+      if (assignedRoomId) {
+        usedPhysicalRoomIds.add(assignedRoomId);
+      }
+    }
+
+    reservationRoomsToInsert.push({
+      reservation_id: reservationId,
+      property_id: propertyId,
+      room_type_id: resolvedTypeId,
+      room_id: assignedRoomId,
+      check_in_date: checkin,
+      check_out_date: checkout,
+      adults: roomEntry.occupancy?.adults || 1,
+      children: roomEntry.occupancy?.children || 0,
+      nightly_rate: perRoomNightly,
+      total_amount: perRoomTotal,
+      currency,
+    });
+  }
+
+  const { error: rrErr } = await supabase
+    .from("reservation_rooms")
+    .insert(reservationRoomsToInsert);
+
+  if (rrErr) {
+    await supabase.from("reservations").delete().eq("id", reservationId);
+    throw new Error(`Failed to allocate reservation rooms: ${rrErr.message}`);
+  }
+
+  // E. Update Webhook Event Log with created Reservation ID
   if (eventId) {
     await supabase
       .from("aiosell_webhook_events")
@@ -335,7 +489,7 @@ async function handleBookingCreated(
 
   return {
     success: true,
-    message: `Reservation ${confirmationNumber} created successfully in StayHub.`,
+    message: `Reservation ${confirmationNumber} created successfully in Rudrik Hotel PMS.`,
     reservationId,
     eventId,
   };
@@ -348,9 +502,10 @@ async function handleBookingModified(
   supabase: SupabaseClient,
   propertyId: string,
   payload: AiosellWebhookPayload,
+  autoAssignRoom: boolean,
   eventId?: string
 ): Promise<WebhookProcessResult> {
-  const { bookingId, checkin, checkout, amount, channel } = payload;
+  const { bookingId, checkin, checkout, amount } = payload;
 
   const { data: res } = await supabase
     .from("reservations")
@@ -361,8 +516,7 @@ async function handleBookingModified(
     .maybeSingle();
 
   if (!res) {
-    // If not found, treat as new booking creation
-    return await handleBookingCreated(supabase, propertyId, payload, eventId);
+    return await handleBookingCreated(supabase, propertyId, payload, autoAssignRoom, eventId);
   }
 
   const reservationId = res.id;
@@ -376,7 +530,6 @@ async function handleBookingModified(
 
   await supabase.from("reservations").update(updates).eq("id", reservationId);
 
-  // Update reservation_rooms
   const roomUpdates: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (checkin) roomUpdates.check_in_date = checkin;
   if (checkout) roomUpdates.check_out_date = checkout;
@@ -416,13 +569,23 @@ async function handleBookingCancelled(
 
   const { data: res } = await supabase
     .from("reservations")
-    .select("id")
+    .select("id, check_in_date, check_out_date")
     .eq("property_id", propertyId)
     .or(`confirmation_number.ilike.%${bookingId}%`)
     .limit(1)
     .maybeSingle();
 
   if (!res) {
+    if (eventId) {
+      await supabase
+        .from("aiosell_webhook_events")
+        .update({
+          processing_status: "IGNORED",
+          error_message: `No matching reservation found for OTA Ref ${bookingId}`,
+          processed_at: new Date().toISOString(),
+        })
+        .eq("id", eventId);
+    }
     return {
       success: true,
       message: `Reservation with OTA Ref ${bookingId} not found, marked as noted.`,
@@ -432,7 +595,6 @@ async function handleBookingCancelled(
 
   const reservationId = res.id;
 
-  // Mark reservation cancelled
   await supabase
     .from("reservations")
     .update({
@@ -443,7 +605,6 @@ async function handleBookingCancelled(
     })
     .eq("id", reservationId);
 
-  // Release room hold in reservation_rooms
   await supabase
     .from("reservation_rooms")
     .update({
@@ -461,6 +622,11 @@ async function handleBookingCancelled(
         processed_at: new Date().toISOString(),
       })
       .eq("id", eventId);
+  }
+
+  // Trigger sync for the booking's actual dates even if cancel webhook omitted checkin/checkout
+  if (!payload.checkin && res.check_in_date && res.check_out_date) {
+    void syncAiosellInventoryNonBlocking(propertyId, res.check_in_date, res.check_out_date);
   }
 
   return {

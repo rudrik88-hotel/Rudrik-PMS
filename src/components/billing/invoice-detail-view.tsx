@@ -91,7 +91,7 @@ export function InvoiceDetailView({
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Building2 className="w-6 h-6 text-amber-600" />
-              <h2 className="text-xl font-black text-slate-900 tracking-tight">StayHub Hotel</h2>
+              <h2 className="text-xl font-black text-slate-900 tracking-tight">Rudrik Hotel PMS</h2>
             </div>
             <p className="text-xs text-slate-500">Official Guest Tax Invoice</p>
           </div>
@@ -151,7 +151,7 @@ export function InvoiceDetailView({
         <div className="space-y-3">
           <table className="w-full text-xs">
             <thead>
-              <tr className="border-b-2 border-slate-900 text-slate-900 text-left font-bold">
+              <tr className="border-b-2 border-[#18080C] text-slate-900 text-left font-bold">
                 <th className="pb-2">Description</th>
                 <th className="pb-2 text-right">Qty</th>
                 <th className="pb-2 text-right">Rate ({currency})</th>
@@ -212,7 +212,7 @@ export function InvoiceDetailView({
         {/* Footer Notes */}
         <div className="border-t pt-6 text-center text-slate-400 text-[11px] space-y-1">
           <p>Thank you for staying with us. We look forward to welcoming you again.</p>
-          <p>This is a computer-generated tax invoice issued by StayHub PMS.</p>
+          <p>This is a computer-generated tax invoice issued by Rudrik Hotel PMS.</p>
         </div>
       </div>
     </div>

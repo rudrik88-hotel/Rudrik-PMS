@@ -20,7 +20,7 @@ import { DoorOpen, TrendingUp, DollarSign } from "lucide-react";
 
 export default function RoomPerformanceReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -32,6 +32,7 @@ export default function RoomPerformanceReportPage() {
   const [report, setReport] = React.useState<RoomPerformanceReportData | null>(null);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchRoomPerformanceReportAction(propertyId, {
@@ -51,6 +52,7 @@ export default function RoomPerformanceReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchRoomPerformanceReportAction(propertyId, {
           preset,
@@ -138,7 +140,7 @@ export default function RoomPerformanceReportPage() {
           title="Room Nights Sold"
           value={report?.summary.totalNightsSold || 0}
           subtitle={`Out of ${report?.summary.totalNightsAvailable || 0} available`}
-          icon={<DoorOpen className="w-4 h-4 text-indigo-500" />}
+          icon={<DoorOpen className="w-4 h-4 text-red-500" />}
           variant="indigo"
         />
 
@@ -193,7 +195,7 @@ export default function RoomPerformanceReportPage() {
                     <td className="py-2 px-4 font-medium text-foreground">{rt.roomTypeName}</td>
                     <td className="py-2 px-3 text-muted-foreground">{rt.totalRooms}</td>
                     <td className="py-2 px-3 text-muted-foreground font-mono">{rt.nightsAvailable}</td>
-                    <td className="py-2 px-3 text-indigo-600 font-semibold font-mono">{rt.nightsSold}</td>
+                    <td className="py-2 px-3 text-red-600 font-semibold font-mono">{rt.nightsSold}</td>
                     <td className="py-2 px-3 font-semibold text-foreground">{formatPercentage(rt.occupancyRate)}</td>
                     <td className="py-2 px-3 text-muted-foreground font-mono">{formatCurrency(rt.adr, currency)}</td>
                     <td className="py-2 px-3 text-muted-foreground font-mono">{formatCurrency(rt.revPar, currency)}</td>
@@ -241,7 +243,7 @@ export default function RoomPerformanceReportPage() {
                     <td className="py-2 px-3 text-muted-foreground">{r.roomType}</td>
                     <td className="py-2 px-3 text-muted-foreground">Floor {r.floor}</td>
                     <td className="py-2 px-3 text-muted-foreground font-mono">{r.nightsAvailable}</td>
-                    <td className="py-2 px-3 text-indigo-600 font-semibold font-mono">{r.nightsSold}</td>
+                    <td className="py-2 px-3 text-red-600 font-semibold font-mono">{r.nightsSold}</td>
                     <td className="py-2 px-3 font-semibold text-foreground">{formatPercentage(r.occupancyRate)}</td>
                     <td className="py-2 px-3 text-muted-foreground font-mono">{formatCurrency(r.adr, currency)}</td>
                     <td className="py-2 px-4 text-right font-semibold text-emerald-600 font-mono">

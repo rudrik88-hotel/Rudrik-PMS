@@ -47,7 +47,7 @@ const ClassicTabs = ({
     return (
       <div
         className={cn(
-          "flex items-center gap-1 bg-[var(--secondary)] p-1 rounded-[var(--radius-lg)]",
+          "flex flex-wrap items-center gap-1.5 bg-[var(--secondary)] border border-[var(--border)] p-1.5 rounded-xl",
           className
         )}
         role="tablist"
@@ -56,15 +56,16 @@ const ClassicTabs = ({
           <button
             key={tab.key}
             role="tab"
+            type="button"
             aria-selected={activeKey === tab.key}
             disabled={tab.disabled}
             onClick={() => !tab.disabled && onChange(tab.key)}
             className={cn(
-              "flex items-center gap-1.5 rounded-[var(--radius-md)] font-medium transition-all duration-150",
-              size === "sm" ? "text-[11.5px] px-2.5 py-1" : "text-[12.5px] px-3 py-1.5",
+              "flex items-center gap-2 rounded-lg font-semibold transition-all duration-150 cursor-pointer",
+              size === "sm" ? "text-[12.5px] px-3.5 py-2" : "text-[13.5px] px-4 py-2.5 min-h-[42px]",
               activeKey === tab.key
-                ? "bg-white text-[var(--foreground)] shadow-[var(--shadow-xs)]"
-                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-white/50",
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--surface-hover)]",
               tab.disabled && "opacity-50 cursor-not-allowed"
             )}
           >
@@ -73,10 +74,10 @@ const ClassicTabs = ({
             {tab.count !== undefined && (
               <span
                 className={cn(
-                  "rounded-full px-1.5 text-[10.5px] font-semibold leading-tight",
+                  "rounded-full px-2 py-0.5 text-[11px] font-bold leading-tight",
                   activeKey === tab.key
-                    ? "bg-[var(--primary)] text-white"
-                    : "bg-[var(--border)] text-[var(--foreground-muted)]"
+                    ? "bg-white/20 text-white"
+                    : "bg-[var(--border)] text-[var(--foreground)]"
                 )}
               >
                 {tab.count}
@@ -91,21 +92,22 @@ const ClassicTabs = ({
   // underline variant
   return (
     <div
-      className={cn("flex items-center gap-0 border-b border-[var(--border)]", className)}
+      className={cn("flex items-center gap-1 border-b border-[var(--border)] overflow-x-auto", className)}
       role="tablist"
     >
       {tabs.map((tab) => (
         <button
           key={tab.key}
           role="tab"
+          type="button"
           aria-selected={activeKey === tab.key}
           disabled={tab.disabled}
           onClick={() => !tab.disabled && onChange(tab.key)}
           className={cn(
-            "relative flex items-center gap-1.5 font-medium transition-all duration-150 -mb-px",
+            "relative flex items-center gap-2 font-semibold transition-all duration-150 -mb-px cursor-pointer whitespace-nowrap",
             size === "sm"
-              ? "text-[11.5px] px-3 py-2"
-              : "text-[12.5px] px-4 py-2.5",
+              ? "text-[12.5px] px-3.5 py-2.5"
+              : "text-[13.5px] px-4 py-3",
             activeKey === tab.key
               ? "text-[var(--primary)] border-b-2 border-[var(--primary)]"
               : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] border-b-2 border-transparent",
@@ -117,7 +119,7 @@ const ClassicTabs = ({
           {tab.count !== undefined && (
             <span
               className={cn(
-                "rounded-full px-1.5 text-[10.5px] font-semibold leading-tight",
+                "rounded-full px-2 py-0.5 text-[11px] font-bold leading-tight",
                 activeKey === tab.key
                   ? "bg-[var(--primary-light)] text-[var(--primary)]"
                   : "bg-[var(--secondary)] text-[var(--foreground-muted)]"
@@ -168,7 +170,7 @@ export const TabsList = ({
   <div
     role="tablist"
     className={cn(
-      "inline-flex items-center justify-start rounded-xl bg-slate-100 p-1 text-slate-500 dark:bg-slate-800/80 dark:text-slate-400 gap-1",
+      "inline-flex flex-wrap items-center justify-start rounded-xl bg-[var(--secondary)] border border-[var(--border)] p-1.5 text-[var(--foreground-muted)] gap-1.5",
       className
     )}
     {...props}
@@ -193,10 +195,10 @@ export const TabsTrigger = ({
       aria-selected={isActive}
       onClick={() => setActiveTab(value)}
       className={cn(
-        "inline-flex items-center justify-center whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-semibold ring-offset-white transition-all focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 min-h-[40px] text-[13.5px] font-semibold transition-all focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
         isActive
-          ? "bg-white text-slate-900 shadow-sm dark:bg-slate-900 dark:text-slate-50 font-bold"
-          : "hover:bg-slate-200/60 dark:hover:bg-slate-700/60 text-slate-600 dark:text-slate-400",
+          ? "bg-[var(--primary)] text-white shadow-sm font-bold"
+          : "hover:bg-[var(--surface-hover)] text-[var(--foreground-muted)] hover:text-[var(--foreground)]",
         className
       )}
       {...props}

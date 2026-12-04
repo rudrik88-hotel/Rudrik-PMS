@@ -91,7 +91,7 @@ export function RoomHousekeepingCard({
     <Card className="p-6 bg-white border border-[var(--border)] shadow-xs space-y-6">
       <div className="flex items-center justify-between pb-4 border-b border-[var(--border)]">
         <div className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+          <div className="h-8 w-8 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
             <Sparkles className="h-4 w-4" />
           </div>
           <div>
@@ -158,7 +158,7 @@ export function RoomHousekeepingCard({
                 variant="ghost"
                 size="sm"
                 onClick={() => setAssignModalOpen(true)}
-                className="text-xs h-7 text-indigo-600"
+                className="text-xs h-7 text-red-600"
               >
                 {activeTask.assigned_to ? "Reassign" : "Assign Staff"}
               </Button>
@@ -216,7 +216,7 @@ export function RoomHousekeepingCard({
               onClick={handleCreateQuickTask}
               className="text-xs"
             >
-              <PlusCircle className="h-3.5 w-3.5 mr-1.5 text-indigo-600" />
+              <PlusCircle className="h-3.5 w-3.5 mr-1.5 text-red-600" />
               Create Cleaning Task
             </Button>
           </div>
@@ -228,7 +228,7 @@ export function RoomHousekeepingCard({
         {/* Cleaning History */}
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground-muted)] flex items-center gap-1.5 mb-2">
-            <History className="h-3.5 w-3.5 text-indigo-500" />
+            <History className="h-3.5 w-3.5 text-red-500" />
             Recent Cleaning Tasks
           </h4>
           {history.length === 0 ? (

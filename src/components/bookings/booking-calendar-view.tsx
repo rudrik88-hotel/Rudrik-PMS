@@ -126,10 +126,10 @@ export function BookingCalendarView({
   return (
     <div className="space-y-4">
       {/* ── COMMAND BAR ── */}
-      <div className="bg-slate-900 border border-white/10 rounded-2xl p-4 shadow-xl text-white">
+      <div className="bg-gradient-to-r from-[#18080C] via-[#280D14] to-[#421420] border border-[#E6CA8B]/20 rounded-2xl p-4 shadow-xl text-white">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-indigo-500 to-indigo-700 flex items-center justify-center font-black text-white shadow-md">
+            <div className="h-10 w-10 rounded-xl bg-gradient-to-br from-[#881326] to-[#6E0F1E] flex items-center justify-center font-black text-white shadow-md">
               <CalendarIcon className="h-5 w-5" />
             </div>
             <div>
@@ -137,7 +137,7 @@ export function BookingCalendarView({
                 <h2 className="text-lg font-black text-white">
                   Tape Chart Timeline
                 </h2>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-indigo-300 border border-indigo-400/30">
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-red-300 border border-red-400/30">
                   {dateColumns[0]?.label} – {dateColumns[dateColumns.length - 1]?.label}
                 </span>
               </div>
@@ -157,7 +157,7 @@ export function BookingCalendarView({
                 placeholder="Filter room..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-1 text-xs bg-white/5 border border-white/15 rounded-xl text-white placeholder:text-slate-400 h-8 focus:outline-none focus:ring-1 focus:ring-indigo-400"
+                className="w-full pl-8 pr-3 py-1 text-xs bg-white/5 border border-white/15 rounded-xl text-white placeholder:text-slate-400 h-8 focus:outline-none focus:ring-1 focus:ring-red-400"
               />
             </div>
 
@@ -166,7 +166,7 @@ export function BookingCalendarView({
               <select
                 value={selectedRoomType}
                 onChange={(e) => setSelectedRoomType(e.target.value)}
-                className="h-8 px-2.5 rounded-xl text-xs font-bold bg-slate-800 border border-white/15 text-white focus:outline-none"
+                className="h-8 px-2.5 rounded-xl text-xs font-bold bg-[#280D14] border border-white/15 text-white focus:outline-none"
               >
                 <option value="ALL">All Room Types</option>
                 {roomTypes.map((t) => (
@@ -211,24 +211,24 @@ export function BookingCalendarView({
       </div>
 
       {/* ── TAPE CHART GRID ── */}
-      <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden shadow-md">
+      <div className="rounded-2xl border border-slate-200 dark:border-[#341B21] bg-white dark:bg-[#160B0E] overflow-hidden shadow-md">
         <div className="overflow-x-auto max-h-[680px]">
           <table className="w-full border-collapse text-xs min-w-[950px]">
             <thead>
-              <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-800/90 sticky top-0 z-20">
-                <th className="p-3 w-48 text-left font-black text-slate-900 dark:text-white sticky left-0 bg-slate-100 dark:bg-slate-800 z-30 border-r border-slate-200 dark:border-slate-700 shadow-sm">
+              <tr className="border-b border-slate-200 dark:border-[#341B21] bg-slate-100 dark:bg-[#241116]/90 sticky top-0 z-20">
+                <th className="p-3 w-48 text-left font-black text-slate-900 dark:text-white sticky left-0 bg-slate-100 dark:bg-[#241116] z-30 border-r border-slate-200 dark:border-[#4D2831] shadow-sm">
                   Room &amp; Category
                 </th>
                 {dateColumns.map((col) => (
                   <th
                     key={col.dateStr}
                     className={cn(
-                      "p-2 text-center border-r border-slate-200 dark:border-slate-800 min-w-[68px] transition-colors",
+                      "p-2 text-center border-r border-slate-200 dark:border-[#341B21] min-w-[68px] transition-colors",
                       col.isToday
                         ? "bg-amber-500/15 text-amber-900 dark:text-amber-300 font-black ring-1 ring-amber-500/40"
                         : col.isWeekend
-                        ? "bg-slate-200/50 dark:bg-slate-800/40 text-slate-700 dark:text-slate-300 font-bold"
-                        : "text-slate-600 dark:text-slate-400 font-semibold"
+                        ? "bg-slate-200/50 dark:bg-[#241116]/40 text-slate-700 dark:text-[#F3E7CC]/85 font-bold"
+                        : "text-slate-600 dark:text-[#E6CA8B]/80 font-semibold"
                     )}
                   >
                     <div className="text-[9.5px] uppercase tracking-wider font-extrabold">{col.dayName}</div>
@@ -255,14 +255,14 @@ export function BookingCalendarView({
                   const roomBookings = bookings.filter((b) => b.roomId === room.id);
 
                   return (
-                    <tr key={room.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
+                    <tr key={room.id} className="hover:bg-slate-50/60 dark:hover:bg-[#241116]/30 transition-colors">
                       {/* Room Column */}
-                      <td className="p-2.5 sticky left-0 bg-white dark:bg-slate-900 z-10 border-r border-slate-200 dark:border-slate-800">
+                      <td className="p-2.5 sticky left-0 bg-white dark:bg-[#160B0E] z-10 border-r border-slate-200 dark:border-[#341B21]">
                         <div className="flex items-center justify-between">
                           <span className="font-black text-xs text-slate-900 dark:text-white">
                             Room {room.room_number}
                           </span>
-                          <span className="px-1.5 py-0.2 rounded text-[9.5px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                          <span className="px-1.5 py-0.2 rounded text-[9.5px] font-extrabold bg-slate-100 dark:bg-[#241116] text-slate-600 dark:text-[#F3E7CC]/85">
                             {room.room_type?.code || "STD"}
                           </span>
                         </div>
@@ -283,9 +283,9 @@ export function BookingCalendarView({
                           <td
                             key={col.dateStr}
                             className={cn(
-                              "p-1 border-r border-slate-100 dark:border-slate-800/60 h-11 text-center align-middle relative group/cell",
+                              "p-1 border-r border-slate-100 dark:border-[#341B21]/60 h-11 text-center align-middle relative group/cell",
                               col.isToday && "bg-amber-500/[0.04]",
-                              col.isWeekend && "bg-slate-50/40 dark:bg-slate-900/40"
+                              col.isWeekend && "bg-slate-50/40 dark:bg-[#160B0E]/40"
                             )}
                           >
                             {booking ? (
@@ -295,7 +295,7 @@ export function BookingCalendarView({
                                 className={cn(
                                   "block w-full py-1 px-1 rounded-md text-[10px] font-black truncate transition-all hover:scale-[1.03] shadow-xs",
                                   booking.status === "CONFIRMED"
-                                    ? "bg-indigo-600 text-white shadow-indigo-500/20"
+                                    ? "bg-red-600 text-white shadow-red-500/20"
                                     : booking.status === "PENDING"
                                     ? "bg-amber-500 text-slate-950 shadow-amber-500/20 font-black"
                                     : "bg-slate-700 text-white"

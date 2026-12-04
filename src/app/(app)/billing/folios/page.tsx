@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useAuth } from "@/lib/auth/context";
 import { PageHeader } from "@/components/shared/page-header";
 import { LoadingState, ErrorState } from "@/components/ui/states";
-import { getPropertyFolios } from "@/lib/billing/queries";
 import { GuestFolio } from "@/lib/billing/types";
+import { getCachedData } from "@/lib/cache/pms-data-cache";
+import { loadFoliosSnapshot } from "@/lib/cache/route-loaders";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -36,24 +37,37 @@ export default function FoliosPage() {
 function FoliosPageContent() {
   const { currentProperty, loading: authLoading } = useAuth();
   const activePropertyId = currentProperty?.property_id;
+  const initialCache = activePropertyId
+    ? getCachedData<GuestFolio[]>("billing-folios", activePropertyId, "ALL")
+    : undefined;
 
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = React.useState(!initialCache);
   const [error, setError] = React.useState<string | null>(null);
-  const [folios, setFolios] = React.useState<GuestFolio[]>([]);
+  const [folios, setFolios] = React.useState<GuestFolio[]>(() => initialCache ?? []);
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState("ALL");
 
-  const loadData = React.useCallback(async () => {
+  const loadData = React.useCallback(async (force = false) => {
     if (!activePropertyId) return;
-    try {
+    const cached = !force
+      ? getCachedData<GuestFolio[]>("billing-folios", activePropertyId, statusFilter)
+      : undefined;
+
+    if (cached) {
+      setFolios(cached);
+      setLoading(false);
+    } else {
       setLoading(true);
-      setError(null);
-      const data = await getPropertyFolios(activePropertyId, {
-        status: statusFilter,
-      });
+    }
+    setError(null);
+
+    try {
+      const data = await loadFoliosSnapshot(activePropertyId, statusFilter, force || Boolean(cached));
       setFolios(data);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Failed to load folios.");
+      if (!cached) {
+        setError(err instanceof Error ? err.message : "Failed to load folios.");
+      }
     } finally {
       setLoading(false);
     }
@@ -130,7 +144,7 @@ function FoliosPageContent() {
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10 shadow-2xl"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >
@@ -206,11 +220,13 @@ function FoliosPageContent() {
             </Link>
             <Button
               size="sm"
-              onClick={loadData}
+              onClick={() => {
+                void loadData(true);
+              }}
               className="h-10 text-xs px-4 gap-2 font-bold shadow-lg"
               style={{
                 background: "linear-gradient(135deg, #D4AF37 0%, #F59E0B 100%)",
-                color: "#08111F",
+                color: "#18080C",
               }}
             >
               <RotateCcw className="w-3.5 h-3.5" />

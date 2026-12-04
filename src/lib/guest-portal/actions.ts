@@ -229,6 +229,10 @@ export async function verifyStayAndCreateSessionAction(formData: {
     success: true,
     sessionType: data.session_type,
     sessionId: data.session_id,
+    qrType: data.qr_type,
+    restaurantId: data.restaurant_id,
+    restaurantTableId: data.restaurant_table_id,
+    tableNumber: data.table_number,
   };
 }
 
@@ -281,6 +285,10 @@ export async function establishPublicHotelSessionAction(rawToken: string) {
     success: true,
     sessionType: data.session_type,
     sessionId: data.session_id,
+    qrType: data.qr_type,
+    restaurantId: data.restaurant_id,
+    restaurantTableId: data.restaurant_table_id,
+    tableNumber: data.table_number,
   };
 }
 

@@ -19,7 +19,7 @@ import { Boxes, AlertTriangle, ArrowDownRight, ArrowUpRight } from "lucide-react
 
 export default function InventoryReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -31,6 +31,7 @@ export default function InventoryReportPage() {
   const [report, setReport] = React.useState<InventoryReportData | null>(null);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchInventoryReportAction(propertyId, {
@@ -50,6 +51,7 @@ export default function InventoryReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchInventoryReportAction(propertyId, {
           preset,
@@ -132,7 +134,7 @@ export default function InventoryReportPage() {
           title="Tracked Items"
           value={report?.summary.totalItems || 0}
           subtitle="Active SKUs"
-          icon={<Boxes className="w-4 h-4 text-indigo-500" />}
+          icon={<Boxes className="w-4 h-4 text-red-500" />}
           variant="indigo"
         />
 
@@ -156,7 +158,7 @@ export default function InventoryReportPage() {
           title="Consumption Outflow"
           value={report?.summary.consumptionQuantity || 0}
           subtitle="Used in ops & dining"
-          icon={<ArrowUpRight className="w-4 h-4 text-blue-500" />}
+          icon={<ArrowUpRight className="w-4 h-4 text-rose-500" />}
         />
       </div>
 

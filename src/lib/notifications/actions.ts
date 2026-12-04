@@ -258,7 +258,7 @@ export async function fetchLiveNotificationsAction(
         title: `Maintenance: ${m.title}`,
         description: `${rm} • ${m.priority} priority (${m.status})`,
         timestamp: m.created_at,
-        link: "/maintenance",
+        link: "/guest-requests?category=MAINTENANCE",
         statusBadge: m.status,
         priority: m.priority as LiveNotificationItem["priority"],
         read: false,
@@ -274,7 +274,7 @@ export async function fetchLiveNotificationsAction(
         title: `Housekeeping: ${h.task_type}`,
         description: `${rm} • Status: ${h.status}`,
         timestamp: h.created_at,
-        link: "/housekeeping",
+        link: "/guest-requests?category=HOUSEKEEPING",
         statusBadge: h.status,
         read: false,
       });

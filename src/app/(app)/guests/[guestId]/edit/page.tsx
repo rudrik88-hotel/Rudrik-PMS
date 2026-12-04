@@ -7,11 +7,10 @@ import { useAuth } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/client";
 import { GuestCRM } from "@/lib/guests/types";
 import { fetchGuestById } from "@/lib/guests/queries";
-import { PageHeader } from "@/components/shared/page-header";
 import { GuestForm } from "@/components/guests";
 import { Button } from "@/components/ui/button";
 import { LoadingState, ErrorState } from "@/components/ui/states";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, UserCog } from "lucide-react";
 
 export default function EditGuestPage() {
   const params = useParams();
@@ -85,24 +84,33 @@ export default function EditGuestPage() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <PageHeader
-        title={`Edit Profile: ${fullName}`}
-        description="Update personal details, identity documentation, contact information, and preferences."
-        breadcrumbs={[
-          { label: "Operations" },
-          { label: "Guests", href: "/guests" },
-          { label: fullName, href: `/guests/${guest.id}` },
-          { label: "Edit" },
-        ]}
-        actions={
-          <Link href={`/guests/${guest.id}`}>
-            <Button variant="outline" size="sm" className="gap-1.5 text-xs">
-              <ArrowLeft className="h-3.5 w-3.5" />
+      <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#18080C] via-[#34101A] to-[#4A1522] px-6 sm:px-7 pt-6 pb-5 shadow-xl border border-[#E6CA8B]/20">
+        <div className="absolute -top-10 -right-10 w-48 h-48 bg-[#881326]/30 rounded-full blur-3xl pointer-events-none" />
+        <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-[#E6CA8B] bg-amber-400/10 border border-[#E6CA8B]/30 px-2.5 py-1 rounded-full mb-2.5">
+              <UserCog className="h-3 w-3" />
+              <span>Edit Guest Profile</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-serif font-black text-white tracking-tight">
+              {fullName}
+            </h1>
+            <p className="text-xs sm:text-sm text-white/75 mt-1">
+              Update personal details, identity documentation, contact information, and preferences.
+            </p>
+          </div>
+
+          <Link href={`/guests/${guest.id}`} className="shrink-0">
+            <button
+              type="button"
+              className="h-9.5 px-4 rounded-xl flex items-center gap-1.5 text-xs font-bold text-white bg-white/12 hover:bg-white/20 border border-white/20 transition-all cursor-pointer"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 text-[#E6CA8B]" />
               <span>Back to Profile</span>
-            </Button>
+            </button>
           </Link>
-        }
-      />
+        </div>
+      </div>
 
       <GuestForm
         propertyId={activePropertyId!}

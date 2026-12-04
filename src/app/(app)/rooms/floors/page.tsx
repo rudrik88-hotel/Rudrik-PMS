@@ -184,7 +184,7 @@ export default function FloorsPage() {
           />
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--border)] bg-white shadow-xs">
+        <div className="overflow-x-auto rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--card)] shadow-xs">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[var(--border)] bg-[var(--surface-elevated)] text-[12px] font-semibold text-[var(--foreground-muted)] uppercase tracking-wider">
               <tr>
@@ -212,7 +212,7 @@ export default function FloorsPage() {
                     {floor.description || "---"}
                   </td>
                   <td className="py-3.5 px-4">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-[var(--primary)] border border-indigo-200">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-red-50 text-[var(--primary)] border border-red-200">
                       {floor.room_count || 0} Rooms
                     </span>
                   </td>

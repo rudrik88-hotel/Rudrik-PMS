@@ -20,7 +20,7 @@ export function formatNotificationTime(isoTimestamp: string): string {
 export function getCategoryBadgeColor(category: NotificationCategory): string {
   switch (category) {
     case "BOOKING":
-      return "bg-indigo-50 text-indigo-700 border-indigo-200";
+      return "bg-red-50 text-red-700 border-red-200";
     case "PAYMENT":
     case "INVOICE":
     case "FOLIO":
@@ -33,7 +33,7 @@ export function getCategoryBadgeColor(category: NotificationCategory): string {
     case "KITCHEN":
       return "bg-orange-50 text-orange-700 border-orange-200";
     case "GUEST_SERVICE":
-      return "bg-blue-50 text-blue-700 border-blue-200";
+      return "bg-rose-50 text-rose-700 border-rose-200";
     case "INVENTORY":
       return "bg-rose-50 text-rose-700 border-rose-200";
     default:

@@ -20,7 +20,7 @@ import { Receipt, CreditCard, RotateCcw, AlertCircle } from "lucide-react";
 
 export default function FinancialReportPage() {
   const { currentProperty } = useAuth();
-  const propertyId = currentProperty?.property_id || "demo-property";
+  const propertyId = currentProperty?.property_id || "";
   const propertyName = currentProperty?.property_name || "StayHub Grand";
 
   const [preset, setPreset] = React.useState<DateRangePreset>("LAST_30_DAYS");
@@ -32,6 +32,7 @@ export default function FinancialReportPage() {
   const [report, setReport] = React.useState<FinancialReportData | null>(null);
 
   const loadData = React.useCallback(async () => {
+    if (!propertyId) return;
     setIsLoading(true);
     try {
       const res = await fetchFinancialReportAction(propertyId, {
@@ -51,6 +52,7 @@ export default function FinancialReportPage() {
   React.useEffect(() => {
     let isMounted = true;
     async function load() {
+      if (!propertyId) return;
       try {
         const res = await fetchFinancialReportAction(propertyId, {
           preset,
@@ -139,7 +141,7 @@ export default function FinancialReportPage() {
           title="Total Ledger Charges"
           value={formatCurrency(report?.summary.totalCharges, currency)}
           subtitle="All folios posted"
-          icon={<Receipt className="w-4 h-4 text-indigo-500" />}
+          icon={<Receipt className="w-4 h-4 text-red-500" />}
           variant="indigo"
         />
 

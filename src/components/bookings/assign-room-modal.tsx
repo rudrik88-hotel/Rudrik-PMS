@@ -3,11 +3,14 @@
 import * as React from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/input";
+import { Label } from "@/components/ui/input";
+import { FormErrorBanner } from "@/components/ui/form-shell";
 import { assignRoomAction } from "@/lib/bookings/actions";
 import { getAvailableRooms } from "@/lib/bookings/queries";
 import { ReservationRoom } from "@/lib/bookings/types";
 import { createClient } from "@/lib/supabase/client";
+import { BedDouble, CheckCircle2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 interface AssignRoomModalProps {
   open: boolean;
@@ -64,7 +67,7 @@ export function AssignRoomModal({
         if (!isMounted) return;
         setSelectedRoomId(reservationRoom.room_id || "");
         setError(null);
-        loadRooms();
+        void loadRooms();
       });
     }
     return () => {
@@ -101,55 +104,82 @@ export function AssignRoomModal({
       open={open}
       onClose={onClose}
       title="Assign Physical Room"
-      size="sm"
+      description={`${reservationRoom.room_type_name} · ${reservationRoom.check_in_date} to ${reservationRoom.check_out_date}`}
+      icon={<BedDouble className="h-4.5 w-4.5" />}
+      size="md"
     >
-      <form onSubmit={handleSubmit} className="space-y-4 pt-2">
-        <div className="text-xs text-[var(--foreground-muted)] p-3 bg-slate-50 border border-slate-200 rounded-[var(--radius-md)] space-y-1">
-          <div>
-            <span className="font-semibold text-slate-700">Room Category: </span>
-            {reservationRoom.room_type_name} ({reservationRoom.room_type_code})
-          </div>
-          <div>
-            <span className="font-semibold text-slate-700">Stay Window: </span>
-            {reservationRoom.check_in_date} to {reservationRoom.check_out_date}
-          </div>
-        </div>
-
-        {error && (
-          <div className="p-3 bg-rose-50 border border-rose-200 rounded-[var(--radius-md)] text-rose-700 text-xs">
-            {error}
-          </div>
-        )}
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <FormErrorBanner message={error} />
 
         <div>
-          <label className="block text-xs font-semibold text-[var(--foreground)] mb-1.5">
-            Select Physical Room
-          </label>
-          <Select
-            value={selectedRoomId}
-            onChange={(e) => setSelectedRoomId(e.target.value)}
-            disabled={loadingRooms}
-          >
-            <option value="">-- Unassigned (Run of House / Allocate Later) --</option>
-            {availableRooms.map((rm) => (
-              <option key={rm.id} value={rm.id}>
-                Room {rm.room_number} {rm.room_name ? `(${rm.room_name})` : ""}
-              </option>
-            ))}
-          </Select>
-          {loadingRooms && (
-            <p className="text-[11px] text-[var(--foreground-muted)] mt-1 animate-pulse">
-              Checking availability for selected dates...
-            </p>
+          <Label>Tap a Room Number Below</Label>
+          {loadingRooms ? (
+            <div className="py-6 text-center text-xs text-[var(--foreground-muted)] animate-pulse">
+              Checking free rooms for these dates...
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 max-h-60 overflow-y-auto pr-1">
+              <button
+                type="button"
+                onClick={() => setSelectedRoomId("")}
+                className={cn(
+                  "p-3 rounded-xl border text-left transition-all cursor-pointer",
+                  selectedRoomId === ""
+                    ? "border-[#881326] bg-[#881326]/[0.07] ring-2 ring-[#881326]/20"
+                    : "border-dashed border-[var(--border)] bg-[var(--secondary)]/50 hover:bg-[var(--secondary)]"
+                )}
+              >
+                <p className="text-xs font-extrabold text-[var(--foreground)]">Unassigned</p>
+                <p className="text-[10.5px] text-[var(--foreground-muted)] mt-0.5">
+                  Pick at check-in
+                </p>
+              </button>
+
+              {availableRooms.map((rm) => {
+                const selected = selectedRoomId === rm.id;
+                return (
+                  <button
+                    key={rm.id}
+                    type="button"
+                    onClick={() => setSelectedRoomId(rm.id)}
+                    className={cn(
+                      "p-3 rounded-xl border text-left transition-all cursor-pointer relative",
+                      selected
+                        ? "border-emerald-600 bg-emerald-50/70 dark:bg-emerald-950/40 ring-2 ring-emerald-500/25"
+                        : "border-[var(--border)] bg-[var(--surface)] hover:border-emerald-500/45"
+                    )}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-sm font-extrabold text-[var(--foreground)]">
+                        Room {rm.room_number}
+                      </span>
+                      {selected && (
+                        <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                      )}
+                    </div>
+                    {rm.room_name && (
+                      <p className="text-[10.5px] text-[var(--foreground-muted)] truncate mt-0.5">
+                        {rm.room_name}
+                      </p>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
-          <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={saving}>
+        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
+          <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
             Cancel
           </Button>
-          <Button type="submit" variant="primary" size="sm" disabled={saving || loadingRooms}>
-            {saving ? "Saving..." : "Save Assignment"}
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={saving || loadingRooms}
+            className="px-5"
+          >
+            {saving ? "Saving..." : "Confirm Room Assignment"}
           </Button>
         </div>
       </form>

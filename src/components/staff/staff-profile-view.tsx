@@ -228,7 +228,7 @@ export function StaffProfileView() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[420px] p-6 space-y-4">
-        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-indigo-600 dark:border-indigo-400" />
+        <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-red-600 dark:border-red-400" />
         <p className="text-sm text-[var(--foreground-muted)] animate-pulse">
           Loading your personal profile & employment information...
         </p>
@@ -265,7 +265,7 @@ export function StaffProfileView() {
     <div className="w-full max-w-5xl mx-auto space-y-6 pb-12">
       {/* ─── Hero Header Banner ─── */}
       <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface-elevated)] p-6 shadow-sm relative overflow-hidden">
-        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-48 h-48 bg-gradient-to-br from-indigo-500/10 to-violet-500/0 rounded-full blur-2xl pointer-events-none" />
+        <div className="absolute top-0 right-0 -mt-8 -mr-8 w-48 h-48 bg-gradient-to-br from-red-500/10 to-rose-500/0 rounded-full blur-2xl pointer-events-none" />
 
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
           <div className="flex items-start md:items-center gap-4">
@@ -313,7 +313,7 @@ export function StaffProfileView() {
 
           {/* Active Property Context Pill */}
           <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 bg-[var(--surface)] border border-[var(--border)] rounded-xl p-3 text-xs">
-            <div className="h-8 w-8 rounded-lg bg-indigo-500/15 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+            <div className="h-8 w-8 rounded-lg bg-red-500/15 flex items-center justify-center text-red-600 dark:text-red-400 shrink-0">
               <Building className="h-4 w-4" />
             </div>
             <div>
@@ -336,7 +336,7 @@ export function StaffProfileView() {
           className={cn(
             "flex items-center gap-2 px-4 py-3 text-xs md:text-sm font-medium border-b-2 transition-all whitespace-nowrap",
             activeTab === "profile"
-              ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400 font-semibold"
+              ? "border-red-600 text-red-600 dark:border-red-400 dark:text-red-400 font-semibold"
               : "border-transparent text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--border)]"
           )}
         >
@@ -353,7 +353,7 @@ export function StaffProfileView() {
           className={cn(
             "flex items-center gap-2 px-4 py-3 text-xs md:text-sm font-medium border-b-2 transition-all whitespace-nowrap",
             activeTab === "employment"
-              ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400 font-semibold"
+              ? "border-red-600 text-red-600 dark:border-red-400 dark:text-red-400 font-semibold"
               : "border-transparent text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--border)]"
           )}
         >
@@ -367,7 +367,7 @@ export function StaffProfileView() {
           className={cn(
             "flex items-center gap-2 px-4 py-3 text-xs md:text-sm font-medium border-b-2 transition-all whitespace-nowrap",
             activeTab === "security"
-              ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400 font-semibold"
+              ? "border-red-600 text-red-600 dark:border-red-400 dark:text-red-400 font-semibold"
               : "border-transparent text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--border)]"
           )}
         >
@@ -381,7 +381,7 @@ export function StaffProfileView() {
           className={cn(
             "flex items-center gap-2 px-4 py-3 text-xs md:text-sm font-medium border-b-2 transition-all whitespace-nowrap",
             activeTab === "permissions"
-              ? "border-indigo-600 text-indigo-600 dark:border-indigo-400 dark:text-indigo-400 font-semibold"
+              ? "border-red-600 text-red-600 dark:border-red-400 dark:text-red-400 font-semibold"
               : "border-transparent text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:border-[var(--border)]"
           )}
         >
@@ -411,7 +411,7 @@ export function StaffProfileView() {
             )}
 
             {saveError && (
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 flex items-center gap-3 text-xs text-rose-500 animate-in fade-in">
+              <div className="rounded-xl border border-emerald-500/30 bg-rose-500/10 p-4 flex items-center gap-3 text-xs text-rose-500 animate-in fade-in">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 <span>{saveError}</span>
               </div>
@@ -420,7 +420,7 @@ export function StaffProfileView() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-[var(--foreground)] flex items-center gap-1.5">
-                  <User className="h-3.5 w-3.5 text-indigo-500" />
+                  <User className="h-3.5 w-3.5 text-red-500" />
                   Full Legal Name
                 </label>
                 <Input
@@ -435,7 +435,7 @@ export function StaffProfileView() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-[var(--foreground)] flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
+                  <Sparkles className="h-3.5 w-3.5 text-red-500" />
                   Display / Preferred Name
                 </label>
                 <Input
@@ -449,7 +449,7 @@ export function StaffProfileView() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-[var(--foreground)] flex items-center gap-1.5">
-                  <Phone className="h-3.5 w-3.5 text-indigo-500" />
+                  <Phone className="h-3.5 w-3.5 text-red-500" />
                   Contact Phone Number
                 </label>
                 <Input
@@ -463,7 +463,7 @@ export function StaffProfileView() {
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-[var(--foreground)] flex items-center gap-1.5">
-                  <Mail className="h-3.5 w-3.5 text-indigo-500" />
+                  <Mail className="h-3.5 w-3.5 text-red-500" />
                   Primary Email (Account Identity)
                 </label>
                 <Input
@@ -478,7 +478,7 @@ export function StaffProfileView() {
 
               <div className="space-y-1.5 md:col-span-2">
                 <label className="text-xs font-semibold text-[var(--foreground)] flex items-center gap-1.5">
-                  <Sparkles className="h-3.5 w-3.5 text-indigo-500" />
+                  <Sparkles className="h-3.5 w-3.5 text-red-500" />
                   Profile Photo URL / Avatar
                 </label>
                 <div className="flex gap-3 items-center">
@@ -506,7 +506,7 @@ export function StaffProfileView() {
 
               <div className="space-y-1.5 md:col-span-2">
                 <label className="text-xs font-semibold text-[var(--foreground)] flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-indigo-500" />
+                  <MapPin className="h-3.5 w-3.5 text-red-500" />
                   Residential / Mailing Address
                 </label>
                 <Input
@@ -594,7 +594,7 @@ export function StaffProfileView() {
                   type="submit"
                   size="sm"
                   disabled={!isDirty || saving}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                  className="bg-red-600 hover:bg-red-700 text-white"
                 >
                   {saving ? (
                     <>
@@ -618,8 +618,8 @@ export function StaffProfileView() {
       {activeTab === "employment" && (
         <div className="space-y-6">
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-6">
-            <div className="flex items-start gap-3 p-4 rounded-xl border border-indigo-500/20 bg-indigo-500/5 text-xs text-[var(--foreground-muted)]">
-              <Shield className="h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 p-4 rounded-xl border border-red-500/20 bg-red-500/5 text-xs text-[var(--foreground-muted)]">
+              <Shield className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold text-[var(--foreground)]">
                   Manager-Controlled Organizational Record
@@ -715,7 +715,7 @@ export function StaffProfileView() {
                   </p>
                   <a
                     href="/staff/my-work"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-red-600 dark:text-red-400 hover:underline"
                   >
                     Open My Work <ExternalLink className="h-3 w-3" />
                   </a>
@@ -727,7 +727,7 @@ export function StaffProfileView() {
             <div className="border-t border-[var(--border)] pt-5 space-y-4">
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground-muted)] flex items-center gap-1.5">
-                  <Building className="h-3.5 w-3.5 text-indigo-500" />
+                  <Building className="h-3.5 w-3.5 text-red-500" />
                   Property Memberships ({allProperties.length})
                 </h3>
                 <p className="text-[11px] text-[var(--foreground-muted)] mt-0.5">
@@ -744,7 +744,7 @@ export function StaffProfileView() {
                       className={cn(
                         "rounded-xl border p-4 flex items-center justify-between transition-all",
                         isActiveContext
-                          ? "border-indigo-500/50 bg-indigo-500/5 ring-1 ring-indigo-500/20"
+                          ? "border-red-500/50 bg-red-500/5 ring-1 ring-red-500/20"
                           : "border-[var(--border)] bg-[var(--surface-elevated)]"
                       )}
                     >
@@ -754,7 +754,7 @@ export function StaffProfileView() {
                             {p.property_name}
                           </p>
                           {isActiveContext && (
-                            <span className="text-[10px] font-bold bg-indigo-600 text-white px-2 py-0.5 rounded-md">
+                            <span className="text-[10px] font-bold bg-red-600 text-white px-2 py-0.5 rounded-md">
                               Active
                             </span>
                           )}
@@ -822,7 +822,7 @@ export function StaffProfileView() {
             <form onSubmit={handleUpdatePassword} className="border-t border-[var(--border)] pt-5 space-y-4">
               <div>
                 <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground-muted)] flex items-center gap-1.5">
-                  <Key className="h-3.5 w-3.5 text-indigo-500" />
+                  <Key className="h-3.5 w-3.5 text-red-500" />
                   Change Password
                 </h3>
                 <p className="text-[11px] text-[var(--foreground-muted)] mt-0.5">
@@ -838,7 +838,7 @@ export function StaffProfileView() {
               )}
 
               {passwordError && (
-                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 flex items-center gap-3 text-xs text-rose-500 animate-in fade-in">
+                <div className="rounded-xl border border-emerald-500/30 bg-rose-500/10 p-4 flex items-center gap-3 text-xs text-rose-500 animate-in fade-in">
                   <AlertCircle className="h-4 w-4 shrink-0" />
                   <span>{passwordError}</span>
                 </div>
@@ -877,7 +877,7 @@ export function StaffProfileView() {
                   type="submit"
                   size="sm"
                   disabled={updatingPassword || !newPassword}
-                  className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                  className="bg-red-600 hover:bg-red-700 text-white"
                 >
                   {updatingPassword ? (
                     <>
@@ -901,8 +901,8 @@ export function StaffProfileView() {
       {activeTab === "permissions" && (
         <div className="space-y-6">
           <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 space-y-6">
-            <div className="flex items-start gap-3 p-4 rounded-xl border border-indigo-500/20 bg-indigo-500/5 text-xs text-[var(--foreground-muted)]">
-              <Layers className="h-4 w-4 text-indigo-600 dark:text-indigo-400 shrink-0 mt-0.5" />
+            <div className="flex items-start gap-3 p-4 rounded-xl border border-red-500/20 bg-red-500/5 text-xs text-[var(--foreground-muted)]">
+              <Layers className="h-4 w-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
               <div>
                 <p className="font-semibold text-[var(--foreground)]">
                   Effective Role Capabilities for {userRoleName}

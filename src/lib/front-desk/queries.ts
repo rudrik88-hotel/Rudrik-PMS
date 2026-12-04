@@ -43,12 +43,31 @@ export async function fetchFrontDeskKPIs(
 ): Promise<FrontDeskKPIStats> {
   const todayStr = getLocalTodayDateString(timezone);
 
-  // 1. Fetch Rooms operational breakdown
-  const { data: rooms, error: roomErr } = await supabase
-    .from("rooms")
-    .select("id, status, is_active")
-    .eq("property_id", propertyId);
+  // Run rooms, active stays, and expected arrivals IN PARALLEL
+  const [roomsRes, staysRes, arrRes] = await Promise.all([
+    supabase
+      .from("rooms")
+      .select("id, status, is_active")
+      .eq("property_id", propertyId),
+    supabase
+      .from("stays")
+      .select("id, adults, children, expected_check_out_date, status")
+      .eq("property_id", propertyId)
+      .eq("status", "CHECKED_IN"),
+    supabase
+      .from("reservations")
+      .select(`
+      id,
+      status,
+      check_in_date,
+      reservation_rooms(id, is_cancelled, stays(id, status))
+    `)
+      .eq("property_id", propertyId)
+      .eq("status", "CONFIRMED")
+      .lte("check_in_date", todayStr),
+  ]);
 
+  const { data: rooms, error: roomErr } = roomsRes;
   if (roomErr) {
     console.error("fetchFrontDeskKPIs rooms error:", roomErr);
   }
@@ -67,13 +86,7 @@ export async function fetchFrontDeskKPIs(
   const totalSellable = sellableRooms.length;
   const occupancyRate = totalSellable > 0 ? Math.round((occupiedRooms / totalSellable) * 100) : 0;
 
-  // 2. Fetch Active Stays for In-House Count and Departures
-  const { data: stays, error: stayErr } = await supabase
-    .from("stays")
-    .select("id, adults, children, expected_check_out_date, status")
-    .eq("property_id", propertyId)
-    .eq("status", "CHECKED_IN");
-
+  const { data: stays, error: stayErr } = staysRes;
   if (stayErr) {
     console.error("fetchFrontDeskKPIs stays error:", stayErr);
   }
@@ -82,19 +95,7 @@ export async function fetchFrontDeskKPIs(
   const inHouseGuests = activeStays.reduce((acc, s) => acc + (s.adults || 1) + (s.children || 0), 0);
   const todayDepartures = activeStays.filter((s) => s.expected_check_out_date <= todayStr).length;
 
-  // 3. Fetch Expected Arrivals for today (including any pending check-ins on or before today)
-  const { data: arrivals, error: arrErr } = await supabase
-    .from("reservations")
-    .select(`
-      id,
-      status,
-      check_in_date,
-      reservation_rooms(id, is_cancelled, stays(id, status))
-    `)
-    .eq("property_id", propertyId)
-    .eq("status", "CONFIRMED")
-    .lte("check_in_date", todayStr);
-
+  const { data: arrivals, error: arrErr } = arrRes;
   if (arrErr) {
     console.error("fetchFrontDeskKPIs arrivals error:", arrErr);
   }

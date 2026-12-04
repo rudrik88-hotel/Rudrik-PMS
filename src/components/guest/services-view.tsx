@@ -109,20 +109,20 @@ const SERVICE_CATEGORIES: ServiceCategoryMeta[] = [
     name: "Engineering & Maintenance",
     group: "ROOM",
     icon: Wrench,
-    iconColor: "text-sky-600",
-    iconBg: "bg-gradient-to-br from-sky-400 via-blue-500 to-blue-600 text-white shadow-md shadow-sky-500/25",
-    cardBg: "bg-gradient-to-br from-sky-50/80 via-white to-blue-50/30",
-    cardBorder: "border-sky-200/90 hover:border-sky-400",
-    accentBar: "from-sky-400 to-blue-600",
-    chipBg: "bg-sky-100/60",
-    chipText: "text-sky-950",
-    chipBorder: "border-sky-200",
-    chipHover: "hover:bg-sky-100 hover:border-sky-300",
-    btnBg: "bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white shadow-xs shadow-sky-500/20",
+    iconColor: "text-rose-600",
+    iconBg: "bg-gradient-to-br from-rose-400 via-rose-500 to-rose-600 text-white shadow-md shadow-rose-500/25",
+    cardBg: "bg-gradient-to-br from-rose-50/80 via-white to-rose-50/30",
+    cardBorder: "border-rose-200/90 hover:border-rose-400",
+    accentBar: "from-rose-400 to-rose-600",
+    chipBg: "bg-rose-100/60",
+    chipText: "text-rose-950",
+    chipBorder: "border-rose-200",
+    chipHover: "hover:bg-rose-100 hover:border-rose-300",
+    btnBg: "bg-gradient-to-r from-rose-500 to-rose-600 hover:from-rose-600 hover:to-rose-700 text-white shadow-xs shadow-rose-500/20",
     btnText: "text-white",
-    badgeBg: "bg-sky-100 text-sky-800",
-    badgeText: "text-sky-800 font-bold",
-    badgeBorder: "border-sky-200",
+    badgeBg: "bg-rose-100 text-rose-800",
+    badgeText: "text-rose-800 font-bold",
+    badgeBorder: "border-rose-200",
     description: "In-room climate control, electronics, plumbing & repairs",
     isPaid: false,
     tag: "Engineering",
@@ -140,20 +140,20 @@ const SERVICE_CATEGORIES: ServiceCategoryMeta[] = [
     name: "Laundry & Dry Cleaning",
     group: "ROOM",
     icon: Shirt,
-    iconColor: "text-indigo-600",
-    iconBg: "bg-gradient-to-br from-indigo-400 via-indigo-500 to-purple-600 text-white shadow-md shadow-indigo-500/25",
-    cardBg: "bg-gradient-to-br from-indigo-50/80 via-white to-purple-50/30",
-    cardBorder: "border-indigo-200/90 hover:border-indigo-400",
-    accentBar: "from-indigo-400 to-purple-600",
-    chipBg: "bg-indigo-100/60",
-    chipText: "text-indigo-950",
-    chipBorder: "border-indigo-200",
-    chipHover: "hover:bg-indigo-100 hover:border-indigo-300",
-    btnBg: "bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white shadow-xs shadow-indigo-500/20",
+    iconColor: "text-red-600",
+    iconBg: "bg-gradient-to-br from-red-400 via-red-500 to-purple-600 text-white shadow-md shadow-red-500/25",
+    cardBg: "bg-gradient-to-br from-red-50/80 via-white to-purple-50/30",
+    cardBorder: "border-red-200/90 hover:border-red-400",
+    accentBar: "from-red-400 to-rose-600",
+    chipBg: "bg-red-100/60",
+    chipText: "text-red-950",
+    chipBorder: "border-red-200",
+    chipHover: "hover:bg-red-100 hover:border-red-300",
+    btnBg: "bg-gradient-to-r from-[#881326] to-[#A4243B] hover:from-red-600 hover:to-purple-700 text-white shadow-xs shadow-red-500/20",
     btnText: "text-white",
-    badgeBg: "bg-indigo-100 text-indigo-800",
-    badgeText: "text-indigo-800 font-bold",
-    badgeBorder: "border-indigo-200",
+    badgeBg: "bg-red-100 text-red-800",
+    badgeText: "text-red-800 font-bold",
+    badgeBorder: "border-red-200",
     description: "Express valet, garment pressing, wash & dry cleaning",
     isPaid: true,
     tag: "Billed to Folio",
@@ -174,15 +174,15 @@ const SERVICE_CATEGORIES: ServiceCategoryMeta[] = [
     group: "ASSISTANCE",
     icon: BedDouble,
     iconColor: "text-emerald-600",
-    iconBg: "bg-gradient-to-br from-emerald-400 via-emerald-500 to-teal-600 text-white shadow-md shadow-emerald-500/25",
-    cardBg: "bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/30",
+    iconBg: "bg-gradient-to-br from-red-400 via-rose-500 to-rose-600 text-white shadow-md shadow-red-500/25",
+    cardBg: "bg-gradient-to-br from-red-50/80 via-white to-rose-50/30",
     cardBorder: "border-emerald-200/90 hover:border-emerald-400",
-    accentBar: "from-emerald-400 to-teal-600",
+    accentBar: "from-red-400 to-rose-600",
     chipBg: "bg-emerald-100/60",
     chipText: "text-emerald-950",
     chipBorder: "border-emerald-200",
     chipHover: "hover:bg-emerald-100 hover:border-emerald-300",
-    btnBg: "bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white shadow-xs shadow-emerald-500/20",
+    btnBg: "bg-gradient-to-r from-[#881326] to-[#A4243B] hover:from-red-600 hover:to-rose-700 text-white shadow-xs shadow-red-500/20",
     btnText: "text-white",
     badgeBg: "bg-emerald-100 text-emerald-800",
     badgeText: "text-emerald-800 font-bold",
@@ -236,15 +236,15 @@ const SERVICE_CATEGORIES: ServiceCategoryMeta[] = [
     group: "ASSISTANCE",
     icon: Car,
     iconColor: "text-teal-600",
-    iconBg: "bg-gradient-to-br from-teal-400 via-teal-500 to-cyan-600 text-white shadow-md shadow-teal-500/25",
-    cardBg: "bg-gradient-to-br from-teal-50/80 via-white to-cyan-50/30",
+    iconBg: "bg-gradient-to-br from-rose-400 via-red-500 to-cyan-600 text-white shadow-md shadow-rose-500/25",
+    cardBg: "bg-gradient-to-br from-rose-50/80 via-white to-cyan-50/30",
     cardBorder: "border-teal-200/90 hover:border-teal-400",
-    accentBar: "from-teal-400 to-cyan-600",
+    accentBar: "from-rose-400 to-cyan-600",
     chipBg: "bg-teal-100/60",
     chipText: "text-teal-950",
     chipBorder: "border-teal-200",
     chipHover: "hover:bg-teal-100 hover:border-teal-300",
-    btnBg: "bg-gradient-to-r from-teal-500 to-cyan-600 hover:from-teal-600 hover:to-cyan-700 text-white shadow-xs shadow-teal-500/20",
+    btnBg: "bg-gradient-to-r from-rose-500 to-cyan-600 hover:from-rose-600 hover:to-cyan-700 text-white shadow-xs shadow-rose-500/20",
     btnText: "text-white",
     badgeBg: "bg-teal-100 text-teal-800",
     badgeText: "text-teal-800 font-bold",
@@ -277,7 +277,7 @@ const SERVICE_CATEGORIES: ServiceCategoryMeta[] = [
     chipText: "text-rose-950",
     chipBorder: "border-rose-200",
     chipHover: "hover:bg-rose-100 hover:border-rose-300",
-    btnBg: "bg-gradient-to-r from-rose-500 to-red-600 hover:from-rose-600 hover:to-red-700 text-white shadow-xs shadow-rose-500/20",
+    btnBg: "bg-gradient-to-r from-[#881326] to-[#A4243B] hover:from-rose-600 hover:to-red-700 text-white shadow-xs shadow-rose-500/20",
     btnText: "text-white",
     badgeBg: "bg-rose-100 text-rose-800",
     badgeText: "text-rose-800 font-bold",
@@ -726,7 +726,7 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
   return (
     <div className="space-y-5 pb-28">
       {/* ── 1. EDITORIAL HEADER BANNER ── */}
-      <div className="relative overflow-hidden bg-gradient-to-b from-[#070D18] via-[#0D1829] to-[#0A1322] text-white rounded-b-[2rem] shadow-xl border-b border-[#D4AF37]/25 pb-7 pt-5 px-5">
+      <div className="relative overflow-hidden bg-gradient-to-b from-[#0D0608] via-[#280D14] to-[#18080C] text-white rounded-b-[2rem] shadow-xl border-b border-[#D4AF37]/25 pb-7 pt-5 px-5">
         <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-[#D4AF37]/15 blur-3xl pointer-events-none" />
         <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-amber-500/10 blur-2xl pointer-events-none" />
         <div className="absolute inset-0 opacity-[0.03] bg-[radial-gradient(#D4AF37_1px,transparent_1px)] [background-size:20px_20px]" />
@@ -806,7 +806,7 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
         </div>
 
         {/* ── 3. IN-ROOM DINING PROMOTION BANNER ── */}
-        <div className="p-4 rounded-2xl bg-gradient-to-r from-[#0B1526] via-[#152542] to-[#0B1526] text-white border border-[#D4AF37]/35 shadow-md flex items-center justify-between gap-3 transition-transform duration-75 active:scale-[0.99]">
+        <div className="p-4 rounded-2xl bg-gradient-to-r from-[#18080C] via-[#421420] to-[#18080C] text-white border border-[#D4AF37]/35 shadow-md flex items-center justify-between gap-3 transition-transform duration-75 active:scale-[0.99]">
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center font-bold shadow-md shadow-amber-500/25 shrink-0">
               <Utensils className="w-5 h-5" />
@@ -825,7 +825,7 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
           <Link
             href="/guest/dining"
             prefetch={true}
-            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E4C980] hover:from-[#C5A030] hover:to-[#D4AF37] text-[#0B1526] font-bold text-xs transition-transform duration-75 active:scale-95 shadow-md shadow-[#D4AF37]/20 shrink-0 flex items-center gap-1"
+            className="px-3.5 py-2 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#E4C980] hover:from-[#C5A030] hover:to-[#D4AF37] text-[#18080C] font-bold text-xs transition-transform duration-75 active:scale-95 shadow-md shadow-[#D4AF37]/20 shrink-0 flex items-center gap-1"
           >
             <span>View Menu</span>
             <ChevronRight className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -863,7 +863,7 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
               className={cn(
                 "px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-transform duration-75 active:scale-95 select-none",
                 activeTab === "ALL"
-                  ? "bg-[#0B1526] text-[#E4C980] border border-[#D4AF37]/50 shadow-xs"
+                  ? "bg-[#18080C] text-[#E4C980] border border-[#D4AF37]/50 shadow-xs"
                   : "bg-white text-slate-600 hover:text-slate-900 border border-[#EAE3D2]"
               )}
             >
@@ -890,8 +890,8 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
               className={cn(
                 "px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-transform duration-75 active:scale-95 flex items-center gap-1.5 select-none",
                 activeTab === "PAID"
-                  ? "bg-indigo-600 text-white shadow-xs font-bold"
-                  : "bg-indigo-50 text-indigo-800 hover:bg-indigo-100 border border-indigo-200"
+                  ? "bg-red-600 text-white shadow-xs font-bold"
+                  : "bg-red-50 text-red-800 hover:bg-red-100 border border-red-200"
               )}
             >
               <Tag className="w-3.5 h-3.5" />
@@ -916,7 +916,7 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
                 setSearchQuery("");
                 setActiveTab("ALL");
               }}
-              className="px-4 py-2 rounded-full bg-[#0B1526] text-[#E4C980] border border-[#D4AF37]/30 text-xs font-semibold transition active:scale-95"
+              className="px-4 py-2 rounded-full bg-[#18080C] text-[#E4C980] border border-[#D4AF37]/30 text-xs font-semibold transition active:scale-95"
             >
               Reset Filters
             </button>
@@ -1030,7 +1030,7 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
 
       {/* ── 5. LUXURY REQUEST CREATION SHEET / MODAL ── */}
       {selectedCat && (
-        <div className="fixed inset-0 z-50 bg-[#0B1526]/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 bg-[#18080C]/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-150">
           <div className="w-full max-w-lg bg-white border-t sm:border border-[#EAE3D2] rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3.5 border-b border-[#EAE3D2]">
@@ -1097,7 +1097,7 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
                         className={cn(
                           "py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 select-none",
                           modalMode === "PACKAGES"
-                            ? "bg-[#0B1526] text-[#E4C980] border border-[#D4AF37]/50 shadow-xs"
+                            ? "bg-[#18080C] text-[#E4C980] border border-[#D4AF37]/50 shadow-xs"
                             : "text-slate-600 hover:text-slate-900"
                         )}
                       >
@@ -1114,7 +1114,7 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
                         className={cn(
                           "py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 select-none",
                           modalMode === "CUSTOM"
-                            ? "bg-[#0B1526] text-[#E4C980] border border-[#D4AF37]/50 shadow-xs"
+                            ? "bg-[#18080C] text-[#E4C980] border border-[#D4AF37]/50 shadow-xs"
                             : "text-slate-600 hover:text-slate-900"
                         )}
                       >
@@ -1179,7 +1179,7 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
                               className={cn(
                                 "p-4 rounded-3xl transition-all duration-200 border cursor-pointer select-none relative overflow-hidden group",
                                 isSelected
-                                  ? "bg-gradient-to-br from-[#0B1526] via-[#111F36] to-[#0B1526] text-white border-2 border-[#D4AF37] shadow-xl shadow-amber-950/20 ring-2 ring-[#D4AF37]/30 scale-[1.01]"
+                                  ? "bg-gradient-to-br from-[#18080C] via-[#421420] to-[#18080C] text-white border-2 border-[#D4AF37] shadow-xl shadow-amber-950/20 ring-2 ring-[#D4AF37]/30 scale-[1.01]"
                                   : "bg-white hover:bg-[#FAF8F5] border-[#E2D9C8] hover:border-[#D4AF37]/70 text-slate-900 shadow-sm hover:shadow-md active:scale-[0.99]"
                               )}
                             >
@@ -1212,7 +1212,7 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
                                   <div className={cn(
                                     "w-6 h-6 rounded-full flex items-center justify-center transition-all",
                                     isSelected
-                                      ? "bg-gradient-to-r from-[#D4AF37] to-[#E4C980] text-[#0B1526] shadow-sm scale-110"
+                                      ? "bg-gradient-to-r from-[#D4AF37] to-[#E4C980] text-[#18080C] shadow-sm scale-110"
                                       : "border-2 border-slate-300 text-transparent group-hover:border-[#D4AF37]"
                                   )}>
                                     <Check className="w-3.5 h-3.5 stroke-[3.5]" />
@@ -1337,7 +1337,7 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
                               className={cn(
                                 "p-2.5 rounded-xl text-xs text-left transition-all duration-150 active:scale-95 flex items-center justify-between border select-none",
                                 isSelected
-                                  ? "bg-[#0B1526] text-[#E4C980] font-semibold border-[#D4AF37]/60 shadow-2xs ring-1 ring-[#D4AF37]/30"
+                                  ? "bg-[#18080C] text-[#E4C980] font-semibold border-[#D4AF37]/60 shadow-2xs ring-1 ring-[#D4AF37]/30"
                                   : "bg-[#FAF8F5] border-[#EAE3D2] text-slate-700 hover:bg-slate-100"
                               )}
                             >
@@ -1381,7 +1381,7 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
                       className={cn(
                         "py-2 rounded-xl text-xs font-semibold transition-transform duration-75 active:scale-95 flex items-center justify-center gap-1.5 border select-none",
                         priority === "MEDIUM"
-                          ? "bg-[#0B1526] text-[#E4C980] border-[#D4AF37]/50 shadow-2xs"
+                          ? "bg-[#18080C] text-[#E4C980] border-[#D4AF37]/50 shadow-2xs"
                           : "bg-[#FAF8F5] text-slate-600 border-[#EAE3D2] hover:bg-slate-100"
                       )}
                     >
@@ -1417,7 +1417,7 @@ export function ServicesView({ session, payableServices = [], initialCategory }:
                   type="button"
                   onClick={handleSubmitRequest}
                   disabled={isSubmitting}
-                  className="w-full py-3.5 px-4 rounded-xl bg-[#0B1526] hover:bg-[#111D31] text-[#E4C980] border border-[#D4AF37]/35 disabled:opacity-50 font-semibold text-xs shadow-md flex items-center justify-center gap-2 transition-transform duration-75 active:scale-[0.98] select-none"
+                  className="w-full py-3.5 px-4 rounded-xl bg-[#18080C] hover:bg-[#280D14] text-[#E4C980] border border-[#D4AF37]/35 disabled:opacity-50 font-semibold text-xs shadow-md flex items-center justify-center gap-2 transition-transform duration-75 active:scale-[0.98] select-none"
                 >
                   {isSubmitting ? (
                     <>

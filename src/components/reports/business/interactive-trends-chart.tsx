@@ -127,7 +127,7 @@ export function InteractiveTrendsChart({
           </div>
           <div className="col-span-2 sm:col-span-1">
             <span className="text-[10px] text-muted-foreground uppercase block font-medium">Occupancy (ADR)</span>
-            <span className="font-bold text-blue-600 dark:text-blue-400 font-mono">
+            <span className="font-bold text-rose-600 dark:text-rose-400 font-mono">
               {activeTrend.occupancyRate}% ({formatCurrency(activeTrend.adr, currency)})
             </span>
           </div>
@@ -222,7 +222,7 @@ export function InteractiveTrendsChart({
                   <div
                     style={{ height: `${occHeightPct}%` }}
                     className={`w-full max-w-[14px] rounded-t-sm transition-all ${
-                      isHovered ? "bg-blue-500 shadow-sm" : "bg-blue-500/70 group-hover:bg-blue-500"
+                      isHovered ? "bg-[#C8233E] shadow-sm" : "bg-[#881326]/75 group-hover:bg-[#A4243B]"
                     }`}
                   />
                 </div>
@@ -249,11 +249,11 @@ export function InteractiveTrendsChart({
             <span>Gross Revenue</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-xs bg-rose-500 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-xs bg-amber-500 inline-block" />
             <span>Operating Expenses</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="w-2.5 h-2.5 rounded-xs bg-blue-500 inline-block" />
+            <span className="w-2.5 h-2.5 rounded-xs bg-[#881326] inline-block" />
             <span>Occupancy Rate</span>
           </div>
         </div>

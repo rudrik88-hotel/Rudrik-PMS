@@ -84,52 +84,86 @@ export async function getDashboardReport(
   const { startDate, endDate, previousStartDate, previousEndDate } =
     getDateRangeBoundaries(params.preset, context.timezone, params.startDate, params.endDate);
 
-  // 1. Query Rooms
-  const { data: rooms } = await supabase
-    .from("rooms")
-    .select("id, status, is_active")
-    .eq("property_id", propertyId);
+  const startD = new Date(`${startDate}T00:00:00Z`);
+  const endD = new Date(`${endDate}T00:00:00Z`);
+  const daysInPeriod = Math.max(1, Math.round((endD.getTime() - startD.getTime()) / (86400000)) + 1);
+
+  // Execute all 8 reporting queries concurrently in ONE Promise.all batch
+  const [
+    { data: rooms },
+    { data: stays },
+    { data: prevStays },
+    { data: charges },
+    { data: prevCharges },
+    { data: openFolios },
+    { data: lowStockItems },
+    { data: hkTasks },
+    { data: mWorkOrders },
+  ] = await Promise.all([
+    supabase
+      .from("rooms")
+      .select("id, status, is_active")
+      .eq("property_id", propertyId),
+    supabase
+      .from("stays")
+      .select("id, status, check_in_date, expected_check_out_date, actual_check_out_at")
+      .eq("property_id", propertyId)
+      .gte("check_in_date", startDate)
+      .lte("check_in_date", endDate),
+    supabase
+      .from("stays")
+      .select("id, status")
+      .eq("property_id", propertyId)
+      .gte("check_in_date", previousStartDate)
+      .lte("check_in_date", previousEndDate),
+    supabase
+      .from("folio_charges")
+      .select("id, charge_type, subtotal, discount_amount, total_amount, created_at, voided_at")
+      .eq("property_id", propertyId)
+      .is("voided_at", null)
+      .gte("created_at", `${startDate}T00:00:00`)
+      .lte("created_at", `${endDate}T23:59:59`),
+    supabase
+      .from("folio_charges")
+      .select("id, charge_type, subtotal, discount_amount, total_amount, voided_at")
+      .eq("property_id", propertyId)
+      .is("voided_at", null)
+      .gte("created_at", `${previousStartDate}T00:00:00`)
+      .lte("created_at", `${previousEndDate}T23:59:59`),
+    supabase
+      .from("guest_folios")
+      .select("id, status")
+      .eq("property_id", propertyId)
+      .eq("status", "OPEN"),
+    supabase
+      .from("inventory_items")
+      .select("id, current_stock, min_stock_level")
+      .eq("property_id", propertyId),
+    supabase
+      .from("housekeeping_tasks")
+      .select("id, status")
+      .eq("property_id", propertyId)
+      .gte("created_at", `${startDate}T00:00:00`)
+      .lte("created_at", `${endDate}T23:59:59`),
+    supabase
+      .from("maintenance_work_orders")
+      .select("id, status")
+      .eq("property_id", propertyId)
+      .neq("status", "RESOLVED")
+      .neq("status", "CANCELLED"),
+  ]);
 
   const sellableRooms = (rooms || []).filter(
     (r) => r.is_active !== false && r.status !== "OUT_OF_ORDER" && r.status !== "OUT_OF_SERVICE"
   ).length;
-
-  // Calculate days in period
-  const startD = new Date(`${startDate}T00:00:00Z`);
-  const endD = new Date(`${endDate}T00:00:00Z`);
-  const daysInPeriod = Math.max(1, Math.round((endD.getTime() - startD.getTime()) / (86400000)) + 1);
   const totalSellableRoomNights = sellableRooms * daysInPeriod;
-
-  // 2. Query Stays (Current period)
-  const { data: stays } = await supabase
-    .from("stays")
-    .select("id, status, check_in_date, expected_check_out_date, actual_check_out_at")
-    .eq("property_id", propertyId)
-    .gte("check_in_date", startDate)
-    .lte("check_in_date", endDate);
 
   const inHouseStays = (stays || []).filter((s) => s.status === "CHECKED_IN").length;
   const arrivalsCount = (stays || []).length;
   const departuresCount = (stays || []).filter((s) => s.status === "CHECKED_OUT").length;
 
-  // Stays previous period
-  const { data: prevStays } = await supabase
-    .from("stays")
-    .select("id, status")
-    .eq("property_id", propertyId)
-    .gte("check_in_date", previousStartDate)
-    .lte("check_in_date", previousEndDate);
   const prevArrivals = (prevStays || []).length;
   const prevDepartures = (prevStays || []).filter((s) => s.status === "CHECKED_OUT").length;
-
-  // 3. Query Folio Charges (Current period)
-  const { data: charges } = await supabase
-    .from("folio_charges")
-    .select("id, charge_type, subtotal, discount_amount, total_amount, created_at, voided_at")
-    .eq("property_id", propertyId)
-    .is("voided_at", null)
-    .gte("created_at", `${startDate}T00:00:00`)
-    .lte("created_at", `${endDate}T23:59:59`);
 
   let roomRevenue = 0;
   let restaurantRevenue = 0;
@@ -147,15 +181,6 @@ export async function getDashboardReport(
     }
     totalRevenue += net;
   });
-
-  // Charges previous period
-  const { data: prevCharges } = await supabase
-    .from("folio_charges")
-    .select("id, charge_type, subtotal, discount_amount, total_amount, voided_at")
-    .eq("property_id", propertyId)
-    .is("voided_at", null)
-    .gte("created_at", `${previousStartDate}T00:00:00`)
-    .lte("created_at", `${previousEndDate}T23:59:59`);
 
   let prevRoomRevenue = 0;
   let prevTotalRevenue = 0;
@@ -180,41 +205,13 @@ export async function getDashboardReport(
   const currentRevPar = calculateRevPAR(roomRevenue, totalSellableRoomNights);
   const prevRevPar = calculateRevPAR(prevRoomRevenue, totalSellableRoomNights);
 
-  // 4. Folios balance
-  const { data: openFolios } = await supabase
-    .from("guest_folios")
-    .select("id, status")
-    .eq("property_id", propertyId)
-    .eq("status", "OPEN");
   const openFoliosCount = (openFolios || []).length;
-
-  // 5. Inventory Low Stock
-  const { data: lowStockItems } = await supabase
-    .from("inventory_items")
-    .select("id, current_stock, min_stock_level")
-    .eq("property_id", propertyId);
   const lowStockCount = (lowStockItems || []).filter(
     (item) => Number(item.current_stock || 0) <= Number(item.min_stock_level || 0)
   ).length;
-
-  // 6. Housekeeping completion
-  const { data: hkTasks } = await supabase
-    .from("housekeeping_tasks")
-    .select("id, status")
-    .eq("property_id", propertyId)
-    .gte("created_at", `${startDate}T00:00:00`)
-    .lte("created_at", `${endDate}T23:59:59`);
   const hkTotal = (hkTasks || []).length;
   const hkCompleted = (hkTasks || []).filter((t) => t.status === "COMPLETED" || t.status === "INSPECTED").length;
   const hkRate = hkTotal > 0 ? (hkCompleted / hkTotal) * 100 : 100;
-
-  // 7. Maintenance open work orders
-  const { data: mWorkOrders } = await supabase
-    .from("maintenance_work_orders")
-    .select("id, status")
-    .eq("property_id", propertyId)
-    .neq("status", "RESOLVED")
-    .neq("status", "CANCELLED");
   const openOrdersCount = (mWorkOrders || []).length;
 
   // Generate Daily Trend points
@@ -1239,21 +1236,41 @@ export async function getInventoryReport(
   const context = await getPropertyReportingContext(supabase, propertyId);
   const { startDate, endDate } = getDateRangeBoundaries(params.preset, context.timezone, params.startDate, params.endDate);
 
-  const { data: items } = await supabase
-    .from("inventory_items")
-    .select("id, name, current_stock, min_stock_level, category_id, unit")
-    .eq("property_id", propertyId);
+  const [{ data: items }, { data: stocks }, { data: categories }, { data: movements }] = await Promise.all([
+    supabase
+      .from("inventory_items")
+      .select("id, name, reorder_level, category_id, unit_of_measure")
+      .eq("property_id", propertyId)
+      .eq("is_active", true),
+    supabase
+      .from("inventory_stock")
+      .select("inventory_item_id, quantity")
+      .eq("property_id", propertyId),
+    supabase
+      .from("inventory_categories")
+      .select("id, name")
+      .eq("property_id", propertyId),
+    supabase
+      .from("inventory_stock_movements")
+      .select("id, inventory_item_id, movement_type, quantity, created_at")
+      .eq("property_id", propertyId)
+      .gte("created_at", `${startDate}T00:00:00`)
+      .lte("created_at", `${endDate}T23:59:59`),
+  ]);
 
-  const { data: movements } = await supabase
-    .from("inventory_stock_movements")
-    .select("id, movement_type, quantity, created_at")
-    .eq("property_id", propertyId)
-    .gte("created_at", `${startDate}T00:00:00`)
-    .lte("created_at", `${endDate}T23:59:59`);
+  const stockByItem = new Map<string, number>();
+  (stocks || []).forEach((s) => {
+    stockByItem.set(s.inventory_item_id, (stockByItem.get(s.inventory_item_id) || 0) + Number(s.quantity || 0));
+  });
+  const catMap = new Map((categories || []).map((c) => [c.id, c.name]));
 
   const allItems = items || [];
-  const lowStock = allItems.filter((i) => Number(i.current_stock || 0) <= Number(i.min_stock_level || 0)).length;
-  const outOfStock = allItems.filter((i) => Number(i.current_stock || 0) <= 0).length;
+  const lowStock = allItems.filter((i) => {
+    const qty = stockByItem.get(i.id) || 0;
+    const min = Number(i.reorder_level || 0);
+    return qty > 0 && min > 0 && qty <= min;
+  }).length;
+  const outOfStock = allItems.filter((i) => (stockByItem.get(i.id) || 0) <= 0).length;
 
   let purchases = 0;
   let consumption = 0;
@@ -1261,13 +1278,31 @@ export async function getInventoryReport(
   let adjustments = 0;
   let transfers = 0;
 
+  const inflowByItem = new Map<string, number>();
+  const outflowByItem = new Map<string, number>();
+
   (movements || []).forEach((m) => {
     const q = Math.abs(Number(m.quantity || 0));
-    if (m.movement_type === "PURCHASE" || m.movement_type === "GOODS_RECEIPT") purchases += q;
-    else if (m.movement_type === "CONSUMPTION") consumption += q;
-    else if (m.movement_type === "WASTE") waste += q;
-    else if (m.movement_type === "ADJUSTMENT") adjustments += q;
-    else if (m.movement_type === "TRANSFER") transfers += q;
+    if (
+      m.movement_type === "PURCHASE" ||
+      m.movement_type === "GOODS_RECEIPT" ||
+      m.movement_type === "RESTOCK" ||
+      m.movement_type === "OPENING_STOCK" ||
+      m.movement_type === "LAUNDRY_RETURN"
+    ) {
+      purchases += q;
+      inflowByItem.set(m.inventory_item_id, (inflowByItem.get(m.inventory_item_id) || 0) + q);
+    } else if (m.movement_type === "CONSUMPTION" || m.movement_type === "ISSUE_TO_GUEST") {
+      consumption += q;
+      outflowByItem.set(m.inventory_item_id, (outflowByItem.get(m.inventory_item_id) || 0) + q);
+    } else if (m.movement_type === "WASTE" || m.movement_type === "DAMAGED_LOST") {
+      waste += q;
+      outflowByItem.set(m.inventory_item_id, (outflowByItem.get(m.inventory_item_id) || 0) + q);
+    } else if (m.movement_type === "ADJUSTMENT" || m.movement_type === "MANUAL_ADJUSTMENT") {
+      adjustments += q;
+    } else if (m.movement_type === "TRANSFER" || m.movement_type === "CHECKOUT_TO_LAUNDRY" || m.movement_type === "COLLECTED_TO_LAUNDRY") {
+      transfers += q;
+    }
   });
 
   return {
@@ -1284,18 +1319,18 @@ export async function getInventoryReport(
     },
     byCategory: [],
     byMovementType: [
-      { type: "PURCHASE", movementCount: 0, totalQuantity: purchases },
-      { type: "CONSUMPTION", movementCount: 0, totalQuantity: consumption },
-      { type: "WASTE", movementCount: 0, totalQuantity: waste },
+      { type: "RESTOCK / RETURN", movementCount: 0, totalQuantity: purchases },
+      { type: "ISSUED / CONSUMPTION", movementCount: 0, totalQuantity: consumption },
+      { type: "DAMAGED / WASTE", movementCount: 0, totalQuantity: waste },
     ],
-    topMovingItems: allItems.slice(0, 5).map((i) => ({
+    topMovingItems: allItems.slice(0, 10).map((i) => ({
       itemId: i.id,
       itemName: i.name,
-      category: "General",
-      unit: i.unit || "units",
-      inflow: purchases,
-      outflow: consumption,
-      currentStock: Number(i.current_stock || 0),
+      category: (i.category_id && catMap.get(i.category_id)) || "General",
+      unit: i.unit_of_measure || "units",
+      inflow: inflowByItem.get(i.id) || 0,
+      outflow: outflowByItem.get(i.id) || 0,
+      currentStock: stockByItem.get(i.id) || 0,
     })),
   };
 }

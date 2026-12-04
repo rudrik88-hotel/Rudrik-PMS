@@ -2,8 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { signInAction } from "@/lib/auth/actions";
+import { useAuth } from "@/lib/auth/context";
 import {
   Eye,
   EyeOff,
@@ -17,6 +18,8 @@ import {
 } from "lucide-react";
 
 function LoginForm() {
+  const router = useRouter();
+  const { refreshAuth } = useAuth();
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") || "/dashboard";
 
@@ -40,6 +43,15 @@ function LoginForm() {
       const result = await signInAction(null, formData);
       if (result && !result.success) {
         setError(result.error || "Failed to sign in. Please verify your credentials.");
+        setLoading(false);
+        return;
+      }
+
+      if (result?.success) {
+        await refreshAuth(true);
+        router.replace(result.redirectTo || redirectTo);
+        router.refresh();
+        return;
       }
     } catch (err: unknown) {
       // In Next.js, redirect() throws an error containing NEXT_REDIRECT in message or digest
@@ -56,26 +68,25 @@ function LoginForm() {
           ? err.message
           : "An unexpected error occurred. Please try again."
       );
-    } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="w-full rounded-3xl bg-[#0D162B]/90 backdrop-blur-2xl border border-white/[0.12] p-7 sm:p-9 shadow-[0_20px_50px_rgba(0,0,0,0.5)] relative overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+    <div className="w-full rounded-3xl bg-[#200B10]/92 backdrop-blur-2xl border border-[#E6CA8B]/20 p-7 sm:p-9 shadow-[0_20px_50px_rgba(0,0,0,0.55)] relative overflow-hidden animate-in fade-in zoom-in-95 duration-200">
       {/* Decorative ambient top sheen */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-indigo-500 to-purple-500" />
+      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#881326] via-[#E6CA8B] to-[#A4243B]" />
       
       {/* Header */}
       <div className="text-center mb-7 space-y-2">
-        <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-gradient-to-br from-indigo-500/20 to-cyan-500/20 border border-indigo-400/30 text-cyan-300 shadow-inner mb-1">
+        <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-gradient-to-br from-[#881326]/40 to-[#560A16]/40 border border-[#E6CA8B]/35 text-[#E6CA8B] shadow-inner mb-1">
           <KeyRound className="h-6 w-6" />
         </div>
         <h1 className="text-2xl font-black text-white tracking-tight">
           Welcome back
         </h1>
         <p className="text-xs text-slate-400 max-w-xs mx-auto leading-relaxed">
-          Sign in to your StayHub property management portal
+          Sign in to your Rudrik Hotel PMS management portal
         </p>
       </div>
 
@@ -101,7 +112,7 @@ function LoginForm() {
             Email Address <span className="text-rose-400">*</span>
           </label>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-indigo-400">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#E6CA8B]">
               <Mail className="h-4 w-4" />
             </div>
             <input
@@ -113,7 +124,7 @@ function LoginForm() {
               placeholder="admin@stayhub.com"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full h-11 pl-10 pr-4 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-all"
+              className="w-full h-11 pl-10 pr-4 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#E6CA8B]/40 focus:border-[#E6CA8B] transition-all"
             />
           </div>
         </div>
@@ -129,13 +140,13 @@ function LoginForm() {
             </label>
             <Link
               href="/forgot-password"
-              className="text-[11.5px] font-medium text-cyan-400 hover:text-cyan-300 hover:underline transition-colors"
+              className="text-[11.5px] font-medium text-amber-400 hover:text-amber-300 hover:underline transition-colors"
             >
               Forgot password?
             </Link>
           </div>
           <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-indigo-400">
+            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#E6CA8B]">
               <Lock className="h-4 w-4" />
             </div>
             <input
@@ -147,7 +158,7 @@ function LoginForm() {
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full h-11 pl-10 pr-10 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 focus:border-indigo-400 transition-all"
+              className="w-full h-11 pl-10 pr-10 text-xs font-medium rounded-xl bg-white/[0.06] border border-white/[0.12] text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#E6CA8B]/40 focus:border-[#E6CA8B] transition-all"
             />
             <button
               type="button"
@@ -168,7 +179,7 @@ function LoginForm() {
         <button
           type="submit"
           disabled={loading}
-          className="w-full h-11 mt-3 rounded-xl bg-gradient-to-r from-indigo-500 via-indigo-600 to-violet-600 hover:from-indigo-400 hover:to-violet-500 text-white font-bold text-xs shadow-[0_4px_20px_rgba(79,70,229,0.35)] active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed group"
+          className="w-full h-11 mt-3 rounded-xl bg-gradient-to-r from-[#881326] via-[#A4243B] to-[#6E0F1E] hover:from-[#A4243B] hover:to-[#881326] text-white font-bold text-xs shadow-[0_6px_22px_rgba(136,19,38,0.40)] border border-[#E6CA8B]/25 active:scale-[0.99] transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed group"
         >
           {loading ? (
             <>
@@ -177,7 +188,7 @@ function LoginForm() {
             </>
           ) : (
             <>
-              <span>Sign In to StayHub</span>
+              <span>Sign In to Rudrik Hotel PMS</span>
               <ArrowRight className="h-4 w-4 group-hover:translate-x-0.5 transition-transform" />
             </>
           )}
@@ -194,11 +205,11 @@ function LoginForm() {
         title="Click to auto-fill demo credentials"
       >
         <div className="flex items-center gap-2">
-          <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
+          <Sparkles className="h-3.5 w-3.5 text-amber-400" />
           <span className="font-medium text-slate-300">Default Login:</span>
         </div>
         <div className="text-right font-mono">
-          <div className="text-cyan-300 font-semibold">koushikghosh6099@gmail.com</div>
+          <div className="text-amber-300 font-semibold">koushikghosh6099@gmail.com</div>
           <div className="text-[10px] text-slate-400">Password: <span className="text-emerald-400 font-semibold">StayHub@2026</span></div>
         </div>
       </div>
@@ -208,7 +219,7 @@ function LoginForm() {
         Don&apos;t have an account yet?{" "}
         <Link
           href="/signup"
-          className="font-bold text-cyan-400 hover:text-cyan-300 hover:underline inline-flex items-center gap-1 transition-colors"
+          className="font-bold text-amber-400 hover:text-amber-300 hover:underline inline-flex items-center gap-1 transition-colors"
         >
           Register Hotel
         </Link>
@@ -221,8 +232,8 @@ export default function LoginPage() {
   return (
     <React.Suspense
       fallback={
-        <div className="w-full h-96 rounded-3xl bg-[#0D162B]/80 border border-white/[0.1] flex items-center justify-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-400" />
+        <div className="w-full h-96 rounded-3xl bg-[#200B10]/85 border border-white/[0.1] flex items-center justify-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[#E6CA8B]" />
         </div>
       }
     >

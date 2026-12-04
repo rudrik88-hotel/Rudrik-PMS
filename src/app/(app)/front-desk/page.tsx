@@ -48,16 +48,9 @@ import {
   ArrowRight,
   Info,
 } from "lucide-react";
+import { getCachedData } from "@/lib/cache/pms-data-cache";
+import { loadFrontDeskSnapshot, type FrontDeskSnapshot } from "@/lib/cache/route-loaders";
 import { RoutePermissionGuard } from "@/components/auth/route-permission-guard";
-
-const frontDeskCache = new Map<string, {
-  stats: FrontDeskKPIStats;
-  arrivals: ArrivalRecord[];
-  departures: DepartureRecord[];
-  inHouse: InHouseRecord[];
-  attention: RoomAttentionRecord[];
-  time: number;
-}>();
 
 export default function FrontDeskPage() {
   return (
@@ -67,33 +60,41 @@ export default function FrontDeskPage() {
   );
 }
 
+const DEFAULT_FRONT_DESK_STATS: FrontDeskKPIStats = {
+  todayArrivals: 0,
+  todayDepartures: 0,
+  inHouseGuests: 0,
+  occupiedRooms: 0,
+  availableRooms: 0,
+  attentionRooms: 0,
+  totalRooms: 0,
+  occupancyRate: 0,
+};
+
 function FrontDeskContent() {
   const { currentProperty, loading: authLoading } = useAuth();
-  const supabase = React.useMemo(() => createClient(), []);
   const activePropertyId = currentProperty?.property_id;
+  const initialCache = activePropertyId
+    ? getCachedData<FrontDeskSnapshot>("front-desk", activePropertyId, "default")
+    : undefined;
 
   // Default to arrivals so receptionist immediately sees expected guests arriving today
   const [activeTab, setActiveTab] = React.useState<"arrivals" | "in_house" | "departures" | "rooms">("arrivals");
   const [search, setSearch] = React.useState("");
 
-  const [loading, setLoading] = React.useState(false);
+  const [loading, setLoading] = React.useState(!initialCache);
   const [error, setError] = React.useState<string | null>(null);
 
-  const [stats, setStats] = React.useState<FrontDeskKPIStats>({
-    todayArrivals: 0,
-    todayDepartures: 0,
-    inHouseGuests: 0,
-    occupiedRooms: 0,
-    availableRooms: 0,
-    attentionRooms: 0,
-    totalRooms: 0,
-    occupancyRate: 0,
-  });
+  const [stats, setStats] = React.useState<FrontDeskKPIStats>(
+    () => initialCache?.stats ?? DEFAULT_FRONT_DESK_STATS
+  );
 
-  const [arrivals, setArrivals] = React.useState<ArrivalRecord[]>([]);
-  const [departures, setDepartures] = React.useState<DepartureRecord[]>([]);
-  const [inHouseStays, setInHouseStays] = React.useState<InHouseRecord[]>([]);
-  const [roomAttentionList, setRoomAttentionList] = React.useState<RoomAttentionRecord[]>([]);
+  const [arrivals, setArrivals] = React.useState<ArrivalRecord[]>(() => initialCache?.arrivals ?? []);
+  const [departures, setDepartures] = React.useState<DepartureRecord[]>(() => initialCache?.departures ?? []);
+  const [inHouseStays, setInHouseStays] = React.useState<InHouseRecord[]>(() => initialCache?.inHouse ?? []);
+  const [roomAttentionList, setRoomAttentionList] = React.useState<RoomAttentionRecord[]>(
+    () => initialCache?.attention ?? []
+  );
 
   // Modal State
   const [checkInArrival, setCheckInArrival] = React.useState<ArrivalRecord | null>(null);
@@ -115,52 +116,38 @@ function FrontDeskContent() {
       return;
     }
 
-    const cached = frontDeskCache.get(activePropertyId);
-    if (!force && cached && Date.now() - cached.time < 20000) {
+    const cached = !force
+      ? getCachedData<FrontDeskSnapshot>("front-desk", activePropertyId, "default")
+      : undefined;
+
+    if (cached) {
       setStats(cached.stats);
       setArrivals(cached.arrivals);
       setDepartures(cached.departures);
       setInHouseStays(cached.inHouse);
       setRoomAttentionList(cached.attention);
       setLoading(false);
-      return;
-    }
-
-    if (!cached) {
+    } else {
       setLoading(true);
     }
     setError(null);
 
     try {
-      const [kpis, arrs, deps, inHouse, attention] = await Promise.all([
-        fetchFrontDeskKPIs(supabase, activePropertyId),
-        fetchTodayArrivals(supabase, activePropertyId),
-        fetchTodayDepartures(supabase, activePropertyId),
-        fetchInHouseStays(supabase, activePropertyId),
-        fetchRoomAttentionList(supabase, activePropertyId),
-      ]);
-
-      setStats(kpis);
-      setArrivals(arrs);
-      setDepartures(deps);
-      setInHouseStays(inHouse);
-      setRoomAttentionList(attention);
-
-      frontDeskCache.set(activePropertyId, {
-        stats: kpis,
-        arrivals: arrs,
-        departures: deps,
-        inHouse,
-        attention,
-        time: Date.now(),
-      });
+      const snap = await loadFrontDeskSnapshot(activePropertyId, force);
+      setStats(snap.stats);
+      setArrivals(snap.arrivals);
+      setDepartures(snap.departures);
+      setInHouseStays(snap.inHouse);
+      setRoomAttentionList(snap.attention);
     } catch (err: unknown) {
-      const msg = err instanceof Error ? err.message : "Failed to load front desk data";
-      setError(msg);
+      if (!cached) {
+        const msg = err instanceof Error ? err.message : "Failed to load front desk data";
+        setError(msg);
+      }
     } finally {
       setLoading(false);
     }
-  }, [activePropertyId, supabase]);
+  }, [activePropertyId]);
 
   React.useEffect(() => {
     let isMounted = true;
@@ -222,20 +209,20 @@ function FrontDeskContent() {
     <div className="space-y-5 pb-10">
       {/* ── LUXURY RECEPTION HERO ── */}
       <div
-        className="relative overflow-hidden rounded-2xl px-6 pt-6 pb-5 border border-white/10"
+        className="relative overflow-hidden rounded-2xl px-6 pt-6 pb-5 border border-[#E6CA8B]/20"
         style={{
-          background: "linear-gradient(135deg, #091224 0%, #0E1B38 50%, #12224A 100%)",
-          boxShadow: "0 10px 30px -10px rgba(0,0,0,0.5)",
+          background: "linear-gradient(135deg, #18080C 0%, #280D14 50%, #4A1522 100%)",
+          boxShadow: "0 12px 32px -10px rgba(7,23,18,0.55)",
         }}
       >
         {/* Subtle Ambient Glows */}
         <div
           className="absolute -top-12 -right-12 h-44 w-44 rounded-full pointer-events-none blur-3xl opacity-25"
-          style={{ background: "radial-gradient(circle, #D4AF37 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(circle, #C8233E 0%, transparent 70%)" }}
         />
         <div
-          className="absolute -bottom-12 -left-12 h-44 w-44 rounded-full pointer-events-none blur-3xl opacity-20"
-          style={{ background: "radial-gradient(circle, #5146E5 0%, transparent 70%)" }}
+          className="absolute -bottom-12 -left-12 h-44 w-44 rounded-full pointer-events-none blur-3xl opacity-25"
+          style={{ background: "radial-gradient(circle, #881326 0%, transparent 70%)" }}
         />
 
         <div className="relative z-10 flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
@@ -243,7 +230,7 @@ function FrontDeskContent() {
             <div
               className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.14em] px-2.5 py-0.5 rounded-full border mb-2"
               style={{
-                color: "#E8CD8A",
+                color: "#E6CA8B",
                 borderColor: "rgba(214,168,90,0.35)",
                 background: "rgba(214,168,90,0.12)",
               }}
@@ -268,7 +255,7 @@ function FrontDeskContent() {
               </div>
               <span className="text-white/20">·</span>
               <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-blue-400 shadow-xs" />
+                <span className="h-2 w-2 rounded-full bg-[#E6CA8B] shadow-xs" />
                 <span>
                   <span className="font-bold text-white">{arrivals.length}</span> Arriving Today
                 </span>
@@ -284,44 +271,44 @@ function FrontDeskContent() {
           </div>
 
           {/* Quick Action Buttons */}
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
+          <div className="flex items-center gap-2.5 flex-wrap shrink-0">
             <Button
               variant="primary"
-              size="sm"
+              size="lg"
               onClick={() => setIsDirectAssignOpen(true)}
-              className="h-9 px-3.5 gap-1.5 shadow-md bg-amber-500 text-slate-950 hover:bg-amber-400 font-bold cursor-pointer"
+              className="h-11 px-5 gap-2 shadow-md bg-[#E6CA8B] text-[#18080C] hover:bg-[#F3E7CC] font-bold cursor-pointer"
             >
-              <BedDouble className="h-4 w-4" />
-              Assign Room & Check-In
+              <BedDouble className="h-5 w-5" />
+              Walk-In Check-In
             </Button>
             <Link href="/bookings/new?source=WALK_IN">
               <Button
                 variant="outline"
-                size="sm"
-                className="h-9 gap-1.5 border-white/20 text-white hover:bg-white/10 cursor-pointer"
+                size="lg"
+                className="h-11 px-4 gap-2 border-white/25 text-white hover:bg-white/10 cursor-pointer"
               >
                 <UserPlus className="h-4 w-4" />
-                Walk-In Booking
+                Book New Room
               </Button>
             </Link>
             <Link href="/bookings/calendar">
               <Button
                 variant="ghost"
-                size="sm"
-                className="text-white/80 hover:text-white hover:bg-white/10 border border-white/10 h-9 gap-1.5 cursor-pointer"
+                size="lg"
+                className="text-white/85 hover:text-white hover:bg-white/10 border border-white/15 h-11 px-4 gap-2 cursor-pointer"
               >
                 <Calendar className="h-4 w-4" />
-                Tape Chart
+                Room Calendar
               </Button>
             </Link>
             <Button
               variant="ghost"
-              size="sm"
+              size="icon-lg"
               onClick={() => void loadData(true)}
-              title="Refresh Live Console"
-              className="text-white/80 hover:text-white hover:bg-white/10 border border-white/10 h-9 px-2.5 cursor-pointer"
+              title="Refresh Reception Screen"
+              className="text-white/85 hover:text-white hover:bg-white/10 border border-white/15 cursor-pointer"
             >
-              <RotateCcw className="h-4 w-4" />
+              <RotateCcw className="h-5 w-5" />
             </Button>
           </div>
         </div>
@@ -331,74 +318,74 @@ function FrontDeskContent() {
       <FrontDeskKPIGrid stats={stats} loading={loading && arrivals.length === 0} />
 
       {/* Search & Navigation Bar */}
-      <div className="bg-card border border-border/80 rounded-xl p-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-xs">
-        {/* Navigation Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-muted/60 rounded-lg self-start overflow-x-auto max-w-full">
-          {/* Tab 1: Expected Arrivals (Pending Check-In) */}
+      <div className="bg-card border border-border/80 rounded-2xl p-3.5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3.5 shadow-xs">
+        {/* Clear Big Reception Tabs */}
+        <div className="flex flex-wrap items-center gap-2 p-1.5 bg-muted/70 rounded-xl self-start max-w-full">
+          {/* Tab 1: Arriving Today */}
           <button
             type="button"
             onClick={() => setActiveTab("arrivals")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg text-[13.5px] font-bold transition-all cursor-pointer ${
               activeTab === "arrivals"
-                ? "bg-card text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-card/60"
             }`}
           >
-            <LogIn className="h-3.5 w-3.5 text-blue-500" />
-            <span>Expected Arrivals (Pending Check-In)</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-blue-500/10 text-blue-600 dark:text-blue-400 font-bold font-mono">
+            <LogIn className="h-4 w-4" />
+            <span>Arriving Today</span>
+            <span className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono ${activeTab === "arrivals" ? "bg-white/20 text-white" : "bg-rose-500/15 text-rose-700 dark:text-rose-300"}`}>
               {arrivals.length}
             </span>
           </button>
 
-          {/* Tab 2: In-House (Arrived Guests) */}
+          {/* Tab 2: Staying Now */}
           <button
             type="button"
             onClick={() => setActiveTab("in_house")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg text-[13.5px] font-bold transition-all cursor-pointer ${
               activeTab === "in_house"
-                ? "bg-card text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-card/60"
             }`}
           >
-            <Users className="h-3.5 w-3.5 text-emerald-500" />
-            <span>In-House (Arrived Guests)</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold font-mono">
+            <Users className="h-4 w-4" />
+            <span>Staying Now</span>
+            <span className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono ${activeTab === "in_house" ? "bg-white/20 text-white" : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"}`}>
               {inHouseStays.length}
             </span>
           </button>
 
-          {/* Tab 3: Departures */}
+          {/* Tab 3: Leaving Today */}
           <button
             type="button"
             onClick={() => setActiveTab("departures")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg text-[13.5px] font-bold transition-all cursor-pointer ${
               activeTab === "departures"
-                ? "bg-card text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-card/60"
             }`}
           >
-            <LogOut className="h-3.5 w-3.5 text-amber-500" />
-            <span>Departures</span>
-            <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold font-mono">
+            <LogOut className="h-4 w-4" />
+            <span>Leaving Today</span>
+            <span className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono ${activeTab === "departures" ? "bg-white/20 text-white" : "bg-amber-500/15 text-amber-700 dark:text-amber-300"}`}>
               {departures.length}
             </span>
           </button>
 
-          {/* Tab 4: Room Status */}
+          {/* Tab 4: Dirty / Repair Rooms */}
           <button
             type="button"
             onClick={() => setActiveTab("rooms")}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
+            className={`flex items-center gap-2 px-4 py-2.5 min-h-[44px] rounded-lg text-[13.5px] font-bold transition-all cursor-pointer ${
               activeTab === "rooms"
-                ? "bg-card text-foreground shadow-xs"
-                : "text-muted-foreground hover:text-foreground"
+                ? "bg-[var(--primary)] text-white shadow-sm"
+                : "text-muted-foreground hover:text-foreground hover:bg-card/60"
             }`}
           >
-            <BedDouble className="h-3.5 w-3.5 text-purple-500" />
-            <span>Room Operations</span>
+            <BedDouble className="h-4 w-4" />
+            <span>Dirty / Repair Rooms</span>
             {roomAttentionList.length > 0 && (
-              <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold font-mono">
+              <span className={`px-2 py-0.5 rounded-full text-xs font-bold font-mono ${activeTab === "rooms" ? "bg-white/20 text-white" : "bg-rose-500/15 text-rose-700 dark:text-rose-300"}`}>
                 {roomAttentionList.length}
               </span>
             )}
@@ -406,13 +393,13 @@ function FrontDeskContent() {
         </div>
 
         {/* Live Search */}
-        <div className="w-full sm:w-72">
+        <div className="w-full lg:w-80">
           <Input
-            placeholder="Search guest, room, or booking code..."
+            placeholder="Search guest name, phone, or room..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            leftElement={<Search className="h-3.5 w-3.5 text-muted-foreground" />}
-            className="h-8 text-xs bg-background"
+            leftElement={<Search className="h-4 w-4 text-muted-foreground" />}
+            className="h-11 text-sm bg-background"
           />
         </div>
       </div>
@@ -453,9 +440,9 @@ function FrontDeskContent() {
           {/* TAB 2: EXPECTED ARRIVALS (PENDING CHECK-IN) */}
           {activeTab === "arrivals" && (
             <div className="space-y-3">
-              <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl flex items-center justify-between text-xs text-foreground">
+              <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl flex items-center justify-between text-xs text-foreground">
                 <div className="flex items-center gap-2">
-                  <Info className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+                  <Info className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
                   <span>
                     <strong>Upcoming Arrivals Pending Check-In:</strong> These guests have confirmed reservations scheduled for today. Assign clean rooms and click <strong>Check In</strong> when the guest arrives at the desk.
                   </span>
@@ -557,7 +544,7 @@ function FrontDeskContent() {
                             <span
                               className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold ${
                                 rm.status === "OUT_OF_ORDER" || rm.status === "OUT_OF_SERVICE"
-                                  ? "bg-slate-200 text-slate-800 dark:bg-slate-800 dark:text-slate-200"
+                                  ? "bg-slate-200 text-slate-800 dark:bg-[#241116] dark:text-[#F3E7CC]"
                                   : "bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300"
                               }`}
                             >

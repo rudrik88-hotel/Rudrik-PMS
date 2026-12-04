@@ -3,14 +3,20 @@
 import * as React from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
-import { Select } from "@/components/ui/input";
+import { Label } from "@/components/ui/input";
+import {
+  ChoicePillGroup,
+  FormErrorBanner,
+  StaffPickerGrid,
+  type PillOption,
+} from "@/components/ui/form-shell";
 import {
   HousekeepingTask,
   StaffOption,
   HousekeepingPriority,
 } from "@/lib/housekeeping/types";
 import { assignHousekeepingTaskAction } from "@/lib/housekeeping/actions";
-import { UserCheck, Loader2 } from "lucide-react";
+import { UserCheck, Loader2, BedDouble } from "lucide-react";
 
 interface AssignTaskModalProps {
   task: HousekeepingTask | null;
@@ -20,6 +26,29 @@ interface AssignTaskModalProps {
   propertyId: string;
   onSuccess?: () => void;
 }
+
+const PRIORITY_OPTIONS: PillOption<HousekeepingPriority>[] = [
+  {
+    value: "LOW",
+    label: "Low",
+    activeClass: "bg-slate-600 text-white border-slate-600",
+  },
+  {
+    value: "NORMAL",
+    label: "Normal",
+    activeClass: "bg-sky-600 text-white border-sky-600",
+  },
+  {
+    value: "HIGH",
+    label: "High",
+    activeClass: "bg-amber-600 text-white border-amber-600",
+  },
+  {
+    value: "URGENT",
+    label: "Urgent (VIP)",
+    activeClass: "bg-rose-600 text-white border-rose-600",
+  },
+];
 
 export function AssignTaskModal({
   task,
@@ -34,12 +63,22 @@ export function AssignTaskModal({
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
+  const staffMembers = React.useMemo(
+    () =>
+      staffList.map((s) => ({
+        id: s.userId,
+        name: s.fullName,
+        subtitle: s.roleCode.replace(/_/g, " "),
+      })),
+    [staffList]
+  );
+
   if (!task) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!assignedTo) {
-      setError("Please select a housekeeper to assign.");
+      setError("Please tap a staff member to assign this task.");
       return;
     }
 
@@ -69,70 +108,55 @@ export function AssignTaskModal({
       open={isOpen}
       onClose={onClose}
       title={`Assign Room ${task.room?.room_number || ""}`}
-      description="Select a staff member to handle this cleaning task."
-      size="md"
+      description="Tap a staff member below to assign this cleaning work immediately."
+      icon={<UserCheck className="h-4.5 w-4.5" />}
+      size="lg"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {error && (
-          <div className="p-3 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg">
-            {error}
-          </div>
-        )}
+      <form onSubmit={handleSubmit} className="space-y-5">
+        <FormErrorBanner message={error} />
 
-        <div className="bg-slate-50 p-3 rounded-lg border border-[var(--border)] text-xs space-y-1">
-          <div className="flex justify-between">
-            <span className="text-[var(--foreground-muted)]">Room:</span>
-            <span className="font-bold text-[var(--foreground)]">
-              {task.room?.room_number} ({task.room?.room_type?.name || "Room"})
+        {/* Room Task Summary Strip */}
+        <div className="p-3.5 rounded-xl bg-[var(--secondary)]/70 border border-[var(--border)] flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="h-9 w-9 rounded-lg bg-[#881326]/12 text-[#881326] dark:bg-[#E6CA8B]/15 dark:text-[#E6CA8B] flex items-center justify-center">
+              <BedDouble className="h-4.5 w-4.5" />
             </span>
+            <div>
+              <p className="text-sm font-extrabold text-[var(--foreground)]">
+                Room {task.room?.room_number} · {task.room?.room_type?.name || "Room"}
+              </p>
+              <p className="text-[11.5px] text-[var(--foreground-muted)]">
+                Floor {task.room?.floor?.floor_number || 1}
+              </p>
+            </div>
           </div>
-          <div className="flex justify-between">
-            <span className="text-[var(--foreground-muted)]">Floor:</span>
-            <span className="text-[var(--foreground)]">
-              Floor {task.room?.floor?.floor_number || 1}
-            </span>
-          </div>
-          <div className="flex justify-between">
-            <span className="text-[var(--foreground-muted)]">Task Type:</span>
-            <span className="font-medium text-indigo-600">{task.task_type}</span>
-          </div>
+          <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#881326] text-white">
+            {task.task_type.replace(/_/g, " ")}
+          </span>
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
-            Assign To Staff Member <span className="text-rose-500">*</span>
-          </label>
-          <Select
+          <Label required>Tap Housekeeper to Assign</Label>
+          <StaffPickerGrid
+            members={staffMembers}
             value={assignedTo}
-            onChange={(e) => setAssignedTo(e.target.value)}
+            onChange={setAssignedTo}
             disabled={isSubmitting}
-          >
-            <option value="">-- Select Staff Member --</option>
-            {staffList.map((s) => (
-              <option key={s.userId} value={s.userId}>
-                {s.fullName} ({s.roleCode})
-              </option>
-            ))}
-          </Select>
+          />
         </div>
 
         <div>
-          <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
-            Priority
-          </label>
-          <Select
+          <Label>Task Priority</Label>
+          <ChoicePillGroup
+            options={PRIORITY_OPTIONS}
             value={priority}
-            onChange={(e) => setPriority(e.target.value as HousekeepingPriority)}
+            onChange={setPriority}
+            columns={4}
             disabled={isSubmitting}
-          >
-            <option value="LOW">Low</option>
-            <option value="NORMAL">Normal</option>
-            <option value="HIGH">High</option>
-            <option value="URGENT">Urgent (Early Arrival / VIP)</option>
-          </Select>
+          />
         </div>
 
-        <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
+        <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
           <Button
             type="button"
             variant="outline"
@@ -141,7 +165,7 @@ export function AssignTaskModal({
           >
             Cancel
           </Button>
-          <Button type="submit" variant="primary" disabled={isSubmitting}>
+          <Button type="submit" variant="primary" disabled={isSubmitting} className="px-5">
             {isSubmitting ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
@@ -150,7 +174,7 @@ export function AssignTaskModal({
             ) : (
               <>
                 <UserCheck className="h-4 w-4 mr-2" />
-                Save Assignment
+                Confirm Assignment
               </>
             )}
           </Button>

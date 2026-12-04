@@ -88,14 +88,16 @@ export function CartView({ session }: CartViewProps) {
   const [successOrder, setSuccessOrder] = React.useState<OrderSuccessData | null>(null);
 
   const isVerifiedStay = session?.session_type === "VERIFIED_STAY";
+  const isTableQr = session?.qr_type === "RESTAURANT_TABLE" && Boolean(session?.restaurant_table_id);
+  const canPlaceOrder = isVerifiedStay || isTableQr;
   const tax = Number((subtotal * 0.05).toFixed(2)); // 5% GST (2.5% CGST + 2.5% SGST)
   const others = items.length > 0 ? 2 : 0; // ₹2.00 Others (Packaging & Eco Cess)
   const total = Number((subtotal + tax + others).toFixed(2));
 
   const handlePlaceOrder = async () => {
     if (!restaurantId || items.length === 0 || isSubmitting) return;
-    if (!isVerifiedStay) {
-      setErrorMsg("You must be an active in-house guest with a verified room session to place room service orders. Please scan your room QR code.");
+    if (!canPlaceOrder) {
+      setErrorMsg("Please scan your room or dining table QR code to place an order.");
       return;
     }
 
@@ -120,7 +122,8 @@ export function CartView({ session }: CartViewProps) {
       })),
       notes: notes.trim() || undefined,
       idempotencyKey,
-      orderType: "ROOM_SERVICE" as const,
+      orderType: isTableQr && !isVerifiedStay ? ("DINE_IN" as const) : ("ROOM_SERVICE" as const),
+      tableId: isTableQr && !isVerifiedStay ? session?.restaurant_table_id : undefined,
     };
 
     const res = await placeGuestFoodOrderAction(payload);
@@ -193,7 +196,7 @@ export function CartView({ session }: CartViewProps) {
     return (
       <div className="p-4 sm:p-5 space-y-5 max-w-lg mx-auto pb-24 animate-in fade-in zoom-in-95 duration-200">
         {/* Top Status Hero Card */}
-        <div className="p-6 rounded-3xl bg-gradient-to-b from-[#0B1526] via-[#111D31] to-[#0B1526] border border-[#D4AF37]/35 text-center space-y-4 shadow-2xl relative overflow-hidden text-white">
+        <div className="p-6 rounded-3xl bg-gradient-to-b from-[#18080C] via-[#280D14] to-[#18080C] border border-[#D4AF37]/35 text-center space-y-4 shadow-2xl relative overflow-hidden text-white">
           <div className="absolute top-0 left-1/2 -translate-x-1/2 w-48 h-24 bg-[#D4AF37]/10 blur-2xl rounded-full pointer-events-none" />
 
           {/* Success Badge */}
@@ -307,7 +310,7 @@ export function CartView({ session }: CartViewProps) {
         <div className="space-y-2.5">
           <Link
             href={`/guest/orders/${successOrder.orderId}`}
-            className="w-full py-3.5 px-4 rounded-2xl bg-[#0B1526] hover:bg-[#111D31] text-[#E4C980] border border-[#D4AF37]/35 font-semibold text-xs text-center shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2"
+            className="w-full py-3.5 px-4 rounded-2xl bg-[#18080C] hover:bg-[#280D14] text-[#E4C980] border border-[#D4AF37]/35 font-semibold text-xs text-center shadow-md active:scale-[0.98] transition flex items-center justify-center gap-2"
           >
             <Clock className="w-4 h-4 text-[#D4AF37]" />
             <span>Track Food Preparation Live</span>
@@ -357,7 +360,7 @@ export function CartView({ session }: CartViewProps) {
           </div>
           <Link
             href="/guest/dining"
-            className="inline-flex items-center gap-1.5 px-5 py-3 rounded-2xl bg-[#0B1526] hover:bg-[#111D31] text-[#E4C980] border border-[#D4AF37]/35 font-semibold text-xs shadow-md active:scale-95 transition"
+            className="inline-flex items-center gap-1.5 px-5 py-3 rounded-2xl bg-[#18080C] hover:bg-[#280D14] text-[#E4C980] border border-[#D4AF37]/35 font-semibold text-xs shadow-md active:scale-95 transition"
           >
             <UtensilsCrossed className="w-4 h-4 text-[#D4AF37]" />
             <span>Explore Dining Menus</span>
@@ -574,7 +577,7 @@ export function CartView({ session }: CartViewProps) {
       <div className="pt-1 space-y-2">
         <button
           onClick={handlePlaceOrder}
-          disabled={isSubmitting || !isVerifiedStay}
+          disabled={isSubmitting || !canPlaceOrder}
           className="w-full py-4 px-4 rounded-2xl bg-gradient-to-r from-amber-500 via-amber-600 to-amber-700 hover:brightness-105 text-white font-bold text-sm text-center shadow-lg shadow-amber-500/25 transition-transform duration-75 active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed select-none"
         >
           {isSubmitting ? (
@@ -585,12 +588,18 @@ export function CartView({ session }: CartViewProps) {
           ) : (
             <>
               <UtensilsCrossed className="w-4 h-4 text-amber-200" />
-              <span>Place Room Service Order · ₹{total.toFixed(2)}</span>
+              <span>
+                {isTableQr && !isVerifiedStay
+                  ? `Place Table ${session?.table_number || ""} Order · ₹${total.toFixed(2)}`
+                  : `Place Room Service Order · ₹${total.toFixed(2)}`}
+              </span>
             </>
           )}
         </button>
         <p className="text-[10.5px] text-slate-500 text-center">
-          Charges are applied directly to your in-house room folio. Server-authoritative checkout.
+          {isTableQr && !isVerifiedStay
+            ? "Sent directly to the restaurant kitchen & counter for your table."
+            : "Charges are applied directly to your in-house room folio. Server-authoritative checkout."}
         </p>
       </div>
     </div>

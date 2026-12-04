@@ -1,10 +1,74 @@
 "use client";
 
 import * as React from "react";
+import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
 import { signOutAction, switchActivePropertyAction } from "./actions";
 import type { PermissionKey } from "./permissions";
+import { invalidateCache } from "@/lib/cache/pms-data-cache";
+
+const ROLE_PRIORITY: Record<string, number> = {
+  SUPER_ADMIN: 100,
+  HOTEL_OWNER: 90,
+  GENERAL_MANAGER: 80,
+  FRONT_DESK: 50,
+  HOUSEKEEPING: 40,
+  MAINTENANCE: 40,
+  KITCHEN_STAFF: 40,
+  RESTAURANT_STAFF: 40,
+};
+
+function isAuthOrPublicPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return (
+    pathname === "/login" ||
+    pathname === "/signup" ||
+    pathname === "/forgot-password" ||
+    pathname === "/reset-password" ||
+    pathname.startsWith("/guest") ||
+    pathname.startsWith("/book") ||
+    pathname.startsWith("/design-system")
+  );
+}
+
+function getSavedActivePropertyId(): string | null {
+  if (typeof document !== "undefined") {
+    const match = document.cookie.match(/(?:^|;\s*)stayhub_active_property_id=([^;]+)/);
+    if (match?.[1]) {
+      return decodeURIComponent(match[1]);
+    }
+  }
+  if (typeof window !== "undefined") {
+    try {
+      return window.localStorage.getItem("stayhub_active_property_id");
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+function persistActivePropertyClient(propertyId: string | null) {
+  if (typeof document !== "undefined") {
+    if (propertyId) {
+      document.cookie = `stayhub_active_property_id=${encodeURIComponent(propertyId)}; path=/; max-age=2592000; samesite=lax`;
+    } else {
+      document.cookie = "stayhub_active_property_id=; path=/; max-age=0; samesite=lax";
+    }
+  }
+  if (typeof window !== "undefined") {
+    try {
+      if (propertyId) {
+        window.localStorage.setItem("stayhub_active_property_id", propertyId);
+      } else {
+        window.localStorage.removeItem("stayhub_active_property_id");
+      }
+    } catch {
+      // Ignore storage failures in restricted contexts
+    }
+  }
+}
 
 export interface UserProfile {
   id: string;
@@ -41,7 +105,7 @@ interface AuthContextType {
   loading: boolean;
   switchProperty: (propertyId: string) => Promise<void>;
   signOut: () => Promise<void>;
-  refreshAuth: () => Promise<void>;
+  refreshAuth: (force?: boolean) => Promise<void>;
 }
 
 const AuthContext = React.createContext<AuthContextType>({
@@ -68,6 +132,7 @@ let cachedAuthData: {
 } | null = null;
 
 let activeFetchPromise: Promise<void> | null = null;
+let activeFetchSeq = 0;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = React.useState<User | null>(() => cachedAuthData?.user || null);
@@ -80,15 +145,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => cachedAuthData?.permissions || new Set<PermissionKey>()
   );
   const [loading, setLoading] = React.useState(() => !cachedAuthData);
+  const [checkedPath, setCheckedPath] = React.useState<string | null>(null);
 
+  const pathname = usePathname();
   const supabase = React.useMemo(() => createClient(), []);
 
   const fetchAuthData = React.useCallback(async (force = false) => {
+    if (force) {
+      cachedAuthData = null;
+    }
+
     if (activeFetchPromise && !force) {
       return activeFetchPromise;
     }
 
-    activeFetchPromise = (async () => {
+    const seq = ++activeFetchSeq;
+    const fetchPromise = (async () => {
       try {
         const {
           data: { user: authUser },
@@ -101,14 +173,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           setProperties([]);
           setCurrentProperty(null);
           setPermissions(new Set<PermissionKey>());
-          cachedAuthData = {
-            user: null,
-            profile: null,
-            properties: [],
-            currentProperty: null,
-            permissions: new Set<PermissionKey>(),
-          };
-          setLoading(false);
+          // Never cache unauthenticated state so server-action logins always hydrate cleanly
+          cachedAuthData = null;
           return;
         }
 
@@ -158,7 +224,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
         setProfile(resolvedProfile);
 
-        const mapped: UserPropertyMembership[] = [];
+        // Deduplicate by property_id keeping the highest-privilege role
+        const mappedByProperty = new Map<string, UserPropertyMembership>();
         if (memberRes.data && Array.isArray(memberRes.data)) {
           for (const item of memberRes.data) {
             const prop = item.properties as unknown as {
@@ -174,7 +241,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             const role = item.roles as unknown as { code: string; name: string } | null;
 
             if (prop && role) {
-              mapped.push({
+              const candidate: UserPropertyMembership = {
                 id: item.id,
                 property_id: prop.id,
                 property_name: prop.name,
@@ -186,18 +253,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
                 timezone: prop.timezone || "Asia/Kolkata",
                 role_code: role.code,
                 role_name: role.name,
-              });
+              };
+              const existing = mappedByProperty.get(prop.id);
+              const existingPrio = existing ? (ROLE_PRIORITY[existing.role_code] ?? 0) : -1;
+              const nextPrio = ROLE_PRIORITY[candidate.role_code] ?? 0;
+              if (!existing || nextPrio > existingPrio) {
+                mappedByProperty.set(prop.id, candidate);
+              }
             }
           }
         }
 
-        setProperties(mapped);
-
+        const mapped = Array.from(mappedByProperty.values());
+        let resolvedProperties = mapped;
         let resolvedProperty: UserPropertyMembership | null = null;
         if (mapped.length > 0) {
-          const match = typeof document !== "undefined" ? document.cookie.match(/stayhub_active_property_id=([^;]+)/) : null;
-          const cookiePropId = match ? match[1] : null;
-          const matchedProp = mapped.find((p) => p.property_id === cookiePropId);
+          const savedPropId = getSavedActivePropertyId();
+          const matchedProp = mapped.find((p) => p.property_id === savedPropId);
           resolvedProperty = matchedProp || mapped[0];
         } else {
           // Fallback: fetch active property so the app never hangs
@@ -209,7 +281,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .limit(1);
 
           if (defaultProps && defaultProps.length > 0) {
-            const fallbackMapped: UserPropertyMembership[] = defaultProps.map((p) => ({
+            resolvedProperties = defaultProps.map((p) => ({
               id: `membership-${p.id}`,
               property_id: p.id,
               property_name: p.name,
@@ -222,22 +294,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               role_code: "HOTEL_OWNER",
               role_name: "Hotel Owner",
             }));
-            setProperties(fallbackMapped);
-            resolvedProperty = fallbackMapped[0];
+            resolvedProperty = resolvedProperties[0];
           }
         }
 
+        setProperties(resolvedProperties);
         setCurrentProperty(resolvedProperty);
 
         // Resolve effective permissions for this property context
         let resolvedPermissions = new Set<PermissionKey>();
         if (resolvedProperty) {
           if (resolvedProperty.role_code === "SUPER_ADMIN" || resolvedProperty.role_code === "HOTEL_OWNER") {
-            // All permissions granted for super admin & hotel owner
-            const { data: allPerms } = await supabase.from("permissions").select("key");
-            if (allPerms) {
-              resolvedPermissions = new Set(allPerms.map((p) => p.key as PermissionKey));
-            }
+            // Super Admin & Hotel Owner short-circuit to all permissions in hasPermission();
+            // avoid an extra sequential Supabase round-trip on every auth hydration.
+            resolvedPermissions = new Set<PermissionKey>();
           } else {
             const { data: permData, error: permError } = await supabase.rpc(
               "get_user_effective_permissions",
@@ -255,7 +325,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         cachedAuthData = {
           user: authUser,
           profile: resolvedProfile,
-          properties: mapped,
+          properties: resolvedProperties,
           currentProperty: resolvedProperty,
           permissions: resolvedPermissions,
         };
@@ -263,11 +333,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         console.error("Error loading authenticated session:", err);
       } finally {
         setLoading(false);
-        activeFetchPromise = null;
+        if (seq === activeFetchSeq) {
+          activeFetchPromise = null;
+        }
       }
     })();
 
-    return activeFetchPromise;
+    activeFetchPromise = fetchPromise;
+    return fetchPromise;
   }, [supabase]);
 
   React.useEffect(() => {
@@ -282,7 +355,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
-      if (isMounted && (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED")) {
+      if (!isMounted) return;
+      if (event === "SIGNED_OUT") {
+        cachedAuthData = null;
+        setUser(null);
+        setProfile(null);
+        setProperties([]);
+        setCurrentProperty(null);
+        setPermissions(new Set<PermissionKey>());
+        setLoading(false);
+      } else if (event === "SIGNED_IN" || event === "USER_UPDATED") {
         cachedAuthData = null;
         void fetchAuthData(true);
       }
@@ -294,11 +376,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [fetchAuthData, supabase]);
 
+  // Re-hydrate automatically when transitioning onto a protected route without user state
+  // (e.g., after a Server Action redirect from /login, /signup, /reset-password, or /onboarding)
+  React.useEffect(() => {
+    if (!isAuthOrPublicPath(pathname) && !user) {
+      let active = true;
+      void fetchAuthData(true).finally(() => {
+        if (active) {
+          setCheckedPath(pathname);
+        }
+      });
+      return () => {
+        active = false;
+      };
+    }
+  }, [pathname, user, fetchAuthData]);
+
   const switchProperty = async (propertyId: string) => {
     const found = properties.find((p) => p.property_id === propertyId);
     if (found) {
       setCurrentProperty(found);
       cachedAuthData = null; // Invalidate cache so permissions reload for new property
+      persistActivePropertyClient(propertyId);
       await switchActivePropertyAction(propertyId);
       window.location.reload();
     }
@@ -306,8 +405,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     cachedAuthData = null;
+    invalidateCache();
+    persistActivePropertyClient(null);
+    setUser(null);
+    setProfile(null);
+    setProperties([]);
+    setCurrentProperty(null);
+    setPermissions(new Set<PermissionKey>());
     await signOutAction();
   };
+
+  const refreshAuth = React.useCallback(
+    (force = true) => fetchAuthData(force),
+    [fetchAuthData]
+  );
+
+  const effectiveLoading =
+    loading || (!isAuthOrPublicPath(pathname) && !user && checkedPath !== pathname);
 
   const currentRole = currentProperty ? currentProperty.role_code : null;
 
@@ -331,10 +445,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         currentRole,
         permissions,
         hasPermission,
-        loading,
+        loading: effectiveLoading,
         switchProperty,
         signOut,
-        refreshAuth: fetchAuthData,
+        refreshAuth,
       }}
     >
       {children}

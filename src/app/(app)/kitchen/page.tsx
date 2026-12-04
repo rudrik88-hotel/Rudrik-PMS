@@ -70,6 +70,8 @@ import { KdsTicketCard } from "@/components/kds/kds-ticket-card";
 import { KdsKpiGrid } from "@/components/kds/kds-kpi-grid";
 import { RemakeModal } from "@/components/kds/remake-modal";
 import { RoutePermissionGuard } from "@/components/auth/route-permission-guard";
+import { getCachedData } from "@/lib/cache/pms-data-cache";
+import { loadKitchenSnapshot, type KitchenSnapshot } from "@/lib/cache/route-loaders";
 
 export default function KitchenKdsPage() {
   return (
@@ -79,35 +81,46 @@ export default function KitchenKdsPage() {
   );
 }
 
+const DEFAULT_KDS_KPIS: KdsKpiSummary = {
+  queuedTickets: 0,
+  inProgressTickets: 0,
+  readyTickets: 0,
+  completedTodayTickets: 0,
+  delayedTickets: 0,
+  unroutedItemsCount: 0,
+  remakeCount: 0,
+  avgPrepMinutes: 0,
+};
+
 function KitchenKdsContent() {
   const { currentProperty, loading: authLoading } = useAuth();
   const propertyId = currentProperty?.property_id;
   const { success, error: toastError } = useToast();
+  const initialCache = propertyId
+    ? getCachedData<KitchenSnapshot>("kitchen", propertyId, "default")
+    : undefined;
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialCache);
   const [error, setError] = useState<string | null>(null);
-  const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
-  const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(null);
-  const [stations, setStations] = useState<KitchenStation[]>([]);
+  const [restaurants, setRestaurants] = useState<Restaurant[]>(
+    () => initialCache?.restaurants ?? []
+  );
+  const [selectedRestaurant, setSelectedRestaurant] = useState<Restaurant | null>(
+    () => initialCache?.selectedRestaurant ?? null
+  );
+  const [stations, setStations] = useState<KitchenStation[]>(
+    () => initialCache?.stations ?? []
+  );
   const [selectedStationId, setSelectedStationId] = useState<string>("ALL");
   const [statusTab, setStatusTab] = useState<"ALL" | "QUEUED" | "IN_PROGRESS" | "READY" | "HISTORY">("ALL");
 
-  const [tickets, setTickets] = useState<KitchenTicket[]>([]);
+  const [tickets, setTickets] = useState<KitchenTicket[]>(() => initialCache?.tickets ?? []);
   const [historyTickets, setHistoryTickets] = useState<KitchenTicket[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyStatus, setHistoryStatus] = useState<"ALL" | "COMPLETED" | "CANCELLED">("ALL");
   const [historyDate, setHistoryDate] = useState<string>("");
 
-  const [kpis, setKpis] = useState<KdsKpiSummary>({
-    queuedTickets: 0,
-    inProgressTickets: 0,
-    readyTickets: 0,
-    completedTodayTickets: 0,
-    delayedTickets: 0,
-    unroutedItemsCount: 0,
-    remakeCount: 0,
-    avgPrepMinutes: 0,
-  });
+  const [kpis, setKpis] = useState<KdsKpiSummary>(() => initialCache?.kpis ?? DEFAULT_KDS_KPIS);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -159,29 +172,30 @@ function KitchenKdsContent() {
       setLoading(false);
       return;
     }
-    try {
+    const cached = getCachedData<KitchenSnapshot>("kitchen", propertyId, "default");
+    if (cached) {
+      setRestaurants(cached.restaurants);
+      setSelectedRestaurant(cached.selectedRestaurant);
+      setStations(cached.stations);
+      setTickets(cached.tickets);
+      setKpis(cached.kpis);
+      setLoading(false);
+    } else {
       setLoading(true);
+    }
+    try {
       setError(null);
-      const rests = await getRestaurants(propertyId, true);
-      setRestaurants(rests);
-
-      if (rests.length > 0) {
-        const activeRest = rests[0];
-        setSelectedRestaurant(activeRest);
-        const [stns, tix, kp] = await Promise.all([
-          getKitchenStations(activeRest.id, false),
-          getActiveKitchenTickets(propertyId, activeRest.id),
-          getKdsKpis(propertyId, activeRest.id),
-        ]);
-        setStations(stns);
-        setTickets(tix);
-        setKpis(kp);
-      } else {
-        setSelectedRestaurant(null);
-      }
+      const snap = await loadKitchenSnapshot(propertyId, Boolean(cached));
+      setRestaurants(snap.restaurants);
+      setSelectedRestaurant(snap.selectedRestaurant);
+      setStations(snap.stations);
+      setTickets(snap.tickets);
+      setKpis(snap.kpis);
     } catch (err: unknown) {
       console.error("Failed to load KDS data:", err);
-      setError(err instanceof Error ? err.message : "Failed to load kitchen display");
+      if (!cached) {
+        setError(err instanceof Error ? err.message : "Failed to load kitchen display");
+      }
     } finally {
       setLoading(false);
     }
@@ -590,7 +604,7 @@ function KitchenKdsContent() {
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10 shadow-2xl"
         style={{
-          background: "linear-gradient(155deg, #08111F 0%, #0D1830 55%, #111A3C 100%)",
+          background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",
         }}
       >
@@ -697,7 +711,7 @@ function KitchenKdsContent() {
                 className="h-10 px-4 text-xs font-bold shadow-lg"
                 style={{
                   background: "linear-gradient(135deg, #D4AF37 0%, #F59E0B 100%)",
-                  color: "#08111F",
+                  color: "#18080C",
                 }}
               >
                 <UtensilsCrossed className="h-3.5 w-3.5 mr-1.5" />
@@ -717,20 +731,20 @@ function KitchenKdsContent() {
           className={cn(
             "relative p-4 rounded-2xl border text-left transition-all duration-200 select-none cursor-pointer flex flex-col justify-between group shadow-xs",
             statusTab === "ALL"
-              ? "bg-blue-500/15 border-blue-500 ring-2 ring-blue-500/50 shadow-md shadow-blue-500/10 dark:bg-blue-950/40"
+              ? "bg-[#881326]/10 border-[#881326] ring-2 ring-[#881326]/30 shadow-md"
               : "bg-card border-border/80 hover:border-border hover:bg-muted/50"
           )}
         >
           <div className="flex items-center justify-between w-full">
-            <span className="text-[11px] font-black uppercase tracking-wider text-blue-700 dark:text-blue-300">
+            <span className="text-[11px] font-black uppercase tracking-wider text-[#881326] dark:text-[#E6CA8B]">
               All Active
             </span>
             <div
               className={cn(
                 "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-110",
                 statusTab === "ALL"
-                  ? "bg-blue-600 text-white border-blue-400"
-                  : "bg-blue-500/10 text-blue-600 border-blue-500/20"
+                  ? "bg-[#881326] text-white border-[#A4243B]"
+                  : "bg-[#881326]/10 text-[#881326] dark:text-[#E6CA8B] border-[#881326]/20"
               )}
             >
               <Utensils className="w-4 h-4" />
@@ -789,20 +803,20 @@ function KitchenKdsContent() {
           className={cn(
             "relative p-4 rounded-2xl border text-left transition-all duration-200 select-none cursor-pointer flex flex-col justify-between group shadow-xs",
             statusTab === "IN_PROGRESS"
-              ? "bg-indigo-500/15 border-indigo-500 ring-2 ring-indigo-500/50 shadow-md shadow-indigo-500/10 dark:bg-indigo-950/40"
+              ? "bg-red-500/15 border-red-500 ring-2 ring-red-500/50 shadow-md shadow-red-500/10 dark:bg-red-950/40"
               : "bg-card border-border/80 hover:border-border hover:bg-muted/50"
           )}
         >
           <div className="flex items-center justify-between w-full">
-            <span className="text-[11px] font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+            <span className="text-[11px] font-black uppercase tracking-wider text-red-700 dark:text-red-300">
               Cooking
             </span>
             <div
               className={cn(
                 "w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border transition-transform duration-200 group-hover:scale-110",
                 statusTab === "IN_PROGRESS"
-                  ? "bg-indigo-600 text-white border-indigo-400"
-                  : "bg-indigo-500/10 text-indigo-600 border-indigo-500/20"
+                  ? "bg-red-600 text-white border-red-400"
+                  : "bg-red-500/10 text-red-600 border-red-500/20"
               )}
             >
               <ChefHat className="w-4 h-4" />
@@ -861,14 +875,14 @@ function KitchenKdsContent() {
           className={cn(
             "relative p-4 rounded-2xl border text-left transition-all duration-200 select-none cursor-pointer flex flex-col justify-between group shadow-xs",
             statusTab === "HISTORY"
-              ? "bg-slate-800 text-white border-slate-700 ring-2 ring-slate-600 shadow-md dark:bg-slate-800"
+              ? "bg-[#280D14] text-white border-rose-400/40 ring-2 ring-rose-500/30 shadow-md"
               : "bg-card border-border/80 hover:border-border hover:bg-muted/50"
           )}
         >
           <div className="flex items-center justify-between w-full">
             <span className={cn(
               "text-[11px] font-black uppercase tracking-wider",
-              statusTab === "HISTORY" ? "text-slate-200" : "text-slate-700 dark:text-slate-300"
+              statusTab === "HISTORY" ? "text-slate-200" : "text-slate-700 dark:text-[#F3E7CC]/85"
             )}>
               Order History
             </span>
@@ -939,7 +953,7 @@ function KitchenKdsContent() {
                 type="button"
                 onClick={() => setSelectedStationId("ALL")}
                 className={`px-2 py-1 rounded text-[11px] font-bold transition cursor-pointer ${
-                  selectedStationId === "ALL" ? "bg-slate-800 text-white" : "bg-muted text-muted-foreground"
+                  selectedStationId === "ALL" ? "bg-[#6E0F1E] text-white" : "bg-muted text-muted-foreground"
                 }`}
               >
                 All
@@ -950,7 +964,7 @@ function KitchenKdsContent() {
                   type="button"
                   onClick={() => setSelectedStationId(st.id)}
                   className={`px-2 py-1 rounded text-[11px] font-bold transition cursor-pointer ${
-                    selectedStationId === st.id ? "bg-slate-800 text-white" : "bg-muted text-muted-foreground"
+                    selectedStationId === st.id ? "bg-[#6E0F1E] text-white" : "bg-muted text-muted-foreground"
                   }`}
                 >
                   {st.name}
@@ -1070,7 +1084,7 @@ function KitchenKdsContent() {
                               ? "bg-emerald-500/10 text-emerald-500 border border-emerald-500/20"
                               : isCancelled
                               ? "bg-rose-500/10 text-rose-500 border border-rose-500/20"
-                              : "bg-indigo-500/10 text-indigo-500 border border-indigo-500/20"
+                              : "bg-red-500/10 text-red-500 border border-red-500/20"
                           }`}
                         >
                           {t.status}
@@ -1087,7 +1101,7 @@ function KitchenKdsContent() {
                             </>
                           ) : t.order_type === "DINE_IN" ? (
                             <>
-                              <Utensils className="h-3.5 w-3.5 text-blue-500" />
+                              <Utensils className="h-3.5 w-3.5 text-rose-500" />
                               <span>Table {t.table_number || "Dine In"}</span>
                             </>
                           ) : (

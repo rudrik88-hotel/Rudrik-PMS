@@ -47,7 +47,7 @@ export default async function GuestRequestDetailPage({
           </div>
           <Link
             href="/guest/requests"
-            className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#0B1526] text-[#E4C980] border border-[#D4AF37]/35 text-xs font-semibold transition"
+            className="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-[#18080C] text-[#E4C980] border border-[#D4AF37]/35 text-xs font-semibold transition"
           >
             Return to Requests
           </Link>

@@ -75,7 +75,7 @@ export function RevenueOccupancyOverview({
             </div>
             <Link
               href="/billing"
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100/80 px-2 py-0.5 rounded-lg border border-indigo-200/60 transition-all shadow-2xs"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 hover:text-red-700 bg-red-50/80 hover:bg-red-100/80 px-2 py-0.5 rounded-lg border border-red-200/60 transition-all shadow-2xs"
             >
               <span>Billing</span>
               <ArrowUpRight className="h-3 w-3" />
@@ -174,8 +174,8 @@ export function RevenueOccupancyOverview({
           {/* Card Header */}
           <div className="flex items-start justify-between mb-3">
             <div className="flex items-center gap-2.5">
-              <div className="h-8 w-8 rounded-lg bg-indigo-50 border border-indigo-200/80 flex items-center justify-center shrink-0 shadow-2xs">
-                <BarChart3 className="h-4 w-4 text-indigo-600" />
+              <div className="h-8 w-8 rounded-lg bg-red-50 border border-red-200/80 flex items-center justify-center shrink-0 shadow-2xs">
+                <BarChart3 className="h-4 w-4 text-red-600" />
               </div>
               <div>
                 <h2 className="text-[14px] font-black text-slate-900 tracking-tight">
@@ -188,7 +188,7 @@ export function RevenueOccupancyOverview({
             </div>
             <Link
               href="/rooms"
-              className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-700 bg-indigo-50/80 hover:bg-indigo-100/80 px-2 py-0.5 rounded-lg border border-indigo-200/60 transition-all shadow-2xs"
+              className="inline-flex items-center gap-1 text-[11px] font-bold text-red-600 hover:text-red-700 bg-red-50/80 hover:bg-red-100/80 px-2 py-0.5 rounded-lg border border-red-200/60 transition-all shadow-2xs"
             >
               <span>Room Setup</span>
               <ArrowUpRight className="h-3 w-3" />
@@ -204,7 +204,7 @@ export function RevenueOccupancyOverview({
                 className={cn(
                   "px-2.5 py-0.5 text-[11px] font-bold rounded-md transition-all",
                   occupancyTab === t.key
-                    ? "bg-white text-indigo-800 shadow-2xs"
+                    ? "bg-white text-red-800 shadow-2xs"
                     : "text-slate-600 hover:text-slate-900"
                 )}
               >
@@ -221,7 +221,7 @@ export function RevenueOccupancyOverview({
                   <span className="text-[9.5px] font-black uppercase tracking-wider text-slate-500">
                     Occupancy Rate
                   </span>
-                  <p className="text-[16px] font-black text-indigo-600 mt-0.5 tabular-nums">
+                  <p className="text-[16px] font-black text-red-600 mt-0.5 tabular-nums">
                     {formatPercentage(metrics?.occupancyRate || 0)}
                   </p>
                 </div>
@@ -248,15 +248,15 @@ export function RevenueOccupancyOverview({
                   className="py-5 border border-dashed border-slate-200 rounded-xl"
                 />
               ) : (
-                <div className="p-2.5 rounded-xl border border-indigo-100 bg-indigo-50/40 flex items-center gap-2.5">
-                  <div className="h-7 w-7 rounded-lg bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+                <div className="p-2.5 rounded-xl border border-red-100 bg-red-50/40 flex items-center gap-2.5">
+                  <div className="h-7 w-7 rounded-lg bg-red-100 text-red-700 flex items-center justify-center shrink-0">
                     <BarChart3 className="h-3.5 w-3.5" />
                   </div>
                   <div>
-                    <p className="text-[11.5px] font-bold text-indigo-950">
+                    <p className="text-[11.5px] font-bold text-red-950">
                       Live Capacity Calculation
                     </p>
-                    <p className="text-[10.5px] text-indigo-700 leading-tight">
+                    <p className="text-[10.5px] text-red-700 leading-tight">
                       {metrics?.availableRooms} vacant rooms ready for same-day walk-in bookings.
                     </p>
                   </div>

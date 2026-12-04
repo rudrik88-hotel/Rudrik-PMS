@@ -149,7 +149,7 @@ export default function EditBookingPage() {
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="p-5 bg-white rounded-[var(--radius-xl)] border border-[var(--border)] shadow-xs space-y-4">
+        <div className="p-5 bg-[var(--card)] rounded-[var(--radius-xl)] border border-[var(--border)] shadow-xs space-y-4">
           <h3 className="font-semibold text-sm text-[var(--foreground)] pb-2 border-b border-[var(--border)]">
             Stay Dates & Occupants
           </h3>
@@ -209,7 +209,7 @@ export default function EditBookingPage() {
           </div>
         </div>
 
-        <div className="p-5 bg-white rounded-[var(--radius-xl)] border border-[var(--border)] shadow-xs space-y-4">
+        <div className="p-5 bg-[var(--card)] rounded-[var(--radius-xl)] border border-[var(--border)] shadow-xs space-y-4">
           <h3 className="font-semibold text-sm text-[var(--foreground)] pb-2 border-b border-[var(--border)]">
             Channel & Notes
           </h3>

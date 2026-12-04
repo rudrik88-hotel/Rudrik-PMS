@@ -53,36 +53,36 @@ interface CategoryStyle {
 
 const CATEGORY_STYLE_MAP: Record<ServiceRequestCategory, CategoryStyle> = {
   HOUSEKEEPING: {
-    cardBg: "from-emerald-50/80 via-white to-emerald-50/30",
+    cardBg: "from-red-50/80 via-white to-rose-50/30",
     borderColor: "border-emerald-200/90 hover:border-emerald-300",
-    topBar: "from-emerald-400 to-teal-600",
-    iconBg: "from-emerald-400 to-teal-600 shadow-emerald-500/25",
+    topBar: "from-red-400 to-rose-600",
+    iconBg: "from-red-400 to-rose-600 shadow-red-500/25",
     badge: "bg-emerald-100/90 text-emerald-800 border-emerald-300/80",
     titleHover: "group-hover:text-emerald-800",
   },
   FRONT_DESK: {
     cardBg: "from-purple-50/80 via-white to-purple-50/30",
     borderColor: "border-purple-200/90 hover:border-purple-300",
-    topBar: "from-purple-400 to-indigo-600",
-    iconBg: "from-purple-400 to-indigo-600 shadow-purple-500/25",
+    topBar: "from-purple-400 to-rose-600",
+    iconBg: "from-purple-400 to-rose-600 shadow-purple-500/25",
     badge: "bg-purple-100/90 text-purple-800 border-purple-300/80",
     titleHover: "group-hover:text-purple-800",
   },
   MAINTENANCE: {
-    cardBg: "from-sky-50/80 via-white to-sky-50/30",
-    borderColor: "border-sky-200/90 hover:border-sky-300",
-    topBar: "from-sky-400 to-blue-600",
-    iconBg: "from-sky-400 to-blue-600 shadow-sky-500/25",
-    badge: "bg-sky-100/90 text-sky-800 border-sky-300/80",
-    titleHover: "group-hover:text-sky-800",
+    cardBg: "from-rose-50/80 via-white to-rose-50/30",
+    borderColor: "border-rose-200/90 hover:border-rose-300",
+    topBar: "from-rose-400 to-rose-600",
+    iconBg: "from-rose-400 to-rose-600 shadow-rose-500/25",
+    badge: "bg-rose-100/90 text-rose-800 border-rose-300/80",
+    titleHover: "group-hover:text-rose-800",
   },
   LAUNDRY: {
-    cardBg: "from-indigo-50/80 via-white to-indigo-50/30",
-    borderColor: "border-indigo-200/90 hover:border-indigo-300",
-    topBar: "from-indigo-400 to-violet-600",
-    iconBg: "from-indigo-400 to-violet-600 shadow-indigo-500/25",
-    badge: "bg-indigo-100/90 text-indigo-800 border-indigo-300/80",
-    titleHover: "group-hover:text-indigo-800",
+    cardBg: "from-red-50/80 via-white to-rose-50/30",
+    borderColor: "border-red-200/90 hover:border-red-300",
+    topBar: "from-red-400 to-rose-600",
+    iconBg: "from-red-400 to-rose-600 shadow-red-500/25",
+    badge: "bg-red-100/90 text-red-800 border-red-300/80",
+    titleHover: "group-hover:text-red-800",
   },
   SPA: {
     cardBg: "from-pink-50/80 via-white to-pink-50/30",
@@ -93,10 +93,10 @@ const CATEGORY_STYLE_MAP: Record<ServiceRequestCategory, CategoryStyle> = {
     titleHover: "group-hover:text-pink-800",
   },
   TRANSPORT: {
-    cardBg: "from-teal-50/80 via-white to-teal-50/30",
+    cardBg: "from-rose-50/80 via-white to-rose-50/30",
     borderColor: "border-teal-200/90 hover:border-teal-300",
-    topBar: "from-teal-400 to-cyan-600",
-    iconBg: "from-teal-400 to-cyan-600 shadow-teal-500/25",
+    topBar: "from-rose-400 to-cyan-600",
+    iconBg: "from-rose-400 to-cyan-600 shadow-rose-500/25",
     badge: "bg-teal-100/90 text-teal-800 border-teal-300/80",
     titleHover: "group-hover:text-teal-800",
   },
@@ -155,15 +155,15 @@ export default async function GuestRequestsPage() {
         );
       case "ASSIGNED":
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-300 flex items-center gap-1">
-            <UserCheck className="w-3 h-3 text-indigo-700" />
+          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 border border-red-300 flex items-center gap-1">
+            <UserCheck className="w-3 h-3 text-red-700" />
             Staff Assigned
           </span>
         );
       case "ACKNOWLEDGED":
         return (
-          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-300 flex items-center gap-1">
-            <Clock className="w-3 h-3 text-sky-700" />
+          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300 flex items-center gap-1">
+            <Clock className="w-3 h-3 text-rose-700" />
             Acknowledged
           </span>
         );
@@ -191,8 +191,8 @@ export default async function GuestRequestsPage() {
       <GuestLiveRefresher />
 
       {/* ── 1. EDITORIAL HEADER BANNER ── */}
-      <div className="relative overflow-hidden bg-[#0B1526] text-white">
-        <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#0B1526] via-[#111D31] to-[#0B1526]">
+      <div className="relative overflow-hidden bg-[#18080C] text-white">
+        <div className="absolute inset-0 z-0 bg-gradient-to-br from-[#18080C] via-[#280D14] to-[#18080C]">
           <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-[#D4AF37]/10 blur-3xl pointer-events-none" />
           <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-amber-500/5 blur-2xl pointer-events-none" />
         </div>
@@ -240,9 +240,9 @@ export default async function GuestRequestsPage() {
       <div className="px-4 space-y-5">
         {/* Requests Content */}
         {requests.length === 0 ? (
-          <div className="p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-indigo-50/70 via-white to-purple-50/30 border border-indigo-200/80 text-center space-y-4 shadow-sm relative overflow-hidden">
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-indigo-400 via-purple-500 to-pink-500" />
-            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 text-white shadow-lg shadow-indigo-500/25 mx-auto flex items-center justify-center">
+          <div className="p-8 sm:p-10 rounded-3xl bg-gradient-to-br from-red-50/70 via-white to-purple-50/30 border border-red-200/80 text-center space-y-4 shadow-sm relative overflow-hidden">
+            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-red-400 via-purple-500 to-pink-500" />
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#881326] to-[#A4243B] text-white shadow-lg shadow-red-500/25 mx-auto flex items-center justify-center">
               <Sparkles className="w-8 h-8" />
             </div>
             <div className="space-y-1">
@@ -253,7 +253,7 @@ export default async function GuestRequestsPage() {
             </div>
             <Link
               href="/guest/services"
-              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-600 hover:to-purple-700 text-white font-bold text-xs shadow-md shadow-indigo-500/20 transition active:scale-95 duration-75 tap-active"
+              className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-2xl bg-gradient-to-r from-[#881326] to-[#A4243B] hover:from-red-600 hover:to-purple-700 text-white font-bold text-xs shadow-md shadow-red-500/20 transition active:scale-95 duration-75 tap-active"
             >
               <Sparkles className="w-4 h-4 text-white" />
               <span>Explore Services</span>
@@ -316,7 +316,7 @@ export default async function GuestRequestsPage() {
                             </div>
                           </div>
 
-                          <div className="w-8 h-8 rounded-full bg-white/80 border border-slate-200 flex items-center justify-center text-slate-600 group-hover:bg-[#0B1526] group-hover:text-[#E4C980] transition shrink-0">
+                          <div className="w-8 h-8 rounded-full bg-white/80 border border-slate-200 flex items-center justify-center text-slate-600 group-hover:bg-[#18080C] group-hover:text-[#E4C980] transition shrink-0">
                             <ChevronRight className="w-4 h-4" />
                           </div>
                         </div>
@@ -357,13 +357,13 @@ export default async function GuestRequestsPage() {
                         className={`block p-3.5 rounded-2xl transition-all duration-75 active:scale-95 tap-active group shadow-2xs relative overflow-hidden ${
                           isCancelledOrRejected
                             ? "bg-gradient-to-br from-rose-50/60 via-white to-rose-50/30 border border-rose-200/80 hover:border-rose-300"
-                            : "bg-gradient-to-br from-emerald-50/60 via-white to-emerald-50/30 border border-emerald-200/80 hover:border-emerald-300"
+                            : "bg-gradient-to-br from-red-50/60 via-white to-rose-50/30 border border-red-200/80 hover:border-red-300"
                         }`}
                       >
                         <div className={`absolute top-0 left-0 right-0 h-0.5 ${
                           isCancelledOrRejected
                             ? "bg-gradient-to-r from-rose-400 to-rose-600"
-                            : "bg-gradient-to-r from-emerald-400 to-teal-600"
+                            : "bg-gradient-to-r from-red-400 to-rose-600"
                         }`} />
 
                         <div className="flex items-start justify-between gap-2 pt-0.5">

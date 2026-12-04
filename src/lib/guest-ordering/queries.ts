@@ -1,4 +1,4 @@
-import { createClient } from "@/lib/supabase/client";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { hashToken } from "@/lib/guest-portal/types";
 import {
   GuestRestaurant,
@@ -8,25 +8,29 @@ import {
 } from "./types";
 
 /**
- * Fetch active restaurants for a property available for guest dining (single primary outlet)
+ * Fetch active restaurants/menus for a property available for guest QR dining.
+ * Runs server-side via admin client so unauthenticated QR guests are never
+ * blocked by staff-only helper functions inside permissive RLS policies.
  */
 export async function getGuestRestaurants(
   propertyId?: string
 ): Promise<GuestRestaurant[]> {
-  const supabase = createClient();
+  const supabase = createAdminClient();
   let query = supabase
     .from("restaurants")
-    .select("id, property_id, name, code, cuisine_type, description, is_active, currency, opening_time, closing_time")
+    .select(
+      "id, property_id, name, code, cuisine_type, description, is_active, currency, opening_time, closing_time"
+    )
     .eq("is_active", true);
 
   if (propertyId) {
     query = query.eq("property_id", propertyId);
   }
 
-  // Exactly 1 outlet for guests
-  const { data, error } = await query.order("name", { ascending: true }).limit(1);
+  const { data, error } = await query.order("name", { ascending: true });
 
   if (error || !data) {
+    console.error("getGuestRestaurants error:", error);
     return [];
   }
 
@@ -42,32 +46,38 @@ export async function getGuestRestaurantMenu(
   restaurant: GuestRestaurant | null;
   categories: GuestMenuCategory[];
 }> {
-  const supabase = createClient();
+  const supabase = createAdminClient();
 
-  const { data: restaurant } = await supabase
+  const { data: restaurant, error: restError } = await supabase
     .from("restaurants")
-    .select("id, property_id, name, code, cuisine_type, description, is_active, currency, opening_time, closing_time")
+    .select(
+      "id, property_id, name, code, cuisine_type, description, is_active, currency, opening_time, closing_time"
+    )
     .eq("id", restaurantId)
     .eq("is_active", true)
-    .single();
+    .maybeSingle();
 
-  if (!restaurant) {
+  if (restError || !restaurant) {
+    if (restError) console.error("getGuestRestaurantMenu restaurant error:", restError);
     return { restaurant: null, categories: [] };
   }
 
-  const { data: categories } = await supabase
-    .from("menu_categories")
-    .select("id, restaurant_id, name, description, display_order, is_active")
-    .eq("restaurant_id", restaurantId)
-    .eq("is_active", true)
-    .order("display_order", { ascending: true });
-
-  const { data: items } = await supabase
-    .from("menu_items")
-    .select("id, restaurant_id, category_id, name, description, short_name, price, currency, is_available, is_active, display_order")
-    .eq("restaurant_id", restaurantId)
-    .eq("is_active", true)
-    .order("display_order", { ascending: true });
+  const [{ data: categories }, { data: items }] = await Promise.all([
+    supabase
+      .from("menu_categories")
+      .select("id, restaurant_id, name, description, display_order, is_active")
+      .eq("restaurant_id", restaurantId)
+      .eq("is_active", true)
+      .order("display_order", { ascending: true }),
+    supabase
+      .from("menu_items")
+      .select(
+        "id, restaurant_id, category_id, name, description, short_name, price, currency, is_available, is_active, display_order"
+      )
+      .eq("restaurant_id", restaurantId)
+      .eq("is_active", true)
+      .order("display_order", { ascending: true }),
+  ]);
 
   const activeCategories = categories || [];
   const activeItems = items || [];
@@ -77,7 +87,6 @@ export async function getGuestRestaurantMenu(
     items: activeItems.filter((item) => item.category_id === cat.id),
   }));
 
-  // If there are items not assigned to any category or if no categories exist
   const categorizedItemIds = new Set(
     categoriesWithItems.flatMap((c) => (c.items || []).map((i) => i.id))
   );
@@ -111,7 +120,7 @@ export async function getGuestFoodOrders(rawSessionToken?: string): Promise<Gues
     return [];
   }
 
-  const supabase = createClient();
+  const supabase = createAdminClient();
   const sessionTokenHash = hashToken(rawSessionToken);
 
   const { data, error } = await supabase.rpc("get_guest_food_orders", {
@@ -136,7 +145,7 @@ export async function getGuestFoodOrderDetail(
     return null;
   }
 
-  const supabase = createClient();
+  const supabase = createAdminClient();
   const sessionTokenHash = hashToken(rawSessionToken);
 
   const { data, error } = await supabase.rpc("get_guest_food_order_detail", {

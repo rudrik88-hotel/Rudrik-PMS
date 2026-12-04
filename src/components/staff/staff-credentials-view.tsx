@@ -81,7 +81,7 @@ export function StaffCredentialsView({
               </span>
             </h3>
             <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
-              Employees can sign in to the StayHub Staff Portal using their registered hotel email address and default temporary password. You can copy credentials with 1 tap to hand them over to on-duty staff.
+              Employees can sign in to the Rudrik Hotel PMS Staff Portal using their registered hotel email address and default temporary password. You can copy credentials with 1 tap to hand them over to on-duty staff.
             </p>
           </div>
         </div>

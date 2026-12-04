@@ -585,7 +585,7 @@ export function GuestForm({
               type="checkbox"
               checked={marketingConsent}
               onChange={(e) => setMarketingConsent(e.target.checked)}
-              className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5"
+              className="rounded border-slate-300 text-red-600 focus:ring-red-500 h-3.5 w-3.5"
             />
             <span>Guest provided marketing communications consent (promotions & newsletters)</span>
           </label>
