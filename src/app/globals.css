@@ -650,42 +650,44 @@ main table {
 .room-card-maintenance { border-left: 3px solid var(--danger); }
 
 /* ============================================================
-   INPUT BASE
+   INPUT BASE (wrapped in @layer components so Tailwind utilities like pl-10/pr-10 win)
    ============================================================ */
 
-.stayhub-input-base {
-  width: 100%;
-  background-color: var(--input-bg);
-  border: 1.5px solid var(--input-border);
-  border-radius: 12px;
-  padding: 0.625rem 0.875rem;
-  font-size: 0.875rem;
-  font-weight: 500;
-  font-family: var(--font-body);
-  color: var(--foreground);
-  box-shadow: inset 0 1px 2px rgba(24, 8, 12, 0.03), 0 1px 1px rgba(24, 8, 12, 0.02);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
-  outline: none;
-  line-height: 1.5;
-}
+@layer components {
+  .stayhub-input-base {
+    width: 100%;
+    background-color: var(--input-bg);
+    border: 1.5px solid var(--input-border);
+    border-radius: 12px;
+    padding: 0.625rem 0.875rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    font-family: var(--font-body);
+    color: var(--foreground);
+    box-shadow: inset 0 1px 2px rgba(24, 8, 12, 0.03), 0 1px 1px rgba(24, 8, 12, 0.02);
+    transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast);
+    outline: none;
+    line-height: 1.5;
+  }
 
-.stayhub-input-base:hover:not(:disabled) {
-  border-color: #B9A1A5;
-}
+  .stayhub-input-base:hover:not(:disabled) {
+    border-color: #B9A1A5;
+  }
 
-.stayhub-input-base:focus {
-  border-color: var(--input-border-focus);
-  box-shadow: 0 0 0 3.5px rgba(136, 19, 38, 0.14), 0 1px 3px rgba(24, 8, 12, 0.06);
-}
+  .stayhub-input-base:focus {
+    border-color: var(--input-border-focus);
+    box-shadow: 0 0 0 3.5px rgba(136, 19, 38, 0.14), 0 1px 3px rgba(24, 8, 12, 0.06);
+  }
 
-.stayhub-input-base::placeholder {
-  color: var(--foreground-subtle);
-}
+  .stayhub-input-base::placeholder {
+    color: var(--foreground-subtle);
+  }
 
-.stayhub-input-base:disabled {
-  opacity: 0.55;
-  cursor: not-allowed;
-  background: var(--secondary);
+  .stayhub-input-base:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    background: var(--secondary);
+  }
 }
 
 /* ============================================================
