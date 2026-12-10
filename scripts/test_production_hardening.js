@@ -1068,31 +1068,31 @@ test('90. Default notification templates define key lifecycle events', () => {
 // -----------------------------------------------------------------------------
 console.log('\n--- 9. Security Headers, Configuration, SEO & Invariants ---');
 
-test('91. next.config.ts disables poweredByHeader to avoid server fingerprinting', () => {
-  const nextConfigContent = fs.readFileSync(path.join(__dirname, '../next.config.ts'), 'utf8');
+test('91. next.config.mjs disables poweredByHeader to avoid server fingerprinting', () => {
+  const nextConfigContent = fs.readFileSync(path.join(__dirname, '../next.config.mjs'), 'utf8');
   assert.ok(nextConfigContent.includes('poweredByHeader: false'));
 });
 
-test('92. next.config.ts enforces Strict-Transport-Security (HSTS)', () => {
-  const nextConfigContent = fs.readFileSync(path.join(__dirname, '../next.config.ts'), 'utf8');
+test('92. next.config.mjs enforces Strict-Transport-Security (HSTS)', () => {
+  const nextConfigContent = fs.readFileSync(path.join(__dirname, '../next.config.mjs'), 'utf8');
   assert.ok(nextConfigContent.includes('Strict-Transport-Security'));
   assert.ok(nextConfigContent.includes('max-age=63072000'));
 });
 
-test('93. next.config.ts enforces X-Content-Type-Options: nosniff', () => {
-  const nextConfigContent = fs.readFileSync(path.join(__dirname, '../next.config.ts'), 'utf8');
+test('93. next.config.mjs enforces X-Content-Type-Options: nosniff', () => {
+  const nextConfigContent = fs.readFileSync(path.join(__dirname, '../next.config.mjs'), 'utf8');
   assert.ok(nextConfigContent.includes('X-Content-Type-Options'));
   assert.ok(nextConfigContent.includes('nosniff'));
 });
 
-test('94. next.config.ts enforces Referrer-Policy: strict-origin-when-cross-origin', () => {
-  const nextConfigContent = fs.readFileSync(path.join(__dirname, '../next.config.ts'), 'utf8');
+test('94. next.config.mjs enforces Referrer-Policy: strict-origin-when-cross-origin', () => {
+  const nextConfigContent = fs.readFileSync(path.join(__dirname, '../next.config.mjs'), 'utf8');
   assert.ok(nextConfigContent.includes('Referrer-Policy'));
   assert.ok(nextConfigContent.includes('strict-origin-when-cross-origin'));
 });
 
-test('95. next.config.ts enforces Permissions-Policy for camera, mic, and geolocation', () => {
-  const nextConfigContent = fs.readFileSync(path.join(__dirname, '../next.config.ts'), 'utf8');
+test('95. next.config.mjs enforces Permissions-Policy for camera, mic, and geolocation', () => {
+  const nextConfigContent = fs.readFileSync(path.join(__dirname, '../next.config.mjs'), 'utf8');
   assert.ok(nextConfigContent.includes('Permissions-Policy'));
   assert.ok(nextConfigContent.includes('camera=()'));
 });

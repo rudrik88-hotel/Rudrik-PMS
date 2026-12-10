@@ -1,5 +1,3 @@
-import type { NextConfig } from "next";
-
 const securityHeaders = [
   {
     key: "X-DNS-Prefetch-Control",
@@ -31,7 +29,8 @@ const securityHeaders = [
   },
 ];
 
-const nextConfig: NextConfig = {
+/** @type {import('next').NextConfig} */
+const nextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   compress: true,
@@ -54,8 +53,8 @@ const nextConfig: NextConfig = {
     ],
     // Cache client-router segments for snappy back/forward navigation
     staleTimes: {
-      dynamic: 30,    // dynamic pages cached 30s client-side (avoids refetch on back nav)
-      static: 180,    // static pages cached 3min client-side
+      dynamic: 30, // dynamic pages cached 30s client-side (avoids refetch on back nav)
+      static: 180, // static pages cached 3min client-side
     },
   },
 
@@ -68,7 +67,12 @@ const nextConfig: NextConfig = {
       {
         // Cache static public images (1 day browser, revalidate)
         source: "/images/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=3600" }],
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=3600",
+          },
+        ],
       },
     ];
   },
