@@ -170,7 +170,7 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
   const canCancel = !["COMPLETED", "CANCELLED"].includes(order.status);
 
   return (
-    <div className="p-6 space-y-6 max-w-6xl mx-auto">
+    <div className="p-0 sm:p-4 space-y-6 max-w-6xl mx-auto">
       {/* Back button */}
       <div>
         <Link

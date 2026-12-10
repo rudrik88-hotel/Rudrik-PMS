@@ -9,6 +9,7 @@ import * as React from "react";
 import { useAuth } from "@/lib/auth/context";
 import { PermissionKey } from "@/lib/auth/permissions";
 import { AccessRestricted } from "./access-restricted";
+import { SessionRecoveryCard } from "./workspace-state-guard";
 import { LoadingState } from "@/components/ui/states";
 
 interface RoutePermissionGuardProps {
@@ -24,10 +25,14 @@ export function RoutePermissionGuard({
   description,
   children,
 }: RoutePermissionGuardProps) {
-  const { loading: authLoading, hasPermission, currentRole } = useAuth();
+  const { loading: authLoading, user, authError, hasPermission, currentRole } = useAuth();
 
   if (authLoading) {
     return <LoadingState message="Verifying role permissions..." />;
+  }
+
+  if (!user || authError) {
+    return <SessionRecoveryCard />;
   }
 
   // Super Admin & Hotel Owner always have universal access

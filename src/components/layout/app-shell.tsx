@@ -29,7 +29,6 @@ export function AppShell({ children, contentWidth = "default" }: AppShellProps) 
 
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
-  const [isLargeScreen, setIsLargeScreen] = React.useState(true);
 
   // Background cache warm-up for active property so table pages render immediately on navigation
   React.useEffect(() => {
@@ -43,32 +42,14 @@ export function AppShell({ children, contentWidth = "default" }: AppShellProps) 
     });
   }, [activePropertyId, pathname, currentRole, hasPermission, router]);
 
-  // Track viewport size for correct topbar offset (debounced — old version
-  // setState on every resize pixel, thrashing mobile rotate/scroll)
-  React.useEffect(() => {
-    let t: ReturnType<typeof setTimeout> | null = null;
-    const checkScreen = () => {
-      if (t) clearTimeout(t);
-      t = setTimeout(() => setIsLargeScreen(window.innerWidth >= 1024), 150);
-    };
-    setIsLargeScreen(window.innerWidth >= 1024);
-    window.addEventListener("resize", checkScreen, { passive: true });
-    return () => {
-      if (t) clearTimeout(t);
-      window.removeEventListener("resize", checkScreen);
-    };
-  }, []);
-
-  const currentSidebarWidth = isLargeScreen
-    ? collapsed
-      ? "var(--sidebar-collapsed-width)"
-      : "var(--sidebar-width)"
-    : "0px";
+  const currentSidebarWidth = collapsed
+    ? "var(--sidebar-collapsed-width)"
+    : "var(--sidebar-width)";
 
   return (
     <OperationalAlertProvider>
       <div
-        className="min-h-screen bg-[var(--background)] flex flex-col"
+        className="min-h-screen bg-[var(--background)] flex flex-col overflow-x-clip"
         style={
           {
             "--topbar-left-offset": currentSidebarWidth,
@@ -101,15 +82,13 @@ export function AppShell({ children, contentWidth = "default" }: AppShellProps) 
         {/* Main Content Area */}
         <main
           className={cn(
-            "flex-1 pt-[var(--topbar-height)] transition-[margin-left] duration-180 ease-[cubic-bezier(0.22,1,0.36,1)]",
-            isLargeScreen
-              ? collapsed
-                ? "ml-[var(--sidebar-collapsed-width)]"
-                : "ml-[var(--sidebar-width)]"
-              : "ml-0"
+            "flex-1 min-w-0 pt-[var(--topbar-height)] ml-0 transition-[margin-left] duration-180 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            collapsed
+              ? "lg:ml-[var(--sidebar-collapsed-width)]"
+              : "lg:ml-[var(--sidebar-width)]"
           )}
         >
-          <div className="p-4 sm:p-6 lg:p-8">
+          <div className="p-3 sm:p-6 lg:p-8">
             <ContentContainer width={contentWidth}>
               <RouteTransitionStage>{children}</RouteTransitionStage>
             </ContentContainer>

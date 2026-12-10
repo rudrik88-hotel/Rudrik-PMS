@@ -49,23 +49,22 @@ export function Topbar({
     <header
       data-sidebar-collapsed={sidebarCollapsed}
       className={cn(
-        "fixed top-0 right-0 z-30 flex items-center justify-between h-[var(--topbar-height)]",
-        "backdrop-blur-md text-slate-100 px-3 sm:px-6 gap-2 sm:gap-4",
+        "fixed top-0 right-0 left-0 lg:left-[var(--topbar-left-offset,0px)] z-30 flex items-center justify-between h-[var(--topbar-height)]",
+        "backdrop-blur-md text-slate-100 px-2.5 sm:px-6 gap-1.5 sm:gap-4",
         "transition-[left] duration-180 ease-[cubic-bezier(0.22,1,0.36,1)]",
         className
       )}
       style={{
-        left: "var(--topbar-left-offset, 0px)",
         background: "linear-gradient(90deg, rgba(22,7,11,0.97) 0%, rgba(33,11,18,0.96) 100%)",
         borderBottom: "1px solid rgba(230, 202, 139, 0.16)",
       }}
     >
       {/* ── LEFT: Mobile Trigger / Active Page Orientation ── */}
-      <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+      <div className="flex items-center gap-1.5 sm:gap-3 shrink-0 md:shrink md:min-w-0">
         <button
           type="button"
           onClick={onOpenMobileNav}
-          className="lg:hidden p-2 rounded-lg bg-white/[0.06] border border-white/[0.10] text-[#E6CA8B] hover:text-white hover:bg-white/[0.12] transition-colors shrink-0"
+          className="lg:hidden h-9 w-9 flex items-center justify-center rounded-lg bg-white/[0.06] border border-white/[0.10] text-[#E6CA8B] hover:text-white hover:bg-white/[0.12] transition-colors shrink-0"
           aria-label="Open navigation menu"
         >
           <Menu className="h-5 w-5" />
@@ -80,7 +79,7 @@ export function Topbar({
         </Link>
 
         {activeNav ? (
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="hidden md:flex items-center gap-3 min-w-0">
             <span
               className={cn(
                 "hidden sm:flex items-center justify-center h-9 w-9 rounded-xl shrink-0",
@@ -120,12 +119,12 @@ export function Topbar({
       </div>
 
       {/* ── CENTER: Command Search & Quick Navigation ── */}
-      <div className="flex-1 max-w-md mx-1 lg:mx-auto flex justify-end sm:justify-center">
+      <div className="flex-1 min-w-0 max-w-md mx-0.5 sm:mx-1 lg:mx-auto flex justify-end sm:justify-center">
         <GlobalSearch />
       </div>
 
       {/* ── RIGHT: Branch Switcher, Quick Action, Utility Controls & Profile ── */}
-      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
         <PropertySelector variant="topbar" />
 
         {canCreateBooking && (
@@ -142,10 +141,12 @@ export function Topbar({
           </Link>
         )}
 
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-white/[0.05] border border-white/[0.08]">
+        <div className="flex items-center gap-1 p-0.5 sm:p-1 rounded-xl bg-white/[0.05] border border-white/[0.08]">
           <AlertSoundController />
           <NotificationsDropdown />
-          <ThemeToggle />
+          <span className="hidden sm:inline-flex">
+            <ThemeToggle />
+          </span>
         </div>
 
         <ProfileMenu />

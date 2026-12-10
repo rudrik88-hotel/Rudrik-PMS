@@ -468,7 +468,7 @@ function PosConfigurationContent() {
 
   if (!restaurant) {
     return (
-      <div className="p-6 max-w-4xl mx-auto space-y-4">
+      <div className="p-0 sm:p-4 max-w-4xl mx-auto space-y-4">
         <div className="py-16 text-center bg-card rounded-2xl border border-dashed border-border p-8">
           <Store className="h-10 w-10 text-muted-foreground/40 mx-auto mb-3" />
           <h3 className="text-base font-bold text-foreground">

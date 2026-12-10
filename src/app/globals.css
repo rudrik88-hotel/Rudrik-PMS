@@ -325,6 +325,7 @@ html {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overscroll-behavior-y: none;
+  overflow-x: clip;
 }
 
 .scroll-pane {
@@ -344,6 +345,7 @@ body {
   line-height: 1.5;
   margin: 0;
   padding: 0;
+  overflow-x: clip;
 }
 
 /* ============================================================

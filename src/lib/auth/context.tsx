@@ -103,6 +103,7 @@ interface AuthContextType {
   permissions: Set<PermissionKey>;
   hasPermission: (key: PermissionKey) => boolean;
   loading: boolean;
+  authError: string | null;
   switchProperty: (propertyId: string) => Promise<void>;
   signOut: () => Promise<void>;
   refreshAuth: (force?: boolean) => Promise<void>;
@@ -117,6 +118,7 @@ const AuthContext = React.createContext<AuthContextType>({
   permissions: new Set<PermissionKey>(),
   hasPermission: () => false,
   loading: true,
+  authError: null,
   switchProperty: async () => {},
   signOut: async () => {},
   refreshAuth: async () => {},
@@ -145,10 +147,73 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     () => cachedAuthData?.permissions || new Set<PermissionKey>()
   );
   const [loading, setLoading] = React.useState(() => !cachedAuthData);
+  const [authError, setAuthError] = React.useState<string | null>(null);
   const [checkedPath, setCheckedPath] = React.useState<string | null>(null);
+  const hasAttemptedInitialFetchRef = React.useRef(Boolean(cachedAuthData));
 
   const pathname = usePathname();
   const supabase = React.useMemo(() => createClient(), []);
+
+  const hydrateFromServerFallback = React.useCallback(async (): Promise<"ok" | "unauthenticated" | "error"> => {
+    try {
+      const res = await fetch("/api/auth/context", {
+        method: "GET",
+        cache: "no-store",
+        credentials: "include",
+      });
+      if (res.status === 401) {
+        return "unauthenticated";
+      }
+      if (!res.ok) {
+        return "error";
+      }
+      const payload = (await res.json()) as {
+        user?: User | null;
+        profile?: UserProfile | null;
+        properties?: UserPropertyMembership[];
+        currentProperty?: UserPropertyMembership | null;
+        permissions?: PermissionKey[];
+      };
+      if (!payload?.user) {
+        return "unauthenticated";
+      }
+
+      const resolvedProperties = Array.isArray(payload.properties) ? payload.properties : [];
+      const savedPropId = getSavedActivePropertyId();
+      const matchedProp = savedPropId
+        ? resolvedProperties.find((p) => p.property_id === savedPropId)
+        : undefined;
+      const resolvedProperty = matchedProp || payload.currentProperty || resolvedProperties[0] || null;
+      const resolvedPermissions = new Set<PermissionKey>(
+        Array.isArray(payload.permissions) ? payload.permissions : []
+      );
+      const resolvedProfile = payload.profile || {
+        id: payload.user.id,
+        auth_user_id: payload.user.id,
+        full_name: payload.user.user_metadata?.full_name || payload.user.email?.split("@")[0] || "User",
+        email: payload.user.email || "",
+        status: "active",
+      };
+
+      setUser(payload.user);
+      setProfile(resolvedProfile);
+      setProperties(resolvedProperties);
+      setCurrentProperty(resolvedProperty);
+      setPermissions(resolvedPermissions);
+      setAuthError(null);
+
+      cachedAuthData = {
+        user: payload.user,
+        profile: resolvedProfile,
+        properties: resolvedProperties,
+        currentProperty: resolvedProperty,
+        permissions: resolvedPermissions,
+      };
+      return "ok";
+    } catch {
+      return "error";
+    }
+  }, []);
 
   const fetchAuthData = React.useCallback(async (force = false) => {
     if (force) {
@@ -161,22 +226,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const seq = ++activeFetchSeq;
     const fetchPromise = (async () => {
+      setAuthError(null);
       try {
         const {
           data: { user: authUser },
+          error: userError,
         } = await supabase.auth.getUser();
 
-        setUser(authUser);
+        if (userError || !authUser) {
+          const fallbackStatus = await hydrateFromServerFallback();
+          if (fallbackStatus === "ok") {
+            return;
+          }
 
-        if (!authUser) {
+          setUser(null);
           setProfile(null);
           setProperties([]);
           setCurrentProperty(null);
           setPermissions(new Set<PermissionKey>());
-          // Never cache unauthenticated state so server-action logins always hydrate cleanly
           cachedAuthData = null;
+          if (fallbackStatus === "error" || userError) {
+            setAuthError(
+              "Could not verify your session from this browser. Check your connection and retry."
+            );
+          }
           return;
         }
+
+        setUser(authUser);
 
         // Fetch profile and property memberships IN PARALLEL for maximum speed
         const [profileRes, memberRes] = await Promise.all([
@@ -209,6 +286,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             .eq("user_id", authUser.id)
             .eq("status", "active"),
         ]);
+
+        if (profileRes.error && memberRes.error) {
+          const fallbackStatus = await hydrateFromServerFallback();
+          if (fallbackStatus === "ok") {
+            return;
+          }
+        }
 
         let resolvedProfile: UserProfile;
         if (profileRes.data) {
@@ -331,7 +415,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         };
       } catch (err) {
         console.error("Error loading authenticated session:", err);
+        const fallbackStatus = await hydrateFromServerFallback();
+        if (fallbackStatus !== "ok") {
+          setAuthError("Unable to load your workspace session. Please retry or sign in again.");
+        }
       } finally {
+        hasAttemptedInitialFetchRef.current = true;
         setLoading(false);
         if (seq === activeFetchSeq) {
           activeFetchPromise = null;
@@ -341,7 +430,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     activeFetchPromise = fetchPromise;
     return fetchPromise;
-  }, [supabase]);
+  }, [supabase, hydrateFromServerFallback]);
 
   React.useEffect(() => {
     let isMounted = true;
@@ -363,6 +452,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setProperties([]);
         setCurrentProperty(null);
         setPermissions(new Set<PermissionKey>());
+        setAuthError(null);
         setLoading(false);
       } else if (event === "SIGNED_IN" || event === "USER_UPDATED") {
         cachedAuthData = null;
@@ -379,17 +469,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Re-hydrate automatically when transitioning onto a protected route without user state
   // (e.g., after a Server Action redirect from /login, /signup, /reset-password, or /onboarding)
   React.useEffect(() => {
-    if (!isAuthOrPublicPath(pathname) && !user) {
+    if (isAuthOrPublicPath(pathname) || user) {
+      return;
+    }
+    if (!hasAttemptedInitialFetchRef.current && activeFetchPromise) {
       let active = true;
-      void fetchAuthData(true).finally(() => {
-        if (active) {
-          setCheckedPath(pathname);
-        }
+      void activeFetchPromise.finally(() => {
+        if (active) setCheckedPath(pathname);
       });
       return () => {
         active = false;
       };
     }
+    let active = true;
+    void fetchAuthData(false).finally(() => {
+      if (active) {
+        setCheckedPath(pathname);
+      }
+    });
+    return () => {
+      active = false;
+    };
   }, [pathname, user, fetchAuthData]);
 
   const switchProperty = async (propertyId: string) => {
@@ -446,6 +546,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         permissions,
         hasPermission,
         loading: effectiveLoading,
+        authError,
         switchProperty,
         signOut,
         refreshAuth,

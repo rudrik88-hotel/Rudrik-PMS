@@ -91,7 +91,7 @@ export function PropertySelector({
           <div
             role="listbox"
             aria-label="Accessible properties"
-            className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#18080C]/98 border border-[#E6CA8B]/25 shadow-2xl py-1.5 z-50 animate-scale-in backdrop-blur-md"
+            className="fixed left-3 right-3 top-[calc(var(--topbar-height)+0.5rem)] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-72 rounded-2xl bg-[#18080C]/98 border border-[#E6CA8B]/25 shadow-2xl py-1.5 z-50 animate-scale-in backdrop-blur-md"
           >
             <div className="px-3 py-1.5 border-b border-white/[0.08] flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">

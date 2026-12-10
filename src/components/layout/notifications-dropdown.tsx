@@ -276,7 +276,7 @@ export function NotificationsDropdown() {
         <div
           role="dialog"
           aria-label="Notifications panel"
-          className="absolute right-0 mt-2 w-84 sm:w-[420px] rounded-2xl bg-[#18080C]/98 border border-[#E6CA8B]/20 shadow-2xl z-50 animate-scale-in overflow-hidden backdrop-blur-md"
+          className="fixed left-3 right-3 top-[calc(var(--topbar-height)+0.5rem)] sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-2 sm:w-[420px] rounded-2xl bg-[#18080C]/98 border border-[#E6CA8B]/20 shadow-2xl z-50 animate-scale-in overflow-hidden backdrop-blur-md"
         >
           {/* Top Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08] bg-white/[0.03]">

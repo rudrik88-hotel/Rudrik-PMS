@@ -119,7 +119,7 @@ function RestaurantPosContent() {
 
   if (!selectedRestaurant) {
     return (
-      <div className="p-6 max-w-4xl mx-auto space-y-4">
+      <div className="p-0 sm:p-4 max-w-4xl mx-auto space-y-4">
         <Link href="/pos-configuration">
           <Button variant="ghost" size="sm" className="text-xs">
             <ArrowLeft className="h-4 w-4 mr-1" />
@@ -145,7 +145,7 @@ function RestaurantPosContent() {
   }
 
   return (
-    <div className="p-6 space-y-5 max-w-7xl mx-auto">
+    <div className="p-0 sm:p-4 space-y-5 max-w-7xl mx-auto">
       {/* Page Header */}
       <PageHeader
         title="Restaurant & Dining Hub"

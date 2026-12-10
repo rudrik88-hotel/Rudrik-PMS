@@ -239,7 +239,7 @@ function RestaurantMenuContent() {
   }
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto">
+    <div className="p-0 sm:p-4 space-y-6 max-w-7xl mx-auto">
       {/* ── LUXURY MENU HERO ── */}
       <div
         className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10"

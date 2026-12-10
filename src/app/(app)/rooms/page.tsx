@@ -28,6 +28,7 @@ import {
   RoomLiveDetailsModal,
 } from "@/components/rooms";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
+import { SessionRecoveryCard } from "@/components/auth/workspace-state-guard";
 import { Button } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/modal";
 import {
@@ -53,7 +54,7 @@ export default function RoomsPage() {
 
 function RoomsContent() {
   const router = useRouter();
-  const { currentProperty, loading: authLoading } = useAuth();
+  const { currentProperty, user, authError, loading: authLoading } = useAuth();
   const activePropertyId = currentProperty?.property_id;
   const currency = currentProperty?.currency || "INR";
 
@@ -150,6 +151,10 @@ function RoomsContent() {
 
   if (authLoading) return <LoadingState message="Loading room management..." size="lg" />;
 
+  if (!user || authError) {
+    return <SessionRecoveryCard />;
+  }
+
   if (!currentProperty) {
     return (
       <EmptyState
@@ -166,7 +171,7 @@ function RoomsContent() {
     <div className="space-y-6">
       {/* ── HERO HEADER ── */}
       <div
-        className="relative overflow-hidden rounded-[var(--radius-2xl)] px-7 pt-7 pb-6 border border-white/10"
+        className="relative overflow-hidden rounded-[var(--radius-2xl)] px-4 sm:px-7 pt-5 sm:pt-7 pb-5 sm:pb-6 border border-white/10"
         style={{
           background: "linear-gradient(155deg, #18080C 0%, #200B10 55%, #421420 100%)",
           boxShadow: "0 16px 48px rgba(13,24,48,0.22), 0 4px 12px rgba(13,24,48,0.12)",

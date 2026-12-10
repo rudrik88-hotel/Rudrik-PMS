@@ -8,6 +8,7 @@ import { useAuth } from "@/lib/auth/context";
 import { getCachedData, invalidateCache } from "@/lib/cache/pms-data-cache";
 import { loadRoomPricingSnapshot, type RoomPricingSnapshot } from "@/lib/cache/route-loaders";
 import { RoutePermissionGuard } from "@/components/auth/route-permission-guard";
+import { SessionRecoveryCard } from "@/components/auth/workspace-state-guard";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { RoomPricingWorkspace } from "@/components/rooms/room-pricing-workspace";
 import {
@@ -27,7 +28,7 @@ export default function RoomPricingPage() {
 }
 
 function RoomPricingContent() {
-  const { currentProperty, loading: authLoading } = useAuth();
+  const { currentProperty, user, authError, loading: authLoading } = useAuth();
   const searchParams = useSearchParams();
   const initialRoomTypeId = searchParams.get("roomTypeId") || undefined;
   const initialRoomId = searchParams.get("roomId") || undefined;
@@ -113,6 +114,10 @@ function RoomPricingContent() {
 
   if (authLoading || (loading && roomTypes.length === 0)) {
     return <LoadingState message="Loading room pricing calendar..." size="lg" />;
+  }
+
+  if (!user || authError) {
+    return <SessionRecoveryCard />;
   }
 
   if (!currentProperty) {

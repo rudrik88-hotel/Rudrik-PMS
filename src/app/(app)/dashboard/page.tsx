@@ -17,13 +17,14 @@ import {
   DashboardGuestRequests,
 } from "@/components/dashboard";
 import { ErrorState, EmptyState } from "@/components/ui/states";
+import { SessionRecoveryCard } from "@/components/auth/workspace-state-guard";
 import { Hotel } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { MyWorkWorkspace } from "@/components/staff/my-work-workspace";
 
 export default function DashboardPage() {
   const router = useRouter();
-  const { currentProperty, currentRole, loading: authLoading } = useAuth();
+  const { currentProperty, currentRole, user, authError, loading: authLoading } = useAuth();
   const activePropertyId = currentProperty?.property_id;
 
   const [dashboardData, setDashboardData] = React.useState<DashboardData | null>(() => {
@@ -171,7 +172,12 @@ export default function DashboardPage() {
     );
   }
 
-  // 2. No Active Property Assigned State
+  // 2. Unauthenticated or Connection Recovery State (never mask with fake "No Property")
+  if (!user || authError) {
+    return <SessionRecoveryCard />;
+  }
+
+  // 3. No Active Property Assigned State
   if (!currentProperty) {
     return (
       <div className="py-12">

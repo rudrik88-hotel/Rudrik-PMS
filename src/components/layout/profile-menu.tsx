@@ -96,7 +96,7 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
         <div
           role="menu"
           aria-label="User account actions"
-          className="absolute right-0 mt-2 w-64 rounded-2xl bg-[#18080C]/98 border border-[#E6CA8B]/20 shadow-2xl py-1.5 z-50 animate-scale-in backdrop-blur-md"
+          className="absolute right-0 mt-2 w-[min(calc(100vw-1.5rem),16rem)] rounded-2xl bg-[#18080C]/98 border border-[#E6CA8B]/20 shadow-2xl py-1.5 z-50 animate-scale-in backdrop-blur-md"
         >
           {/* User Details */}
           <div className="px-4 py-3 border-b border-white/[0.08]">
