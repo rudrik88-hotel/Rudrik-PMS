@@ -32,6 +32,7 @@ interface StaffCredentialsViewProps {
 export function StaffCredentialsView({
   propertyId,
   staffList,
+  onRefresh,
 }: StaffCredentialsViewProps) {
   const [showPassword, setShowPassword] = React.useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = React.useState<string | null>(null);
@@ -58,6 +59,7 @@ export function StaffCredentialsView({
     const res = await resetStaffPasswordAction(propertyId, staff.email, defaultPassword);
     setResettingId(null);
     if (res.success) {
+      onRefresh();
       setMessage(`Successfully reset password for ${staff.first_name} (${staff.email}) to "${defaultPassword}"`);
       setTimeout(() => setMessage(null), 5000);
     } else {
@@ -172,12 +174,18 @@ export function StaffCredentialsView({
                       <span
                         className={cn(
                           "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10.5px] font-bold border",
-                          staff.is_active
+                          !staff.is_active
+                            ? "bg-muted text-muted-foreground border-border"
+                            : staff.profile_id
                             ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                            : "bg-muted text-muted-foreground border-border"
+                            : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30"
                         )}
                       >
-                        {staff.is_active ? "Active Login" : "Disabled"}
+                        {!staff.is_active
+                          ? "Disabled"
+                          : staff.profile_id
+                          ? "Active Login"
+                          : "Setup Needed (Click ↻)"}
                       </span>
                     </td>
                     <td className="py-3.5 px-4 text-right whitespace-nowrap space-x-1.5">

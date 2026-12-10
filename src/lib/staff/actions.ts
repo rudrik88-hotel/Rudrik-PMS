@@ -46,6 +46,51 @@ async function verifyAuth(propertyId: string) {
   return { userId: user.id, roleCode, roleId: roleObj?.id };
 }
 
+type AdminClient = Awaited<ReturnType<typeof import("@/lib/supabase/admin")["createAdminClient"]>>;
+
+async function resolveRoleIdForDepartment(
+  adminSupabase: AdminClient,
+  departmentId?: string | null,
+  explicitRoleId?: string | null
+): Promise<string | undefined> {
+  if (explicitRoleId) return explicitRoleId;
+
+  const { data: allRoles } = await adminSupabase.from("roles").select("id, code");
+  if (!allRoles || allRoles.length === 0) return undefined;
+
+  let targetCode = "FRONT_DESK";
+  if (departmentId) {
+    const { data: dept } = await adminSupabase
+      .from("staff_departments")
+      .select("department_code, name")
+      .eq("id", departmentId)
+      .maybeSingle();
+    const deptCode = dept?.department_code?.toUpperCase() || "";
+    const deptName = dept?.name?.toUpperCase() || "";
+    if (deptCode.includes("HK") || deptName.includes("HOUSEKEEP")) {
+      targetCode = "HOUSEKEEPING";
+    } else if (deptCode === "FO" || deptCode.includes("FD") || deptName.includes("FRONT")) {
+      targetCode = "FRONT_DESK";
+    } else if (deptCode.includes("ENG") || deptCode.includes("MAINT") || deptName.includes("ENGINEER") || deptName.includes("MAINT")) {
+      targetCode = "MAINTENANCE";
+    } else if (deptCode === "KTC" || deptCode.includes("KIT") || deptName.includes("KITCHEN") || deptName.includes("CHEF")) {
+      targetCode = "KITCHEN_STAFF";
+    } else if (deptCode.includes("FB") || deptName.includes("BEVERAGE") || deptName.includes("FOOD") || deptName.includes("RESTAURANT")) {
+      targetCode = "RESTAURANT_STAFF";
+    } else if (deptCode.includes("MGT") || deptCode.includes("EXEC") || deptName.includes("MANAGE")) {
+      targetCode = "GENERAL_MANAGER";
+    } else if (deptCode.includes("ACC") || deptName.includes("ACCOUNT") || deptName.includes("FINANCE")) {
+      targetCode = "ACCOUNTANT";
+    }
+  }
+
+  const foundRole =
+    allRoles.find((r) => r.code === targetCode) ||
+    allRoles.find((r) => r.code === "RECEPTIONIST") ||
+    allRoles[0];
+  return foundRole?.id;
+}
+
 export async function createStaffMemberAction(
   propertyId: string,
   input: CreateStaffInput
@@ -141,17 +186,16 @@ export async function createStaffMemberAction(
       try {
         const staffEmail = input.email.trim();
         const fullName = `${input.first_name.trim()} ${input.last_name.trim()}`;
-        const crypto = await import("crypto");
-        const secureTemporaryPassword = `Sh!${crypto.randomBytes(16).toString("base64url")}`;
+        const initialPassword = process.env.DEFAULT_STAFF_PASSWORD || "StayHub@2026";
 
         // 1. Check or create Auth User
-        const { data: uList } = await adminSupabase.auth.admin.listUsers();
+        const { data: uList } = await adminSupabase.auth.admin.listUsers({ perPage: 200 });
         let targetUser = uList?.users?.find((u) => u.email?.toLowerCase() === staffEmail.toLowerCase()) || null;
 
         if (!targetUser) {
           const { data: newUser, error: createAuthErr } = await adminSupabase.auth.admin.createUser({
             email: staffEmail,
-            password: secureTemporaryPassword,
+            password: initialPassword,
             email_confirm: true,
             user_metadata: {
               full_name: fullName,
@@ -217,33 +261,11 @@ export async function createStaffMemberAction(
           }
 
           // 3. Resolve role ID
-          let targetRoleId = input.role_id;
-          if (!targetRoleId) {
-            // Determine role by department or default
-            const { data: allRoles } = await adminSupabase
-              .from("roles")
-              .select("id, code");
-            
-            // Check department code/name
-            let targetCode = "STAFF";
-            if (input.department_id) {
-              const { data: dept } = await adminSupabase
-                .from("staff_departments")
-                .select("department_code, name")
-                .eq("id", input.department_id)
-                .maybeSingle();
-              const deptCode = dept?.department_code?.toUpperCase() || "";
-              const deptName = dept?.name?.toUpperCase() || "";
-              if (deptCode.includes("HK") || deptName.includes("HOUSEKEEP")) targetCode = "HOUSEKEEPING";
-              else if (deptCode.includes("FD") || deptName.includes("FRONT")) targetCode = "FRONT_DESK";
-              else if (deptCode.includes("MAINT") || deptName.includes("ENGINEER")) targetCode = "MAINTENANCE";
-              else if (deptCode.includes("FB") || deptName.includes("BEVERAGE") || deptName.includes("FOOD")) targetCode = "RESTAURANT_STAFF";
-              else if (deptCode.includes("KIT") || deptName.includes("CHEF")) targetCode = "KITCHEN_STAFF";
-              else if (deptCode.includes("MGT") || deptCode.includes("EXEC")) targetCode = "GENERAL_MANAGER";
-            }
-            const foundRole = allRoles?.find((r) => r.code === targetCode) || allRoles?.find((r) => r.code === "STAFF");
-            targetRoleId = foundRole?.id;
-          }
+          const targetRoleId = await resolveRoleIdForDepartment(
+            adminSupabase,
+            input.department_id,
+            input.role_id
+          );
 
           // 4. Ensure property membership
           if (targetRoleId) {
@@ -313,11 +335,10 @@ export async function resetStaffPasswordAction(
     const { createAdminClient } = await import("@/lib/supabase/admin");
     const adminSupabase = createAdminClient();
 
-    const { data: uList } = await adminSupabase.auth.admin.listUsers();
+    const { data: uList } = await adminSupabase.auth.admin.listUsers({ perPage: 200 });
     let user = uList?.users?.find((u) => u.email?.toLowerCase() === staffEmail.toLowerCase());
 
-    const crypto = await import("crypto");
-    const tempPassword = providedPassword || `Sh!${crypto.randomBytes(16).toString("base64url")}`;
+    const tempPassword = providedPassword || process.env.DEFAULT_STAFF_PASSWORD || "StayHub@2026";
 
     if (!user) {
       // Create user with secure password
@@ -413,22 +434,22 @@ export async function resetStaffPasswordAction(
         .maybeSingle();
 
       if (!existingMembership) {
-        // Find default role
-        const { data: roles } = await adminSupabase
-          .from("roles")
-          .select("id, code");
-        const defaultRole = roles?.find((r) => r.code === "HOUSEKEEPING") || roles?.find((r) => r.code === "STAFF") || roles?.[0];
-        if (defaultRole) {
+        const resolvedRoleId = await resolveRoleIdForDepartment(
+          adminSupabase,
+          staffMember?.department_id
+        );
+        if (resolvedRoleId) {
           await adminSupabase.from("property_memberships").insert({
             property_id: propertyId,
             user_id: user.id,
-            role_id: defaultRole.id,
+            role_id: resolvedRoleId,
             status: "active",
           });
         }
       }
     }
 
+    revalidatePath("/staff");
     return { success: true };
   } catch (err) {
     return {
