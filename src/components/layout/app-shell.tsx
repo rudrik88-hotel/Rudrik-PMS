@@ -30,6 +30,14 @@ export function AppShell({ children, contentWidth = "default" }: AppShellProps) 
   const [collapsed, setCollapsed] = React.useState(false);
   const [mobileNavOpen, setMobileNavOpen] = React.useState(false);
 
+  const handleOpenMobileNav = React.useCallback(() => {
+    setMobileNavOpen(true);
+  }, []);
+
+  const handleCloseMobileNav = React.useCallback(() => {
+    setMobileNavOpen(false);
+  }, []);
+
   // Background cache warm-up for active property so table pages render immediately on navigation
   React.useEffect(() => {
     if (!activePropertyId) return;
@@ -70,13 +78,13 @@ export function AppShell({ children, contentWidth = "default" }: AppShellProps) 
         {/* Mobile / Tablet Off-canvas Drawer Navigation */}
         <MobileNav
           open={mobileNavOpen}
-          onClose={() => setMobileNavOpen(false)}
+          onClose={handleCloseMobileNav}
         />
 
         {/* Persistent Topbar */}
         <Topbar
           sidebarCollapsed={collapsed}
-          onOpenMobileNav={() => setMobileNavOpen(true)}
+          onOpenMobileNav={handleOpenMobileNav}
         />
 
         {/* Main Content Area */}

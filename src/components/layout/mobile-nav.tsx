@@ -65,19 +65,28 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
       .filter((group) => group.items.length > 0);
   }, [permissionFilteredNavigation, navFilter]);
 
+  const prevPathnameRef = React.useRef(pathname);
+  const onCloseRef = React.useRef(onClose);
   React.useEffect(() => {
-    onClose();
-  }, [pathname, onClose]);
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
+  React.useEffect(() => {
+    if (prevPathnameRef.current !== pathname) {
+      prevPathnameRef.current = pathname;
+      onCloseRef.current();
+    }
+  }, [pathname]);
 
   React.useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && open) {
-        onClose();
+        onCloseRef.current();
       }
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [open, onClose]);
+  }, [open]);
 
   React.useEffect(() => {
     if (open) {
@@ -106,7 +115,7 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
       />
 
       <div
-        className="relative flex flex-col w-[290px] max-w-[85vw] h-full border-r border-white/10 text-white shadow-2xl z-10 animate-in slide-in-from-left duration-180 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="relative flex flex-col w-[290px] max-w-[85vw] h-full border-r border-white/10 text-white shadow-2xl z-10 animate-slide-in-left"
         style={{
           background: "linear-gradient(180deg, #16070B 0%, #210B12 100%)",
         }}
