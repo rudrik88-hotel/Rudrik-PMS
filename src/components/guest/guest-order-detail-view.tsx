@@ -33,9 +33,11 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
   const [copied, setCopied] = React.useState(false);
 
   const orderStatusRef = React.useRef(order.status);
+  const orderKdsStatusRef = React.useRef(order.kds_status);
   React.useEffect(() => {
     orderStatusRef.current = order.status;
-  }, [order.status]);
+    orderKdsStatusRef.current = order.kds_status;
+  }, [order.status, order.kds_status]);
 
   // Real-time subscription to restaurant_orders & kitchen_tickets for instant stage updates
   React.useEffect(() => {
@@ -108,7 +110,10 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
       try {
         const res = await getGuestFoodOrderLiveStatusAction(orderId);
         if (res.success && res.status) {
-          if (res.status !== orderStatusRef.current) {
+          if (
+            res.status !== orderStatusRef.current ||
+            (res.kds_status && res.kds_status !== orderKdsStatusRef.current)
+          ) {
             setOrder((prev) => ({
               ...prev,
               status: res.status,
@@ -165,9 +170,25 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
 
   const isCancelled = order.status === "CANCELLED";
 
+  const isDineIn = order.order_type === "DINE_IN";
+  const othersAmount = Math.max(
+    0,
+    Number(
+      (
+        Number(order.total_amount || 0) -
+        Number(order.subtotal || 0) -
+        Number(order.tax_amount || 0)
+      ).toFixed(2)
+    )
+  );
+
   const getStatusMessage = () => {
     if (isCancelled) return "This order was cancelled.";
-    if (stage === 4) return "Your order has been delivered to your suite. Enjoy your meal!";
+    if (stage === 4) {
+      return isDineIn
+        ? "Your order has been served to your table. Enjoy your meal!"
+        : "Your order has been delivered to your suite. Enjoy your meal!";
+    }
     if (stage === 3) return "Your order is plated, checked, and departing the kitchen.";
     if (stage === 2) return "Our culinary team is currently preparing your dishes.";
     return "Your order has been received and queued with the kitchen team.";
@@ -193,8 +214,8 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
       completed: stage >= 3 
     },
     { 
-      label: "Delivered", 
-      desc: "Delivered to room", 
+      label: isDineIn ? "Served" : "Delivered", 
+      desc: isDineIn ? "Served to table" : "Delivered to room", 
       icon: PackageCheck, 
       completed: stage >= 4 
     },
@@ -324,12 +345,16 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
                 Delivery Target
               </span>
               <p className="text-xs font-bold text-slate-900 truncate">
-                {roomNumber ? `In-Room Dining · Room ${roomNumber}` : "In-Room Dining · Verified Guest Suite"}
+                {isDineIn
+                  ? "Restaurant Table Service · Dine-In Order"
+                  : roomNumber
+                  ? `In-Room Dining · Room ${roomNumber}`
+                  : "In-Room Dining · Verified Guest Suite"}
               </p>
             </div>
           </div>
           <span className="text-[10px] text-rose-800 font-bold px-2.5 py-1 rounded-full bg-rose-100/90 border border-rose-300/80 shrink-0">
-            Direct to Door
+            {isDineIn ? "Table Service" : "Direct to Door"}
           </span>
         </div>
 
@@ -393,21 +418,23 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
                 ₹{Number(order.tax_amount || (Number(order.subtotal) * 0.05)).toFixed(2)}
               </span>
             </div>
-            <div className="flex justify-between items-center">
-              <div>
-                <span className="font-medium text-slate-700">Others</span>
-                <span className="text-[10px] text-slate-400 block">Packaging &amp; Service Cess</span>
+            {othersAmount > 0 && (
+              <div className="flex justify-between items-center">
+                <div>
+                  <span className="font-medium text-slate-700">Others</span>
+                  <span className="text-[10px] text-slate-400 block">Packaging &amp; Service Cess</span>
+                </div>
+                <span className="font-mono font-semibold text-slate-800">
+                  ₹{othersAmount.toFixed(2)}
+                </span>
               </div>
-              <span className="font-mono font-semibold text-slate-800">
-                ₹2.00
-              </span>
-            </div>
+            )}
             <div className="flex justify-between items-center">
-              <span>Room Service Delivery</span>
+              <span>{isDineIn ? "Table Service" : "Room Service Delivery"}</span>
               <span className="font-bold text-emerald-700 uppercase text-[10.5px] bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">COMPLIMENTARY</span>
             </div>
             <div className="flex justify-between pt-2 border-t border-amber-200/80 font-bold text-slate-900 text-sm items-baseline">
-              <span className="font-serif">Total Charged to Room</span>
+              <span className="font-serif">{isDineIn ? "Total Order Amount" : "Total Charged to Room"}</span>
               <span className="font-mono text-base text-slate-900 font-black">
                 ₹{Number(order.total_amount).toFixed(2)}
               </span>

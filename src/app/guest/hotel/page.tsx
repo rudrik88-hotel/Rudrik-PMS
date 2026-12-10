@@ -21,6 +21,8 @@ import { getActiveGuestSession } from "@/lib/guest-portal/actions";
 import { getPublicRestaurants } from "@/lib/guest-portal/queries";
 import { WifiCopyButton } from "@/components/guest/wifi-copy-button";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "StayHub — Hotel Directory & Guide",
   description: "Explore property overview, amenities, dining outlets, operating hours, and front desk assistance.",

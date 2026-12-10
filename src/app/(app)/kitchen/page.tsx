@@ -402,6 +402,45 @@ function KitchenKdsContent() {
     }
   };
 
+  const handleStartAllItems = async (itemIds: string[]) => {
+    if (!propertyId || itemIds.length === 0) return;
+    const idSet = new Set(itemIds);
+
+    setTickets((prev) =>
+      prev.map((ticket) => {
+        const hasAny = ticket.items?.some((i) => idSet.has(i.id));
+        if (!hasAny) return ticket;
+        const updatedItems = ticket.items?.map((i) =>
+          idSet.has(i.id)
+            ? { ...i, status: "IN_PROGRESS" as const, started_at: new Date().toISOString() }
+            : i
+        );
+        return {
+          ...ticket,
+          status: ticket.status === "QUEUED" ? ("IN_PROGRESS" as const) : ticket.status,
+          items: updatedItems,
+        };
+      })
+    );
+
+    setIsSubmitting(true);
+    try {
+      const results = await Promise.all(
+        itemIds.map((id) => startTicketItemAction(propertyId, id))
+      );
+      const failed = results.find((r) => !r.success);
+      if (failed) {
+        toastError("Error", failed.error || "Failed to start one or more items");
+      }
+      await refreshTickets();
+    } catch (err: unknown) {
+      toastError("Error", err instanceof Error ? err.message : "Action failed");
+      await refreshTickets();
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleReadyItem = async (itemId: string) => {
     if (!propertyId) return;
 
@@ -645,10 +684,34 @@ function KitchenKdsContent() {
 
             {/* Quick stats & outlet indicator in banner */}
             <div className="flex items-center gap-3 mt-4 flex-wrap text-xs text-white/80">
-              <span className="inline-flex items-center gap-1.5 font-semibold bg-white/10 px-2.5 py-1 rounded-lg border border-white/10 text-white">
-                <Store className="h-3.5 w-3.5 text-amber-400" />
-                {selectedRestaurant.name}
-              </span>
+              {restaurants.length > 1 ? (
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  {restaurants.map((rest) => {
+                    const isSelected = selectedRestaurant.id === rest.id;
+                    return (
+                      <button
+                        key={rest.id}
+                        type="button"
+                        onClick={() => void handleSelectOutlet(rest.id)}
+                        className={cn(
+                          "inline-flex items-center gap-1.5 font-semibold px-2.5 py-1 rounded-lg border transition-colors cursor-pointer",
+                          isSelected
+                            ? "bg-[#E6CA8B] text-[#18080C] border-[#E6CA8B]"
+                            : "bg-white/10 text-white border-white/15 hover:bg-white/20"
+                        )}
+                      >
+                        <Store className={cn("h-3.5 w-3.5", isSelected ? "text-[#18080C]" : "text-amber-400")} />
+                        <span>{rest.name}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <span className="inline-flex items-center gap-1.5 font-semibold bg-white/10 px-2.5 py-1 rounded-lg border border-white/10 text-white">
+                  <Store className="h-3.5 w-3.5 text-amber-400" />
+                  {selectedRestaurant.name}
+                </span>
+              )}
               <span className="text-white/30">•</span>
               <span className="flex items-center gap-1.5 font-mono text-white/90 bg-white/5 px-2 py-1 rounded border border-white/10">
                 <Clock className="h-3.5 w-3.5 text-amber-400" />
@@ -1208,6 +1271,7 @@ function KitchenKdsContent() {
               key={ticket.id}
               ticket={ticket}
               onStartItem={handleStartItem}
+              onStartAllItems={handleStartAllItems}
               onReadyItem={handleReadyItem}
               onCompleteItem={handleCompleteItem}
               onRequeueItem={handleRequeueItem}

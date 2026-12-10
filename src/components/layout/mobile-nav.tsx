@@ -100,13 +100,13 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
       aria-label="Mobile Navigation"
     >
       <div
-        className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity duration-200"
+        className="fixed inset-0 bg-black/60 backdrop-blur-[3px] animate-fade-in"
         onClick={onClose}
         aria-hidden="true"
       />
 
       <div
-        className="relative flex flex-col w-[290px] max-w-[85vw] h-full border-r border-white/10 text-white shadow-2xl z-10 animate-in slide-in-from-left duration-250 ease-out"
+        className="relative flex flex-col w-[290px] max-w-[85vw] h-full border-r border-white/10 text-white shadow-2xl z-10 animate-in slide-in-from-left duration-180 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={{
           background: "linear-gradient(180deg, #16070B 0%, #210B12 100%)",
         }}
@@ -181,8 +181,9 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
                       onClick={onClose}
                       onMouseEnter={() => handlePrefetch(item.href)}
                       onFocus={() => handlePrefetch(item.href)}
+                      onTouchStart={() => handlePrefetch(item.href)}
                       className={cn(
-                        "flex items-center gap-3 px-3 py-2 min-h-[44px] rounded-xl transition-all relative border",
+                        "flex items-center gap-3 px-3 py-2 min-h-[44px] rounded-xl transition-[background-color,color,border-color,transform] duration-[120ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.985] relative border",
                         active
                           ? cn(tone.activeRowBg, "text-white")
                           : "border-transparent text-[#D6C7CA] hover:bg-white/[0.05] hover:text-white"

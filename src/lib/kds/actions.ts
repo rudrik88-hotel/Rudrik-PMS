@@ -35,6 +35,10 @@ export async function createOrFireTicketAction(
     }
 
     revalidatePath("/restaurant/kds");
+    revalidatePath("/kitchen");
+    revalidatePath("/restaurant/orders");
+    revalidatePath("/guest-requests");
+    revalidatePath("/guest/orders");
     revalidatePath("/restaurant/orders");
     revalidatePath(`/restaurant/orders/${orderId}`);
     return { success: true, data };
@@ -65,6 +69,10 @@ export async function startTicketItemAction(
     }
 
     revalidatePath("/restaurant/kds");
+    revalidatePath("/kitchen");
+    revalidatePath("/restaurant/orders");
+    revalidatePath("/guest-requests");
+    revalidatePath("/guest/orders");
     return { success: true, data };
   } catch (err: unknown) {
     return {
@@ -93,6 +101,10 @@ export async function readyTicketItemAction(
     }
 
     revalidatePath("/restaurant/kds");
+    revalidatePath("/kitchen");
+    revalidatePath("/restaurant/orders");
+    revalidatePath("/guest-requests");
+    revalidatePath("/guest/orders");
     return { success: true, data };
   } catch (err: unknown) {
     return {
@@ -121,6 +133,10 @@ export async function completeTicketItemAction(
     }
 
     revalidatePath("/restaurant/kds");
+    revalidatePath("/kitchen");
+    revalidatePath("/restaurant/orders");
+    revalidatePath("/guest-requests");
+    revalidatePath("/guest/orders");
     return { success: true, data };
   } catch (err: unknown) {
     return {
@@ -151,6 +167,10 @@ export async function requeueTicketItemAction(
     }
 
     revalidatePath("/restaurant/kds");
+    revalidatePath("/kitchen");
+    revalidatePath("/restaurant/orders");
+    revalidatePath("/guest-requests");
+    revalidatePath("/guest/orders");
     return { success: true, data };
   } catch (err: unknown) {
     return {
@@ -185,6 +205,10 @@ export async function remakeTicketItemAction(
     }
 
     revalidatePath("/restaurant/kds");
+    revalidatePath("/kitchen");
+    revalidatePath("/restaurant/orders");
+    revalidatePath("/guest-requests");
+    revalidatePath("/guest/orders");
     return { success: true, data };
   } catch (err: unknown) {
     return {
@@ -215,6 +239,10 @@ export async function updateTicketPriorityAction(
     }
 
     revalidatePath("/restaurant/kds");
+    revalidatePath("/kitchen");
+    revalidatePath("/restaurant/orders");
+    revalidatePath("/guest-requests");
+    revalidatePath("/guest/orders");
     return { success: true, data };
   } catch (err: unknown) {
     return {
@@ -258,6 +286,10 @@ export async function createKitchenStationAction(
 
     revalidatePath("/restaurant/kitchen/stations");
     revalidatePath("/restaurant/kds");
+    revalidatePath("/kitchen");
+    revalidatePath("/restaurant/orders");
+    revalidatePath("/guest-requests");
+    revalidatePath("/guest/orders");
     return { success: true, data };
   } catch (err: unknown) {
     return {
@@ -300,6 +332,10 @@ export async function updateKitchenStationAction(
 
     revalidatePath("/restaurant/kitchen/stations");
     revalidatePath("/restaurant/kds");
+    revalidatePath("/kitchen");
+    revalidatePath("/restaurant/orders");
+    revalidatePath("/guest-requests");
+    revalidatePath("/guest/orders");
     return { success: true, data };
   } catch (err: unknown) {
     return {

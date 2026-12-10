@@ -68,7 +68,7 @@ export function PropertySelector({
           aria-haspopup="listbox"
           aria-label={`Selected property: ${activeName}`}
           className={cn(
-            "flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left bg-white/[0.07] hover:bg-white/[0.12] border border-[#E6CA8B]/25 shadow-inner transition-all duration-150 cursor-pointer",
+            "flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-left bg-white/[0.07] hover:bg-white/[0.12] border border-[#E6CA8B]/25 shadow-inner transition-[background-color,border-color,transform] duration-120 active:scale-[0.98] cursor-pointer",
             isOpen && "bg-white/[0.14] ring-2 ring-[#E6CA8B]/30 border-[#E6CA8B]"
           )}
         >
@@ -91,7 +91,7 @@ export function PropertySelector({
           <div
             role="listbox"
             aria-label="Accessible properties"
-            className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#18080C] border border-[#E6CA8B]/25 shadow-2xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150 backdrop-blur-2xl"
+            className="absolute right-0 mt-2 w-72 rounded-2xl bg-[#18080C]/98 border border-[#E6CA8B]/25 shadow-2xl py-1.5 z-50 animate-scale-in backdrop-blur-md"
           >
             <div className="px-3 py-1.5 border-b border-white/[0.08] flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">

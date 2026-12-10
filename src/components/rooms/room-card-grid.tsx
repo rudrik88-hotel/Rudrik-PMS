@@ -174,7 +174,7 @@ export function RoomCardGrid({
           <div
             key={room.id}
             className={cn(
-              "group relative flex flex-col rounded-2xl overflow-hidden bg-white border border-slate-200/90 shadow-[0_2px_12px_rgba(15,23,42,0.05)] transition-all duration-300 hover:-translate-y-1.5 cursor-pointer",
+              "group relative flex flex-col rounded-2xl overflow-hidden bg-white border border-slate-200/90 shadow-[0_2px_12px_rgba(15,23,42,0.05)] transition-[transform,box-shadow,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 active:scale-[0.99] cursor-pointer",
               theme.glowBorder,
               !room.is_active && "opacity-60"
             )}
@@ -183,7 +183,7 @@ export function RoomCardGrid({
             {/* Top Accent Gradient Bar */}
             <div
               className={cn(
-                "absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r z-20 transition-all duration-300",
+                "absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r z-20",
                 theme.accentGradient
               )}
             />
@@ -202,7 +202,7 @@ export function RoomCardGrid({
                 {/* Top Row: Room Tag & Name + Status Badge */}
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className="px-1.5 py-0.5 rounded-md bg-white/15 text-[9.5px] font-black tracking-widest uppercase text-white/90 shrink-0 backdrop-blur-xs">
+                    <span className="px-1.5 py-0.5 rounded-md bg-white/15 text-[9.5px] font-black tracking-widest uppercase text-white/90 shrink-0">
                       ROOM
                     </span>
                     {room.room_name && (
@@ -215,26 +215,18 @@ export function RoomCardGrid({
                   {/* Status Badge with guaranteed visibility */}
                   <span
                     className={cn(
-                      "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black border backdrop-blur-md shadow-xs shrink-0 whitespace-nowrap",
+                      "inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black border shadow-xs shrink-0 whitespace-nowrap",
                       theme.badgeBg,
                       theme.badgeText,
                       theme.badgeBorder
                     )}
                   >
-                    <span className="relative flex h-2 w-2 shrink-0">
-                      <span
-                        className={cn(
-                          "animate-ping absolute inline-flex h-full w-full rounded-full opacity-75",
-                          theme.pulseDot
-                        )}
-                      />
-                      <span
-                        className={cn(
-                          "relative inline-flex rounded-full h-2 w-2",
-                          theme.pulseDot
-                        )}
-                      />
-                    </span>
+                    <span
+                      className={cn(
+                        "inline-flex rounded-full h-2 w-2 shrink-0",
+                        theme.pulseDot
+                      )}
+                    />
                     <span>{theme.label}</span>
                   </span>
                 </div>
@@ -252,7 +244,7 @@ export function RoomCardGrid({
 
                   {/* Pending QR Requests Pill */}
                   {hasPendingRequests && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-black bg-rose-500 text-white shadow-xs animate-bounce shrink-0 whitespace-nowrap">
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-black bg-rose-500 text-white shadow-xs ring-2 ring-rose-400/40 shrink-0 whitespace-nowrap">
                       <BellRing className="w-2.5 h-2.5" />
                       <span>{activeRequests.length} Req</span>
                     </span>

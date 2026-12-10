@@ -61,7 +61,7 @@ const ClassicTabs = ({
             disabled={tab.disabled}
             onClick={() => !tab.disabled && onChange(tab.key)}
             className={cn(
-              "flex items-center gap-2 rounded-lg font-semibold transition-all duration-150 cursor-pointer",
+              "flex items-center gap-2 rounded-lg font-semibold transition-[background-color,color,box-shadow,transform] duration-[120ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] cursor-pointer",
               size === "sm" ? "text-[12.5px] px-3.5 py-2" : "text-[13.5px] px-4 py-2.5 min-h-[42px]",
               activeKey === tab.key
                 ? "bg-[var(--primary)] text-white shadow-sm"
@@ -104,7 +104,7 @@ const ClassicTabs = ({
           disabled={tab.disabled}
           onClick={() => !tab.disabled && onChange(tab.key)}
           className={cn(
-            "relative flex items-center gap-2 font-semibold transition-all duration-150 -mb-px cursor-pointer whitespace-nowrap",
+            "relative flex items-center gap-2 font-semibold transition-[color,border-color,transform] duration-[120ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] -mb-px cursor-pointer whitespace-nowrap",
             size === "sm"
               ? "text-[12.5px] px-3.5 py-2.5"
               : "text-[13.5px] px-4 py-3",
@@ -195,7 +195,7 @@ export const TabsTrigger = ({
       aria-selected={isActive}
       onClick={() => setActiveTab(value)}
       className={cn(
-        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 min-h-[40px] text-[13.5px] font-semibold transition-all focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
+        "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 min-h-[40px] text-[13.5px] font-semibold transition-[background-color,color,box-shadow,transform] duration-[120ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.98] focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50 cursor-pointer",
         isActive
           ? "bg-[var(--primary)] text-white shadow-sm font-bold"
           : "hover:bg-[var(--surface-hover)] text-[var(--foreground-muted)] hover:text-[var(--foreground)]",

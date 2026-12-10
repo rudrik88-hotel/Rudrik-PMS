@@ -25,6 +25,8 @@ import { getGuestServiceRequests } from "@/lib/guest-services/queries";
 import { GuestLiveRefresher } from "@/components/guest/guest-live-refresher";
 import { ServiceRequestCategory, ServiceRequestStatus } from "@/lib/guest-services/types";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "StayHub — Your Service Requests",
   description: "Track the real-time status of your hotel service requests.",

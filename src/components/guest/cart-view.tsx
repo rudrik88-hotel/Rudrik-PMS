@@ -91,8 +91,8 @@ export function CartView({ session }: CartViewProps) {
   const isTableQr = session?.qr_type === "RESTAURANT_TABLE" && Boolean(session?.restaurant_table_id);
   const canPlaceOrder = isVerifiedStay || isTableQr;
   const tax = Number((subtotal * 0.05).toFixed(2)); // 5% GST (2.5% CGST + 2.5% SGST)
-  const others = items.length > 0 ? 2 : 0; // ₹2.00 Others (Packaging & Eco Cess)
-  const total = Number((subtotal + tax + others).toFixed(2));
+  const others = 0;
+  const total = Number((subtotal + tax).toFixed(2));
 
   const handlePlaceOrder = async () => {
     if (!restaurantId || items.length === 0 || isSubmitting) return;
@@ -238,9 +238,13 @@ export function CartView({ session }: CartViewProps) {
           <div className="p-3 rounded-2xl bg-white/10 border border-white/15 flex items-center gap-3 text-left">
             <BedDouble className="w-5 h-5 text-[#E4C980] shrink-0" />
             <div className="text-xs">
-              <span className="text-[10px] uppercase font-semibold text-slate-300">Delivery Destination</span>
+              <span className="text-[10px] uppercase font-semibold text-slate-300">
+                {isTableQr && !isVerifiedStay ? "Table Dining" : "Delivery Destination"}
+              </span>
               <p className="font-semibold text-white">
-                Room {successOrder.roomNumber ? successOrder.roomNumber : "Your Suite"} • Estimated Delivery: 15–25 Mins
+                {isTableQr && !isVerifiedStay
+                  ? `Table ${session?.table_number || "Dining"} • Preparing Live in Kitchen`
+                  : `Room ${successOrder.roomNumber ? successOrder.roomNumber : "Your Suite"} • Estimated Delivery: 15–25 Mins`}
               </p>
             </div>
           </div>
@@ -287,18 +291,11 @@ export function CartView({ session }: CartViewProps) {
               <span className="font-semibold text-slate-800">₹{successOrder.tax.toFixed(2)}</span>
             </div>
             <div className="flex justify-between items-center">
-              <div>
-                <span className="font-medium text-slate-700">Others</span>
-                <span className="text-[10px] text-slate-400 block">Packaging &amp; Service Cess</span>
-              </div>
-              <span className="font-semibold text-slate-800">₹{(successOrder.others || 2).toFixed(2)}</span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span>Room Service Delivery</span>
+              <span>{isTableQr && !isVerifiedStay ? "Table Service" : "Room Service Delivery"}</span>
               <span className="font-bold text-emerald-700 uppercase text-[10.5px]">COMPLIMENTARY</span>
             </div>
             <div className="flex justify-between pt-1.5 border-t border-[#EAE3D2] text-sm font-bold text-slate-900 items-baseline">
-              <span>Total (Charged to Room Folio)</span>
+              <span>{isTableQr && !isVerifiedStay ? "Total Order Amount" : "Total (Charged to Room Folio)"}</span>
               <span className="text-base text-slate-900 font-mono font-black">
                 ₹{successOrder.total.toFixed(2)}
               </span>
@@ -545,20 +542,12 @@ export function CartView({ session }: CartViewProps) {
         </div>
 
         <div className="flex justify-between items-center text-slate-600">
-          <div>
-            <span className="font-medium text-slate-700">Others</span>
-            <span className="text-[10px] text-slate-400 block">Packaging &amp; Service Cess</span>
-          </div>
-          <span className="font-semibold text-slate-800">₹{others.toFixed(2)}</span>
-        </div>
-
-        <div className="flex justify-between items-center text-slate-600">
-          <span>Room Service Delivery</span>
+          <span>{isTableQr && !isVerifiedStay ? "Table Service" : "Room Service Delivery"}</span>
           <span className="font-bold text-emerald-700 uppercase text-[10.5px]">COMPLIMENTARY</span>
         </div>
 
         <div className="pt-2 border-t border-amber-200/70 flex justify-between items-center text-sm font-bold text-slate-900">
-          <span>Total (Charged to Room Folio)</span>
+          <span>{isTableQr && !isVerifiedStay ? "Total Order Amount" : "Total (Charged to Room Folio)"}</span>
           <span className="text-base text-slate-900 font-mono font-black">
             ₹{total.toFixed(2)}
           </span>

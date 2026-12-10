@@ -18,6 +18,8 @@ import { getActiveGuestSession } from "@/lib/guest-portal/actions";
 import { getGuestFoodOrders } from "@/lib/guest-ordering/queries";
 import { GuestLiveRefresher } from "@/components/guest/guest-live-refresher";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "StayHub — Your Food Orders",
   description: "Track the real-time status of your in-room dining orders.",

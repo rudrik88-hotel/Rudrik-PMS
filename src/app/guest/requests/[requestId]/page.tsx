@@ -5,6 +5,8 @@ import { cookies } from "next/headers";
 import { getGuestServiceRequestDetail } from "@/lib/guest-services/queries";
 import { GuestRequestDetailView } from "@/components/guest/guest-request-detail-view";
 
+export const dynamic = "force-dynamic";
+
 interface GuestRequestDetailPageProps {
   params: Promise<{
     requestId: string;

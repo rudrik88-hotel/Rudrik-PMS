@@ -59,6 +59,11 @@ import type {
   RoomStats,
   RoomType,
 } from "@/lib/rooms/types";
+import {
+  fetchRoomPricingWorkspace,
+  getLocalTodayDateStr,
+  type RoomRateOverride,
+} from "@/lib/rooms/pricing";
 
 // Guests
 import { fetchGuestKPIs, fetchGuests } from "@/lib/guests/queries";
@@ -196,6 +201,14 @@ export interface RoomsSnapshot {
   stats: RoomStats;
   floors: Floor[];
   roomTypes: RoomType[];
+}
+
+export interface RoomPricingSnapshot {
+  monthYm: string;
+  roomTypes: RoomType[];
+  rooms: Room[];
+  overrides: RoomRateOverride[];
+  upcomingOverrides: RoomRateOverride[];
 }
 
 export interface GuestsSnapshot {
@@ -528,6 +541,52 @@ export function loadRoomsSnapshot(
         floors,
         roomTypes,
       };
+    },
+    { force, staleTimeMs: 45_000 }
+  );
+}
+
+function getMonthBoundsIso(monthYm: string): { fromDate: string; toDate: string } {
+  const [yStr, mStr] = monthYm.split("-");
+  const y = Number(yStr);
+  const m = Number(mStr);
+  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return {
+    fromDate: `${yStr}-${mStr}-01`,
+    toDate: `${yStr}-${mStr}-${String(lastDay).padStart(2, "0")}`,
+  };
+}
+
+export function loadRoomTypesSnapshot(
+  propertyId: string,
+  force = false
+): Promise<RoomType[]> {
+  return loadWithCache(
+    "room-types",
+    propertyId,
+    "default",
+    async () => {
+      const supabase = createClient();
+      return fetchRoomTypes(supabase, propertyId);
+    },
+    { force, staleTimeMs: 45_000 }
+  );
+}
+
+export function loadRoomPricingSnapshot(
+  propertyId: string,
+  monthYm: string = getLocalTodayDateStr().slice(0, 7),
+  force = false
+): Promise<RoomPricingSnapshot> {
+  return loadWithCache(
+    "room-pricing",
+    propertyId,
+    monthYm,
+    async () => {
+      const supabase = createClient();
+      const { fromDate, toDate } = getMonthBoundsIso(monthYm);
+      const data = await fetchRoomPricingWorkspace(supabase, propertyId, fromDate, toDate);
+      return { monthYm, ...data };
     },
     { force, staleTimeMs: 45_000 }
   );
@@ -1064,6 +1123,15 @@ export async function prefetchRouteData(
       await loadFrontDeskSnapshot(propertyId);
     } else if (path === "/rooms") {
       await loadRoomsSnapshot(propertyId, DEFAULT_ROOM_FILTERS);
+    } else if (path === "/rooms/pricing") {
+      await loadRoomPricingSnapshot(propertyId);
+    } else if (path === "/rooms/types") {
+      await loadRoomTypesSnapshot(propertyId);
+    } else if (path === "/bookings/calendar" || path === "/rooms/calendar") {
+      await Promise.all([
+        loadRoomsSnapshot(propertyId, DEFAULT_ROOM_FILTERS),
+        loadBookingsMonthSnapshot(propertyId, new Date()),
+      ]);
     } else if (path === "/guests") {
       await loadGuestsSnapshot(propertyId, DEFAULT_GUEST_FILTERS);
     } else if (path === "/housekeeping") {
@@ -1111,14 +1179,19 @@ const WARMUP_WAVES: Array<Array<{ href: string; permission?: string }>> = [
     { href: "/rooms", permission: "rooms.view" },
   ],
   [
+    { href: "/rooms/pricing", permission: "rooms.view" },
+    { href: "/rooms/types", permission: "rooms.view" },
     { href: "/guests", permission: "guests.view" },
-    { href: "/guest-requests", permission: "guest_requests.view" },
-    { href: "/inventory", permission: "inventory.view" },
   ],
   [
+    { href: "/guest-requests", permission: "guest_requests.view" },
+    { href: "/inventory", permission: "inventory.view" },
     { href: "/billing", permission: "billing.view" },
+  ],
+  [
     { href: "/pos", permission: "pos.view" },
     { href: "/kitchen", permission: "kitchen.view" },
+    { href: "/bookings/calendar", permission: "bookings.view" },
   ],
   [
     { href: "/staff", permission: "staff.view" },
@@ -1178,7 +1251,7 @@ export function schedulePropertyWarmup(options: {
       }
       if (cancelled) return;
       await new Promise<void>((resolve) => {
-        const t = setTimeout(resolve, 120);
+        const t = setTimeout(resolve, 50);
         timers.push(t);
       });
     }
@@ -1189,7 +1262,7 @@ export function schedulePropertyWarmup(options: {
     if (!cancelled) {
       void runWaves();
     }
-  }, 300);
+  }, 150);
   timers.push(kickoff);
 
   return () => {

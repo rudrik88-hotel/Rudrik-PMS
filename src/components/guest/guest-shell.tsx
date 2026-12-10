@@ -59,7 +59,7 @@ export function GuestShell({ children, session }: GuestShellProps) {
       <div className="w-full max-w-md md:max-w-lg mx-auto flex-1 flex flex-col bg-[#FAF8F5] border-x border-[#EAE3D2] shadow-2xl relative min-h-screen">
         
         {/* Luxury Hospitality Global Header */}
-        <header className="sticky top-0 z-40 bg-[#0D0608]/95 backdrop-blur-xl border-b border-[#D4AF37]/20 px-4 py-2.5 flex items-center justify-between transition-colors shadow-sm">
+        <header className="sticky top-0 z-40 bg-[#0D0608]/95 backdrop-blur-md border-b border-[#D4AF37]/20 px-4 py-2.5 flex items-center justify-between transition-colors shadow-sm">
           <div className="flex items-center space-x-2.5 min-w-0">
             {/* Property Luxury Monogram Mark */}
             <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#D4AF37] via-[#F3E5AB] to-[#AA7C11] p-[1px] shadow-md shadow-amber-500/20 shrink-0">
@@ -118,10 +118,10 @@ export function GuestShell({ children, session }: GuestShellProps) {
 
         {/* Floating Cart Bar (Sticky above bottom nav when cart has items) */}
         {showFloatingCart && (
-          <div className="fixed bottom-20 left-0 right-0 z-40 max-w-md md:max-w-lg mx-auto px-4 pointer-events-none animate-in fade-in slide-in-from-bottom-3 duration-300">
+          <div className="fixed bottom-20 left-0 right-0 z-40 max-w-md md:max-w-lg mx-auto px-4 pointer-events-none animate-fade-in">
             <Link
               href="/guest/cart"
-              className="pointer-events-auto flex items-center justify-between p-3.5 rounded-2xl bg-gradient-to-r from-[#18080C] via-[#280D14] to-[#18080C] text-white border border-[#D4AF37]/50 shadow-[0_10px_30px_rgba(0,0,0,0.5)] active:scale-95 duration-75 tap-active transition group relative overflow-hidden"
+              className="pointer-events-auto flex items-center justify-between p-3.5 rounded-2xl bg-gradient-to-r from-[#18080C] via-[#280D14] to-[#18080C] text-white border border-[#D4AF37]/50 shadow-[0_10px_30px_rgba(0,0,0,0.5)] active:scale-[0.97] duration-100 tap-active transition-transform group relative overflow-hidden"
             >
               <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-[#D4AF37] via-[#F3E5AB] to-[#D4AF37]" />
               <div className="flex items-center gap-3 pt-0.5">
@@ -148,7 +148,7 @@ export function GuestShell({ children, session }: GuestShellProps) {
 
         {/* Bottom Mobile Navigation Bar — Luxury Floating Glass Dock */}
         <nav className="fixed bottom-0 left-0 right-0 z-40 max-w-md md:max-w-lg mx-auto px-3 pb-3 pt-1 pointer-events-none">
-          <div className="pointer-events-auto bg-[#0D0608]/94 backdrop-blur-2xl border border-[#D4AF37]/35 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.55)] px-2 py-1.5 ring-1 ring-white/10">
+          <div className="pointer-events-auto bg-[#0D0608]/95 backdrop-blur-md border border-[#D4AF37]/35 rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.55)] px-2 py-1.5 ring-1 ring-white/10">
             <div className="grid grid-cols-5 items-center">
               {navItems.map((item) => {
                 const Icon = item.icon;
@@ -158,13 +158,13 @@ export function GuestShell({ children, session }: GuestShellProps) {
                     key={item.href}
                     href={item.href}
                     prefetch={true}
-                    className={`relative flex flex-col items-center justify-center py-1 rounded-xl transition-transform duration-75 active:scale-90 select-none group ${
+                    className={`relative flex flex-col items-center justify-center py-1 rounded-xl transition-transform duration-100 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-92 select-none group ${
                       isActive ? "text-[#E4C980]" : "text-slate-400 hover:text-slate-200"
                     }`}
                     aria-label={item.label}
                   >
                     <div
-                      className={`p-1.5 rounded-xl transition-all duration-150 flex items-center justify-center ${
+                      className={`p-1.5 rounded-xl transition-[transform,background-color,color,box-shadow] duration-120 ease-[cubic-bezier(0.22,1,0.36,1)] flex items-center justify-center ${
                         isActive
                           ? "bg-gradient-to-br from-[#D4AF37] via-[#F3E5AB] to-[#AA7C11] text-[#18080C] shadow-lg shadow-amber-500/35 scale-105"
                           : "group-hover:bg-white/5 text-slate-400 group-hover:text-slate-200"

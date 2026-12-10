@@ -265,7 +265,7 @@ export function GlobalSearch() {
             id="global-search-listbox"
             role="listbox"
             aria-label="Search suggestions"
-            className="absolute left-0 right-0 mt-2 rounded-2xl bg-[#18080C] border border-[#E6CA8B]/20 shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 duration-150 overflow-hidden backdrop-blur-2xl"
+            className="absolute left-0 right-0 mt-2 rounded-2xl bg-[#18080C]/98 border border-[#E6CA8B]/20 shadow-2xl py-2 z-50 animate-scale-in overflow-hidden backdrop-blur-md"
           >
             <div className="px-3.5 py-1.5 flex items-center justify-between text-[10.5px] font-bold uppercase tracking-wider text-[#9D878C] border-b border-white/[0.07]">
               <span>{query.trim() ? "Matching Pages & Actions" : "Quick Jump"}</span>

@@ -50,7 +50,7 @@ const Modal = ({ open, onClose, title, description, icon, children, size = "md",
     >
       {/* Overlay */}
       <div
-        className="absolute inset-0 bg-[#14060A]/60 backdrop-blur-[4px]"
+        className="absolute inset-0 bg-[#14060A]/60 backdrop-blur-[3px] animate-fade-in"
         onClick={onClose}
         aria-hidden="true"
       />

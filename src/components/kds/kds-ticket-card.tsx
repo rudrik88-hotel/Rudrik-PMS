@@ -27,6 +27,7 @@ import {
 interface KdsTicketCardProps {
   ticket: KitchenTicket;
   onStartItem: (itemId: string) => void;
+  onStartAllItems?: (itemIds: string[]) => void;
   onReadyItem: (itemId: string) => void;
   onCompleteItem: (itemId: string) => void;
   onRequeueItem: (itemId: string) => void;
@@ -38,6 +39,7 @@ interface KdsTicketCardProps {
 export function KdsTicketCard({
   ticket,
   onStartItem,
+  onStartAllItems,
   onReadyItem,
   onCompleteItem,
   onRemakeItem,
@@ -307,9 +309,15 @@ export function KdsTicketCard({
               size="sm"
               variant="outline"
               onClick={() => {
-                ticket.items?.forEach((i) => {
-                  if (i.status === "QUEUED") onStartItem(i.id);
-                });
+                const queuedIds = (ticket.items || [])
+                  .filter((i) => i.status === "QUEUED")
+                  .map((i) => i.id);
+                if (queuedIds.length === 0) return;
+                if (onStartAllItems) {
+                  onStartAllItems(queuedIds);
+                } else {
+                  queuedIds.forEach((id) => onStartItem(id));
+                }
               }}
               disabled={disabled}
               className="h-6 text-[11px] px-2 text-red-600 hover:bg-red-50"

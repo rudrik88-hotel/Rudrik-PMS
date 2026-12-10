@@ -78,7 +78,12 @@ export function OperationalAlertOverlay() {
       setIsModalMinimized(true);
       await acknowledgeAlert(targetAlert.id);
       if (andNavigate) {
-        const href = getDepartmentQueueHref(targetAlert.category, targetAlert.id);
+        const href = getDepartmentQueueHref(
+          targetAlert.category,
+          targetAlert.id,
+          targetAlert.type,
+          targetAlert.title
+        );
         router.push(href);
       }
     } finally {
@@ -88,7 +93,12 @@ export function OperationalAlertOverlay() {
 
   const handleView = () => {
     if (!currentAlert) return;
-    const href = getDepartmentQueueHref(currentAlert.category, currentAlert.id);
+    const href = getDepartmentQueueHref(
+      currentAlert.category,
+      currentAlert.id,
+      currentAlert.type,
+      currentAlert.title
+    );
     setIsModalMinimized(true);
     router.push(href);
   };

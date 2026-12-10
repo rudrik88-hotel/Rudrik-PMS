@@ -79,16 +79,11 @@ export function RoomTable({ rooms, currency, onOpenStatusModal, onDeactivateRoom
                             Room {room.room_number}
                           </Link>
                           {isOccupied && (
-                            <span className="relative flex h-2 w-2" title="Guest In-House">
-                              <span
-                                className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
-                                style={{ backgroundColor: "var(--purple)" }}
-                              />
-                              <span
-                                className="relative inline-flex rounded-full h-2 w-2"
-                                style={{ backgroundColor: "var(--purple)" }}
-                              />
-                            </span>
+                            <span
+                              className="relative inline-flex rounded-full h-2 w-2 shrink-0"
+                              style={{ backgroundColor: "var(--purple)" }}
+                              title="Guest In-House"
+                            />
                           )}
                           {!room.is_active && (
                             <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--foreground-muted)] border border-[var(--border)]">

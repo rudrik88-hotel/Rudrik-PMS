@@ -7,6 +7,7 @@ import { Sidebar } from "./sidebar";
 import { Topbar } from "./topbar";
 import { MobileNav } from "./mobile-nav";
 import { ContentContainer } from "@/components/shared/content-container";
+import { RouteTransitionStage } from "./route-transition-stage";
 import {
   OperationalAlertProvider,
   OperationalAlertOverlay,
@@ -100,7 +101,7 @@ export function AppShell({ children, contentWidth = "default" }: AppShellProps) 
         {/* Main Content Area */}
         <main
           className={cn(
-            "flex-1 pt-[var(--topbar-height)] transition-[margin-left] duration-300 ease-in-out",
+            "flex-1 pt-[var(--topbar-height)] transition-[margin-left] duration-180 ease-[cubic-bezier(0.22,1,0.36,1)]",
             isLargeScreen
               ? collapsed
                 ? "ml-[var(--sidebar-collapsed-width)]"
@@ -110,7 +111,7 @@ export function AppShell({ children, contentWidth = "default" }: AppShellProps) 
         >
           <div className="p-4 sm:p-6 lg:p-8">
             <ContentContainer width={contentWidth}>
-              {children}
+              <RouteTransitionStage>{children}</RouteTransitionStage>
             </ContentContainer>
           </div>
         </main>

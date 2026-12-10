@@ -99,15 +99,26 @@ export function isRequestRelevantForRole(
 }
 
 /**
- * Provides the direct target staff URL for inspecting/managing the request.
+ * Provides the direct target staff URL for inspecting/managing the alert or request.
  */
-export function getDepartmentQueueHref(category: string, requestId?: string): string {
+export function getDepartmentQueueHref(
+  category: string,
+  requestId?: string,
+  alertType?: "SERVICE_REQUEST" | "FOOD_ORDER",
+  title?: string
+): string {
+  const cat = category.toUpperCase();
+  const isFoodAlert =
+    alertType === "FOOD_ORDER" ||
+    cat === "FOOD" ||
+    cat === "DINING" ||
+    (cat === "ROOM_SERVICE" && Boolean(title?.toLowerCase().startsWith("food order #")));
+
+  if (isFoodAlert) {
+    return "/kitchen";
+  }
   if (requestId) {
     return `/guest-requests/${requestId}`;
-  }
-  const cat = category.toUpperCase();
-  if (cat === "FOOD" || cat === "DINING") {
-    return "/guest-requests?category=ROOM_SERVICE";
   }
   if (cat) {
     return `/guest-requests?category=${encodeURIComponent(cat)}`;

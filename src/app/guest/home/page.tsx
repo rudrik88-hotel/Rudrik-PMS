@@ -35,6 +35,7 @@ import { getActiveGuestSession } from "@/lib/guest-portal/actions";
 import { getGuestRestaurants, getGuestFoodOrders } from "@/lib/guest-ordering/queries";
 import { getGuestServiceRequests } from "@/lib/guest-services/queries";
 import { WifiCopyButton } from "@/components/guest/wifi-copy-button";
+import { GuestLiveRefresher } from "@/components/guest/guest-live-refresher";
 
 export const dynamic = "force-dynamic";
 
@@ -63,13 +64,16 @@ function getTimeGreeting(): string {
 export default async function GuestHomePage() {
   const session = await getActiveGuestSession();
   const isVerifiedStay = session?.session_type === "VERIFIED_STAY";
+  const isTableQr = session?.qr_type === "RESTAURANT_TABLE";
 
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get("stayhub_guest_session");
 
   const [restaurants, orders, serviceReqs] = await Promise.all([
     getGuestRestaurants(session?.property_id),
-    isVerifiedStay && sessionCookie?.value ? getGuestFoodOrders(sessionCookie.value) : Promise.resolve([]),
+    (isVerifiedStay || isTableQr) && sessionCookie?.value
+      ? getGuestFoodOrders(sessionCookie.value)
+      : Promise.resolve([]),
     isVerifiedStay && sessionCookie?.value ? getGuestServiceRequests(sessionCookie.value) : Promise.resolve([]),
   ]);
 
@@ -85,6 +89,7 @@ export default async function GuestHomePage() {
 
   return (
     <div className="space-y-5 pb-8">
+      {(isVerifiedStay || isTableQr) && <GuestLiveRefresher intervalMs={3500} />}
       {/* ── 1. EDITORIAL LUXURY HERO SECTION ── */}
       <div className="relative overflow-hidden bg-gradient-to-b from-[#0D0608] via-[#280D14] to-[#18080C] text-white rounded-b-[2rem] shadow-xl border-b border-[#D4AF37]/25 pb-7 pt-5 px-5">
         {/* Ambient Decorative Lighting & Radiant Aura */}
@@ -116,12 +121,17 @@ export default async function GuestHomePage() {
               <span>Digital Concierge Active</span>
             </div>
 
-            {isVerifiedStay && (
+            {isVerifiedStay ? (
               <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-950/70 border border-emerald-500/30 text-emerald-400 text-[10px] font-bold backdrop-blur-md">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
                 <span>Suite Key Active</span>
               </div>
-            )}
+            ) : isTableQr ? (
+              <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-950/70 border border-amber-500/30 text-amber-300 text-[10px] font-bold backdrop-blur-md">
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse" />
+                <span>{session?.table_number ? `Table ${session.table_number}` : "Table Dining"}</span>
+              </div>
+            ) : null}
           </div>
 
           {/* Luxury Greeting & Guest Name */}
@@ -186,7 +196,11 @@ export default async function GuestHomePage() {
                     <div className="flex items-center gap-2">
                       <span className="h-2 w-2 rounded-full bg-amber-500 animate-pulse" />
                       <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800">
-                        {order.status === "PREPARING" ? "Kitchen Preparing" : "Order " + order.status}
+                        {order.status === "PREPARING"
+                          ? "Kitchen Preparing"
+                          : order.status === "READY"
+                          ? "Ready for Delivery"
+                          : `Order ${order.status}`}
                       </span>
                     </div>
                     <p className="text-xs font-semibold text-slate-900 truncate font-mono">

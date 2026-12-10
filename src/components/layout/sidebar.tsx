@@ -63,7 +63,7 @@ export function Sidebar({ collapsed, onToggle, className }: SidebarProps) {
     <aside
       className={cn(
         "hidden lg:flex flex-col h-screen fixed left-0 top-0 z-40 overflow-hidden",
-        "transition-[width] duration-300 ease-in-out shrink-0 select-none",
+        "transition-[width] duration-180 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 select-none",
         collapsed ? "w-[var(--sidebar-collapsed-width)]" : "w-[var(--sidebar-width)]",
         className
       )}
@@ -176,7 +176,7 @@ export function Sidebar({ collapsed, onToggle, className }: SidebarProps) {
                       onFocus={() => handlePrefetch(item.href)}
                       title={collapsed ? undefined : item.description}
                       className={cn(
-                        "flex items-center gap-2.5 rounded-xl relative group transition-all duration-150 border",
+                        "flex items-center gap-2.5 rounded-xl relative group transition-[background-color,color,border-color,transform] duration-[110ms] ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[0.985] border",
                         collapsed ? "justify-center h-10.5 w-10.5 mx-auto" : "px-2.5 h-10",
                         active
                           ? cn(tone.activeRowBg, "text-white")

@@ -5,28 +5,16 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { BedDouble } from "lucide-react";
 import { useAuth } from "@/lib/auth/context";
-import { invalidateCache } from "@/lib/cache/pms-data-cache";
-import { createClient } from "@/lib/supabase/client";
+import { getCachedData, invalidateCache } from "@/lib/cache/pms-data-cache";
+import { loadRoomPricingSnapshot, type RoomPricingSnapshot } from "@/lib/cache/route-loaders";
 import { RoutePermissionGuard } from "@/components/auth/route-permission-guard";
 import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
 import { RoomPricingWorkspace } from "@/components/rooms/room-pricing-workspace";
 import {
-  fetchRoomPricingWorkspace,
   getLocalTodayDateStr,
   type RoomRateOverride,
 } from "@/lib/rooms/pricing";
 import type { Room, RoomType } from "@/lib/rooms/types";
-
-function getMonthBounds(monthYm: string): { fromDate: string; toDate: string } {
-  const [yStr, mStr] = monthYm.split("-");
-  const y = Number(yStr);
-  const m = Number(mStr);
-  const lastDay = new Date(Date.UTC(y, m, 0)).getUTCDate();
-  return {
-    fromDate: `${yStr}-${mStr}-01`,
-    toDate: `${yStr}-${mStr}-${String(lastDay).padStart(2, "0")}`,
-  };
-}
 
 export default function RoomPricingPage() {
   return (
@@ -48,44 +36,68 @@ function RoomPricingContent() {
   const propertyName = currentProperty?.property_name || "Hotel Branch";
   const currency = currentProperty?.currency || "INR";
 
-  const supabase = React.useMemo(() => createClient(), []);
   const [selectedMonth, setSelectedMonth] = React.useState<string>(() =>
     getLocalTodayDateStr().slice(0, 7)
   );
-  const [roomTypes, setRoomTypes] = React.useState<RoomType[]>([]);
-  const [rooms, setRooms] = React.useState<Room[]>([]);
-  const [overrides, setOverrides] = React.useState<RoomRateOverride[]>([]);
-  const [upcomingOverrides, setUpcomingOverrides] = React.useState<RoomRateOverride[]>([]);
-  const [loading, setLoading] = React.useState(true);
+  const initialCached = activePropertyId
+    ? getCachedData<RoomPricingSnapshot>("room-pricing", activePropertyId, selectedMonth)
+    : undefined;
+
+  const [roomTypes, setRoomTypes] = React.useState<RoomType[]>(
+    () => initialCached?.roomTypes ?? []
+  );
+  const [rooms, setRooms] = React.useState<Room[]>(() => initialCached?.rooms ?? []);
+  const [overrides, setOverrides] = React.useState<RoomRateOverride[]>(
+    () => initialCached?.overrides ?? []
+  );
+  const [upcomingOverrides, setUpcomingOverrides] = React.useState<RoomRateOverride[]>(
+    () => initialCached?.upcomingOverrides ?? []
+  );
+  const [loading, setLoading] = React.useState(() => !initialCached);
   const [error, setError] = React.useState<string | null>(null);
+  const hasDataRef = React.useRef(Boolean(initialCached));
+  React.useEffect(() => {
+    hasDataRef.current = roomTypes.length > 0;
+  }, [roomTypes.length]);
 
-  const loadWorkspace = React.useCallback(async () => {
-    if (!activePropertyId) {
-      setLoading(false);
-      return;
-    }
+  const loadWorkspace = React.useCallback(
+    async (force = false) => {
+      if (!activePropertyId) {
+        setLoading(false);
+        return;
+      }
 
-    setLoading(true);
-    setError(null);
-    try {
-      const { fromDate, toDate } = getMonthBounds(selectedMonth);
-      const data = await fetchRoomPricingWorkspace(
-        supabase,
-        activePropertyId,
-        fromDate,
-        toDate
-      );
-      setRoomTypes(data.roomTypes);
-      setRooms(data.rooms);
-      setOverrides(data.overrides);
-      setUpcomingOverrides(data.upcomingOverrides);
-    } catch (err) {
-      console.error("Failed to load room pricing:", err);
-      setError("Failed to load room pricing schedule. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  }, [activePropertyId, selectedMonth, supabase]);
+      const cached = !force
+        ? getCachedData<RoomPricingSnapshot>("room-pricing", activePropertyId, selectedMonth)
+        : undefined;
+      if (cached) {
+        setRoomTypes(cached.roomTypes);
+        setRooms(cached.rooms);
+        setOverrides(cached.overrides);
+        setUpcomingOverrides(cached.upcomingOverrides);
+        setLoading(false);
+      } else if (!hasDataRef.current) {
+        setLoading(true);
+      }
+
+      setError(null);
+      try {
+        const data = await loadRoomPricingSnapshot(activePropertyId, selectedMonth, force);
+        setRoomTypes(data.roomTypes);
+        setRooms(data.rooms);
+        setOverrides(data.overrides);
+        setUpcomingOverrides(data.upcomingOverrides);
+      } catch (err) {
+        console.error("Failed to load room pricing:", err);
+        if (!hasDataRef.current) {
+          setError("Failed to load room pricing schedule. Please try again.");
+        }
+      } finally {
+        setLoading(false);
+      }
+    },
+    [activePropertyId, selectedMonth]
+  );
 
   React.useEffect(() => {
     let isMounted = true;
@@ -154,8 +166,9 @@ function RoomPricingContent() {
       onRefresh={() => {
         if (activePropertyId) {
           invalidateCache(activePropertyId, "rooms");
+          invalidateCache(activePropertyId, "room-pricing");
         }
-        void loadWorkspace();
+        void loadWorkspace(true);
       }}
     />
   );

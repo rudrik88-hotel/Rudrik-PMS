@@ -177,6 +177,19 @@ export function StaffGuestRequestDetailView({
             {/* Action Buttons Bar */}
             {!isClosed && (
               <div className="flex flex-wrap items-center gap-2">
+                {request.category === "ROOM_SERVICE" &&
+                  request.title?.toLowerCase().startsWith("food order #") && (
+                    <Link href="/kitchen">
+                      <Button
+                        variant="outline"
+                        className="bg-[#D4AF37]/20 hover:bg-[#D4AF37]/30 text-[#F3E7CC] border-[#D4AF37]/50 font-bold text-xs h-9 px-4 rounded-xl"
+                      >
+                        <Utensils className="w-3.5 h-3.5 mr-1.5" />
+                        Open Kitchen Display (KDS)
+                      </Button>
+                    </Link>
+                  )}
+
                 {request.status === "SUBMITTED" && (
                   <Button
                     variant="outline"

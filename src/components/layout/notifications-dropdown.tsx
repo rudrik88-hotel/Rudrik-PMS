@@ -258,7 +258,7 @@ export function NotificationsDropdown() {
         aria-haspopup="true"
         aria-label={`Notifications, ${unreadCount} unread`}
         className={cn(
-          "relative h-9.5 w-9.5 rounded-xl flex items-center justify-center border transition-all duration-150",
+          "relative h-9.5 w-9.5 rounded-xl flex items-center justify-center border transition-[background-color,border-color,color,transform] duration-120 active:scale-95",
           "bg-white/[0.07] border-white/[0.12] text-slate-300 hover:text-white hover:bg-white/[0.12] shadow-inner",
           isOpen && "bg-white/[0.14] text-white border-red-400 ring-2 ring-red-500/30"
         )}
@@ -276,7 +276,7 @@ export function NotificationsDropdown() {
         <div
           role="dialog"
           aria-label="Notifications panel"
-          className="absolute right-0 mt-2 w-84 sm:w-[420px] rounded-2xl bg-[#18080C] border border-[#E6CA8B]/20 shadow-2xl z-50 animate-in fade-in zoom-in-95 duration-150 overflow-hidden backdrop-blur-2xl"
+          className="absolute right-0 mt-2 w-84 sm:w-[420px] rounded-2xl bg-[#18080C]/98 border border-[#E6CA8B]/20 shadow-2xl z-50 animate-scale-in overflow-hidden backdrop-blur-md"
         >
           {/* Top Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-white/[0.08] bg-white/[0.03]">

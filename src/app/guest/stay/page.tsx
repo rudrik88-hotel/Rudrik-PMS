@@ -30,6 +30,8 @@ import { getGuestServiceRequests } from "@/lib/guest-services/queries";
 import { GuestLiveRefresher } from "@/components/guest/guest-live-refresher";
 import { WifiCopyButton } from "@/components/guest/wifi-copy-button";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "StayHub — My Stay",
   description: "Your luxury stay overview, room details, live itinerary, orders, and services.",

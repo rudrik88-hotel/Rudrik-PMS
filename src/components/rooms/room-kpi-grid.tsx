@@ -192,7 +192,7 @@ export function RoomKpiGrid({
               }
             }}
             className={cn(
-              "group relative flex flex-col justify-between text-left p-4 rounded-2xl bg-white border border-slate-200/80 transition-all duration-300 overflow-hidden select-none hover:-translate-y-1 hover:shadow-md",
+              "group relative flex flex-col justify-between text-left p-4 rounded-2xl bg-white border border-slate-200/80 transition-[transform,box-shadow,border-color] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] overflow-hidden select-none hover:-translate-y-0.5 active:scale-[0.985] hover:shadow-md",
               isActive
                 ? cn(card.activeRing, card.activeGlow, "shadow-sm")
                 : "hover:border-slate-300/90 shadow-2xs"
@@ -201,7 +201,7 @@ export function RoomKpiGrid({
             {/* Top gradient accent line */}
             <div
               className={cn(
-                "absolute top-0 left-0 right-0 h-1 bg-gradient-to-r transition-opacity duration-300",
+                "absolute top-0 left-0 right-0 h-1 bg-gradient-to-r transition-opacity duration-150",
                 card.accentGradient,
                 isActive ? "opacity-100" : "opacity-40 group-hover:opacity-100"
               )}
@@ -220,7 +220,7 @@ export function RoomKpiGrid({
 
               <div
                 className={cn(
-                  "w-8.5 h-8.5 rounded-xl border flex items-center justify-center shrink-0 shadow-2xs transition-transform duration-300 group-hover:scale-105",
+                  "w-8.5 h-8.5 rounded-xl border flex items-center justify-center shrink-0 shadow-2xs transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105",
                   card.iconBg
                 )}
               >

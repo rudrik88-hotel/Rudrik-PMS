@@ -86,7 +86,7 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
         </div>
         <ChevronDown
           className={cn(
-            "text-[#E6CA8B] transition-transform duration-200 hidden sm:block h-3.5 w-3.5 ml-0.5",
+            "text-[#E6CA8B] transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] hidden sm:block h-3.5 w-3.5 ml-0.5",
             isOpen && "rotate-180"
           )}
         />
@@ -96,7 +96,7 @@ export function ProfileMenu({ className }: ProfileMenuProps) {
         <div
           role="menu"
           aria-label="User account actions"
-          className="absolute right-0 mt-2 w-64 rounded-2xl bg-[#18080C] border border-[#E6CA8B]/20 shadow-2xl py-1.5 z-50 animate-in fade-in zoom-in-95 duration-150 backdrop-blur-2xl"
+          className="absolute right-0 mt-2 w-64 rounded-2xl bg-[#18080C]/98 border border-[#E6CA8B]/20 shadow-2xl py-1.5 z-50 animate-scale-in backdrop-blur-md"
         >
           {/* User Details */}
           <div className="px-4 py-3 border-b border-white/[0.08]">

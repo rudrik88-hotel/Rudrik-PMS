@@ -3,8 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/context";
-import { createClient } from "@/lib/supabase/client";
-import { fetchRoomTypes } from "@/lib/rooms/queries";
+import { getCachedData, invalidateCache } from "@/lib/cache/pms-data-cache";
+import { loadRoomTypesSnapshot } from "@/lib/cache/route-loaders";
 import { createRoomTypeAction, updateRoomTypeAction } from "@/lib/rooms/actions";
 import type { RoomType } from "@/lib/rooms/types";
 import { formatCurrency } from "@/lib/dashboard/formatters";
@@ -25,10 +25,18 @@ import {
 
 export default function RoomTypesPage() {
   const { currentProperty, loading: authLoading } = useAuth();
-  const supabase = React.useMemo(() => createClient(), []);
+  const activePropertyId = currentProperty?.property_id;
 
-  const [types, setTypes] = React.useState<RoomType[]>([]);
-  const [loading, setLoading] = React.useState(true);
+  const initialCached = activePropertyId
+    ? getCachedData<RoomType[]>("room-types", activePropertyId, "default")
+    : undefined;
+
+  const [types, setTypes] = React.useState<RoomType[]>(() => initialCached ?? []);
+  const [loading, setLoading] = React.useState(() => !initialCached);
+  const hasTypesRef = React.useRef(Boolean(initialCached && initialCached.length > 0));
+  React.useEffect(() => {
+    hasTypesRef.current = types.length > 0;
+  }, [types.length]);
 
   // Modal form states
   const [isModalOpen, setIsModalOpen] = React.useState(false);
@@ -46,27 +54,34 @@ export default function RoomTypesPage() {
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [formError, setFormError] = React.useState<string | null>(null);
 
-  const activePropertyId = currentProperty?.property_id;
   const currency = currentProperty?.currency || "INR";
 
-  const loadTypes = React.useCallback(async () => {
+  const loadTypes = React.useCallback(async (force = false) => {
     if (!activePropertyId) return;
-    setLoading(true);
+    const cached = !force
+      ? getCachedData<RoomType[]>("room-types", activePropertyId, "default")
+      : undefined;
+    if (cached) {
+      setTypes(cached);
+      setLoading(false);
+    } else if (!hasTypesRef.current) {
+      setLoading(true);
+    }
     try {
-      const data = await fetchRoomTypes(supabase, activePropertyId);
+      const data = await loadRoomTypesSnapshot(activePropertyId, force);
       setTypes(data);
     } catch (err) {
       console.error("Error loading room types:", err);
     } finally {
       setLoading(false);
     }
-  }, [activePropertyId, supabase]);
+  }, [activePropertyId]);
 
   React.useEffect(() => {
     let isMounted = true;
     if (!authLoading && activePropertyId) {
       void Promise.resolve().then(() => {
-        if (isMounted) loadTypes();
+        if (isMounted) void loadTypes(false);
       });
     }
     return () => {
@@ -146,7 +161,10 @@ export default function RoomTypesPage() {
 
         if (res.success) {
           setIsModalOpen(false);
-          loadTypes();
+          invalidateCache(activePropertyId, "room-types");
+          invalidateCache(activePropertyId, "room-pricing");
+          invalidateCache(activePropertyId, "rooms");
+          void loadTypes(true);
         } else {
           setFormError(res.error || "Failed to update room type.");
         }
@@ -165,7 +183,10 @@ export default function RoomTypesPage() {
 
         if (res.success) {
           setIsModalOpen(false);
-          loadTypes();
+          invalidateCache(activePropertyId, "room-types");
+          invalidateCache(activePropertyId, "room-pricing");
+          invalidateCache(activePropertyId, "rooms");
+          void loadTypes(true);
         } else {
           setFormError(res.error || "Failed to create room type.");
         }

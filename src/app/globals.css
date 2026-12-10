@@ -138,9 +138,9 @@
   --font-serif: var(--font-fraunces, "Fraunces", Georgia, serif);
 
   /* ─── TRANSITIONS ────────────────────────────────────────── */
-  --transition-fast: 100ms cubic-bezier(0.16, 1, 0.3, 1);
-  --transition:      180ms cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-slow: 280ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-fast: 90ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition:      140ms cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-slow: 200ms cubic-bezier(0.22, 1, 0.36, 1);
 
   /* ─── BRAND GRADIENTS ────────────────────────────────────── */
   --gradient-brand:   linear-gradient(135deg, #881326 0%, #A4243B 100%);
@@ -324,6 +324,15 @@ html {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
+}
+
+.scroll-pane {
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.scroll-smooth-pane {
   scroll-behavior: smooth;
 }
 
@@ -432,7 +441,7 @@ body {
   border: 1px solid var(--card-border);
   border-radius: var(--radius-xl);
   box-shadow: var(--card-shadow);
-  transition: all var(--transition);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
   position: relative;
   cursor: pointer;
 }
@@ -440,7 +449,11 @@ body {
 .stayhub-card-hover:hover {
   box-shadow: var(--card-shadow-hover);
   border-color: rgba(136,19,38,0.28);
-  transform: translateY(-2px);
+  transform: translate3d(0, -2px, 0);
+}
+
+.stayhub-card-hover:active {
+  transform: translate3d(0, 0, 0) scale(0.992);
 }
 
 /* Flat card — no shadow, for list rows */
@@ -453,31 +466,31 @@ body {
 
 /* Glass morphism */
 .glass-card {
-  background: rgba(255,255,255,0.82);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(255,255,255,0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(231,223,223,0.75);
   box-shadow: 0 8px 32px rgba(24,8,12,0.08);
   border-radius: var(--radius-xl);
 }
 
 .dark .glass-card {
-  background: rgba(22,11,14,0.88);
+  background: rgba(22,11,14,0.92);
   border: 1px solid rgba(230,202,139,0.16);
   box-shadow: 0 8px 32px rgba(0,0,0,0.45);
 }
 
 /* Luxury glass */
 .luxury-glass {
-  background: rgba(255,255,255,0.92);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background: rgba(255,255,255,0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
   border: 1px solid rgba(231,223,223,0.80);
   box-shadow: var(--card-shadow);
 }
 
 .dark .luxury-glass {
-  background: rgba(22,11,14,0.92);
+  background: rgba(22,11,14,0.94);
   border: 1px solid rgba(230,202,139,0.16);
 }
 
@@ -487,11 +500,11 @@ body {
   border: 1px solid var(--card-border);
   border-radius: var(--radius-xl);
   box-shadow: var(--card-shadow);
-  transition: all var(--transition);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
 .luxury-card-elevated:hover {
-  transform: translateY(-3px);
+  transform: translate3d(0, -2px, 0);
   box-shadow: 0 20px 40px -8px rgba(136,19,38,0.14), 0 8px 16px -4px rgba(24,8,12,0.08);
   border-color: rgba(136,19,38,0.28);
 }
@@ -518,11 +531,11 @@ body {
   background: var(--card);
   border: 1px solid var(--card-border);
   box-shadow: var(--card-shadow);
-  transition: all var(--transition);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast), border-color var(--transition-fast);
 }
 
 .kpi-card:hover {
-  transform: translateY(-2px);
+  transform: translate3d(0, -2px, 0);
   box-shadow: var(--card-shadow-hover);
   border-color: rgba(136,19,38,0.24);
 }
@@ -812,30 +825,39 @@ main table {
 }
 
 @keyframes sh-fade-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translate3d(0, 4px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 .animate-fade-in {
-  animation: sh-fade-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sh-fade-in 135ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sh-page-snap {
+  from { opacity: 0.86; transform: translate3d(0, 4px, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.page-stage-enter {
+  animation: sh-page-snap 145ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes sh-slide-in-right {
-  from { opacity: 0; transform: translateX(20px); }
-  to   { opacity: 1; transform: translateX(0); }
+  from { opacity: 0; transform: translate3d(16px, 0, 0); }
+  to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 .animate-slide-in-right {
-  animation: sh-slide-in-right 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sh-slide-in-right 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes sh-scale-in {
-  from { opacity: 0; transform: scale(0.96); }
-  to   { opacity: 1; transform: scale(1); }
+  from { opacity: 0; transform: scale(0.975) translate3d(0, 0, 0); }
+  to   { opacity: 1; transform: scale(1) translate3d(0, 0, 0); }
 }
 
 .animate-scale-in {
-  animation: sh-scale-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sh-scale-in 130ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @keyframes sh-progress-sweep {
@@ -871,12 +893,16 @@ main table {
    ============================================================ */
 
 .hover-lift {
-  transition: transform var(--transition), box-shadow var(--transition);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
 }
 
 .hover-lift:hover {
-  transform: translateY(-2px);
+  transform: translate3d(0, -2px, 0);
   box-shadow: var(--shadow-md);
+}
+
+.hover-lift:active {
+  transform: translate3d(0, 0, 0) scale(0.99);
 }
 
 /* ============================================================
@@ -940,11 +966,25 @@ button, a, input, select, textarea, [role="button"], label {
 }
 
 .tap-active {
-  transition: transform 75ms cubic-bezier(0.16, 1, 0.3, 1), opacity 75ms ease;
+  transition: transform 80ms cubic-bezier(0.22, 1, 0.36, 1), opacity 80ms ease;
 }
 
 .tap-active:active {
   transform: scale(0.97);
   opacity: 0.9;
+}
+
+/* ============================================================
+   ACCESSIBILITY: RESPECT REDUCED MOTION
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 

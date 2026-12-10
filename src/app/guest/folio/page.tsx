@@ -2,6 +2,9 @@ import * as React from 'react';
 import { getActiveGuestSession, getActiveGuestSessionToken } from '@/lib/guest-portal/actions';
 import { getGuestPortalFolio } from '@/lib/billing/queries';
 import { GuestFolioView } from '@/components/guest/guest-folio-view';
+import { GuestLiveRefresher } from '@/components/guest/guest-live-refresher';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata = {
   title: 'StayHub — Guest Folio & Bill',
@@ -16,5 +19,10 @@ export default async function GuestFolioPage() {
 
   const folioContext = rawToken ? await getGuestPortalFolio(rawToken) : null;
 
-  return <GuestFolioView folioContext={folioContext} session={session} />;
+  return (
+    <>
+      <GuestLiveRefresher />
+      <GuestFolioView folioContext={folioContext} session={session} />
+    </>
+  );
 }

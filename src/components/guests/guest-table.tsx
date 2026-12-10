@@ -162,12 +162,9 @@ export function GuestTable({
                 {guest.current_stay ? (
                   <Link
                     href={`/front-desk/stays/${guest.current_stay.id}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:opacity-95 transition-all shadow-sm"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-600 to-teal-600 text-white hover:opacity-95 transition-[opacity,transform] duration-120 active:scale-[0.98] shadow-sm"
                   >
-                    <span className="relative flex h-1.5 w-1.5">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-70" />
-                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-white" />
-                    </span>
+                    <span className="inline-flex rounded-full h-1.5 w-1.5 bg-white shrink-0" />
                     <BedDouble className="h-3.5 w-3.5" />
                     Room {guest.current_stay.room_number}
                   </Link>

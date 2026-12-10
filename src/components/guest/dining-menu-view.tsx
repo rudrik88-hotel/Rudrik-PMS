@@ -26,7 +26,9 @@ interface DiningMenuViewProps {
   restaurant: GuestRestaurant;
   categories: GuestMenuCategory[];
   isVerifiedStay: boolean;
+  isTableQr?: boolean;
   roomNumber?: string;
+  tableNumber?: string;
 }
 
 // Fast memory-cached culinary image catalog for luxury food cards
@@ -86,7 +88,9 @@ export function DiningMenuView({
   restaurant,
   categories,
   isVerifiedStay,
+  isTableQr = false,
   roomNumber,
+  tableNumber,
 }: DiningMenuViewProps) {
   const { addItem, items, updateQuantity } = useCart();
   const [selectedCategory, setSelectedCategory] = React.useState<string>("ALL");
@@ -185,12 +189,17 @@ export function DiningMenuView({
               <span>All Dining</span>
             </Link>
 
-            {isVerifiedStay && (
+            {isVerifiedStay ? (
               <span className="text-[10.5px] font-medium text-[#E4C980] flex items-center gap-1">
                 <Sparkles className="w-3 h-3 text-[#D4AF37]" />
                 Room {roomNumber} · Room Service
               </span>
-            )}
+            ) : isTableQr ? (
+              <span className="text-[10.5px] font-medium text-[#E4C980] flex items-center gap-1">
+                <Sparkles className="w-3 h-3 text-[#D4AF37]" />
+                {tableNumber ? `Table ${tableNumber}` : "Table"} · Dine-In Order
+              </span>
+            ) : null}
           </div>
 
           <div className="space-y-1.5 pt-1">

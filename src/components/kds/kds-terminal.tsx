@@ -208,6 +208,41 @@ export function KdsTerminal({
     }
   };
 
+  const handleStartAllItems = async (itemIds: string[]) => {
+    if (!itemIds.length) return;
+    const idSet = new Set(itemIds);
+    setTickets((prev) =>
+      prev.map((ticket) => {
+        const hasAny = ticket.items?.some((i) => idSet.has(i.id));
+        if (!hasAny) return ticket;
+        const updatedItems = ticket.items?.map((i) =>
+          idSet.has(i.id)
+            ? { ...i, status: "IN_PROGRESS" as const, started_at: new Date().toISOString() }
+            : i
+        );
+        return {
+          ...ticket,
+          status: ticket.status === "QUEUED" ? ("IN_PROGRESS" as const) : ticket.status,
+          items: updatedItems,
+        };
+      })
+    );
+    setIsSubmitting(true);
+    try {
+      const results = await Promise.all(itemIds.map((id) => startTicketItemAction(propertyId, id)));
+      const failed = results.find((r) => !r.success);
+      if (failed) {
+        toastError("Error", failed.error || "Failed to start one or more items");
+      }
+      await loadData();
+    } catch (err: unknown) {
+      toastError("Error", err instanceof Error ? err.message : "Action failed");
+      await loadData();
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleReadyItem = async (itemId: string) => {
     // 1. Optimistic Update (0ms)
     setTickets((prev) =>
@@ -463,6 +498,7 @@ export function KdsTerminal({
               key={ticket.id}
               ticket={ticket}
               onStartItem={handleStartItem}
+              onStartAllItems={handleStartAllItems}
               onReadyItem={handleReadyItem}
               onCompleteItem={handleCompleteItem}
               onRequeueItem={handleRequeueItem}

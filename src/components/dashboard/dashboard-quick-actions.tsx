@@ -47,16 +47,16 @@ export function DashboardQuickActions() {
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         aria-haspopup="menu"
-        className="h-11 px-4 rounded-xl text-white/95 bg-white/10 hover:bg-white/15 hover:text-white border border-white/20 backdrop-blur-md transition-all shadow-sm"
+        className="h-11 px-4 rounded-xl text-white/95 bg-white/10 hover:bg-white/15 hover:text-white border border-white/20 backdrop-blur-sm transition-[background-color,border-color,color,transform] duration-120 active:scale-[0.98] shadow-sm"
       >
         <span>More Actions</span>
-        <ChevronDown className={`h-4 w-4 ml-1 text-white/70 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} />
+        <ChevronDown className={`h-4 w-4 ml-1 text-white/70 transition-transform duration-150 ease-[cubic-bezier(0.22,1,0.36,1)] ${isOpen ? "rotate-180" : ""}`} />
       </Button>
 
       {isOpen && (
         <div
           role="menu"
-          className="absolute right-0 top-full mt-2 w-56 rounded-2xl bg-[#2C0E16]/95 backdrop-blur-xl border border-white/15 shadow-2xl py-2 z-50 animate-in fade-in zoom-in-95 duration-150"
+          className="absolute right-0 top-full mt-2 w-56 rounded-2xl bg-[#2C0E16]/96 backdrop-blur-md border border-white/15 shadow-2xl py-2 z-50 animate-scale-in"
           style={{
             boxShadow: "0 20px 40px rgba(0,0,0,0.5), 0 0 0 1px rgba(214,168,90,0.2)",
           }}

@@ -23,6 +23,7 @@ export default async function GuestRestaurantMenuPage({
   const { restaurantId } = await params;
   const session = await getActiveGuestSession();
   const isVerifiedStay = session?.session_type === "VERIFIED_STAY";
+  const isTableQr = session?.qr_type === "RESTAURANT_TABLE";
 
   const { restaurant, categories } = await getGuestRestaurantMenu(restaurantId);
 
@@ -35,7 +36,9 @@ export default async function GuestRestaurantMenuPage({
       restaurant={restaurant}
       categories={categories}
       isVerifiedStay={isVerifiedStay}
+      isTableQr={isTableQr}
       roomNumber={session?.room_number}
+      tableNumber={session?.table_number}
     />
   );
 }

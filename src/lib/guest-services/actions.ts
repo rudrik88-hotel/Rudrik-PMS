@@ -258,7 +258,7 @@ export async function getGuestRequestLiveStatusAction(requestId: string) {
     assigned_department: r.assigned_department ?? null,
     eventCount: r.events?.length ?? 0,
     lastEvent: r.events?.[r.events.length - 1]?.to_status ?? null,
-    events: (r.events || []) as any,
+    events: r.events ?? [],
   };
 }
 
@@ -325,8 +325,15 @@ export async function staffAcceptOperationalAlertAction(
 ) {
   const supabase = await createClient();
 
-  // If it's a food order or if alertType is FOOD_ORDER, fire KDS ticket & confirm order
-  if (alertType === "FOOD_ORDER") {
+  // Check if this ID belongs to a restaurant_order directly
+  const { data: orderRow } = await supabase
+    .from("restaurant_orders")
+    .select("id, order_number, status")
+    .eq("id", alertId)
+    .eq("property_id", propertyId)
+    .maybeSingle();
+
+  if (alertType === "FOOD_ORDER" || orderRow) {
     try {
       const { data, error } = await supabase.rpc("create_or_fire_kitchen_ticket", {
         p_order_id: alertId,
@@ -338,17 +345,26 @@ export async function staffAcceptOperationalAlertAction(
         console.error("KDS firing error on accept:", error);
       }
 
-      // Update order status to PREPARING
-      await supabase
-        .from("restaurant_orders")
-        .update({ status: "PREPARING" })
-        .eq("id", alertId)
-        .eq("property_id", propertyId);
+      // Acknowledge any companion Food Order service request so it stops alerting
+      if (orderRow?.order_number) {
+        await supabase
+          .from("guest_service_requests")
+          .update({
+            status: "ACKNOWLEDGED",
+            acknowledged_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          })
+          .eq("property_id", propertyId)
+          .eq("category", "ROOM_SERVICE")
+          .eq("status", "SUBMITTED")
+          .ilike("title", `Food Order #${orderRow.order_number}%`);
+      }
 
       revalidatePath("/kitchen");
       revalidatePath("/restaurant/kds");
       revalidatePath("/restaurant/orders");
       revalidatePath(`/restaurant/orders/${alertId}`);
+      revalidatePath("/guest-requests");
       revalidatePath("/guest/orders");
       revalidatePath("/pos");
       return { success: true, data };
@@ -358,32 +374,40 @@ export async function staffAcceptOperationalAlertAction(
     }
   }
 
-  // Check if this ID belongs to a restaurant order or a service request
-  const { data: maybeOrder } = await supabase
-    .from("restaurant_orders")
-    .select("id")
+  // Otherwise handle as guest_service_requests record
+  const ackRes = await staffAcknowledgeGuestRequestAction(propertyId, alertId);
+
+  // If this service request is a companion Food Order notification, ensure its KDS ticket is fired too
+  const { data: reqRow } = await supabase
+    .from("guest_service_requests")
+    .select("category, title")
     .eq("id", alertId)
+    .eq("property_id", propertyId)
     .maybeSingle();
 
-  if (maybeOrder) {
-    try {
-      await supabase.rpc("create_or_fire_kitchen_ticket", {
-        p_order_id: alertId,
-        p_property_id: propertyId,
-        p_priority: "NORMAL",
-      });
-      revalidatePath("/kitchen");
-      revalidatePath("/restaurant/kds");
-      revalidatePath("/restaurant/orders");
-      revalidatePath("/guest/orders");
-      return { success: true };
-    } catch (e) {
-      console.error(e);
+  if (reqRow?.category === "ROOM_SERVICE" && reqRow.title?.startsWith("Food Order #")) {
+    const orderNumMatch = reqRow.title.match(/Food Order #([^\s(]+)/i);
+    if (orderNumMatch?.[1]) {
+      const { data: linkedOrder } = await supabase
+        .from("restaurant_orders")
+        .select("id")
+        .eq("property_id", propertyId)
+        .eq("order_number", orderNumMatch[1])
+        .maybeSingle();
+
+      if (linkedOrder?.id) {
+        await supabase.rpc("create_or_fire_kitchen_ticket", {
+          p_order_id: linkedOrder.id,
+          p_property_id: propertyId,
+          p_priority: "NORMAL",
+        });
+        revalidatePath("/kitchen");
+        revalidatePath("/restaurant/kds");
+      }
     }
   }
 
-  // Fallback to service request acknowledge
-  return await staffAcknowledgeGuestRequestAction(propertyId, alertId);
+  return ackRes;
 }
 
 export async function staffAssignGuestRequestAction(
@@ -467,7 +491,7 @@ export async function staffAssignGuestRequestAction(
 }
 
 async function isRequestAssignedToUser(
-  supabase: any,
+  supabase: Awaited<ReturnType<typeof createClient>>,
   propertyId: string,
   assignedTo: string | null | undefined,
   userId: string,

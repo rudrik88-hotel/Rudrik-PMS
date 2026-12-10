@@ -50,8 +50,8 @@ export function Topbar({
       data-sidebar-collapsed={sidebarCollapsed}
       className={cn(
         "fixed top-0 right-0 z-30 flex items-center justify-between h-[var(--topbar-height)]",
-        "backdrop-blur-xl text-slate-100 px-3 sm:px-6 gap-2 sm:gap-4",
-        "transition-[left] duration-300 ease-in-out",
+        "backdrop-blur-md text-slate-100 px-3 sm:px-6 gap-2 sm:gap-4",
+        "transition-[left] duration-180 ease-[cubic-bezier(0.22,1,0.36,1)]",
         className
       )}
       style={{

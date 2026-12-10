@@ -6,6 +6,8 @@ import { getActiveGuestSession } from "@/lib/guest-portal/actions";
 import { getGuestFoodOrderDetail } from "@/lib/guest-ordering/queries";
 import { GuestOrderDetailView } from "@/components/guest/guest-order-detail-view";
 
+export const dynamic = "force-dynamic";
+
 interface OrderDetailPageProps {
   params: Promise<{
     orderId: string;
