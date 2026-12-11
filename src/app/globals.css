@@ -1001,3 +1001,45 @@ button, a, input, select, textarea, [role="button"], label {
   }
 }
 
+/* ============================================================
+   PRINT ISOLATION FOR INVOICES & POS RECEIPTS
+   Ensures printing a stay bill or restaurant bill outputs only
+   the receipt/invoice sheet without app chrome or overlays.
+   ============================================================ */
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+  }
+
+  body:has(.stayhub-print-target) * {
+    visibility: hidden !important;
+  }
+
+  body:has(.stayhub-print-target) .stayhub-print-target,
+  body:has(.stayhub-print-target) .stayhub-print-target * {
+    visibility: visible !important;
+  }
+
+  body:has(.stayhub-print-target) .stayhub-print-target {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  body:has(.stayhub-print-target) .stayhub-print-target .print\:hidden {
+    display: none !important;
+  }
+}
+

@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { getInvoices } from '@/lib/billing/queries';
+import { getBillScopeMeta } from '@/lib/billing/split-bill';
 import { FileText, ArrowLeft, ExternalLink, Printer, CheckCircle2, Clock, AlertCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -163,6 +164,7 @@ export default async function InvoicesPage() {
               <thead>
                 <tr className="border-b bg-muted/50 text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
                   <th className="py-3 px-4">Invoice #</th>
+                  <th className="py-3 px-4">Bill Type</th>
                   <th className="py-3 px-4">Billed To</th>
                   <th className="py-3 px-4">Invoice Date</th>
                   <th className="py-3 px-4 text-center">Status</th>
@@ -175,6 +177,7 @@ export default async function InvoicesPage() {
               </thead>
               <tbody className="divide-y divide-border">
                 {invoices.map((inv) => {
+                  const scopeMeta = getBillScopeMeta(inv.bill_scope);
                   return (
                     <tr key={inv.id} className="hover:bg-muted/20 transition-colors group">
                       <td className="py-3.5 px-4 font-mono font-black text-foreground text-xs">
@@ -185,6 +188,20 @@ export default async function InvoicesPage() {
                           <FileText className="w-3.5 h-3.5 text-red-500" />
                           <span>{inv.invoice_number}</span>
                         </Link>
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span
+                          className={cn(
+                            "inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border",
+                            scopeMeta.scope === "RESTAURANT_ONLY"
+                              ? "bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/25"
+                              : scopeMeta.scope === "STAY_ONLY"
+                              ? "bg-[#881326]/10 text-[#881326] dark:text-[#E6CA8B] border-[#881326]/25"
+                              : "bg-slate-500/10 text-slate-700 dark:text-slate-300 border-slate-500/20"
+                          )}
+                        >
+                          {scopeMeta.label}
+                        </span>
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-foreground text-xs">{inv.billing_name}</div>

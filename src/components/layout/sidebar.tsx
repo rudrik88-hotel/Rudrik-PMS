@@ -62,7 +62,7 @@ export function Sidebar({ collapsed, onToggle, className }: SidebarProps) {
   return (
     <aside
       className={cn(
-        "hidden lg:flex flex-col h-screen fixed left-0 top-0 z-40 overflow-hidden",
+        "hidden lg:flex print:hidden flex-col h-screen fixed left-0 top-0 z-40 overflow-hidden",
         "transition-[width] duration-180 ease-[cubic-bezier(0.22,1,0.36,1)] shrink-0 select-none",
         collapsed ? "w-[var(--sidebar-collapsed-width)]" : "w-[var(--sidebar-width)]",
         className

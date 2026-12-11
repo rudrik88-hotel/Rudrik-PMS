@@ -41,6 +41,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
+import { useAuth } from "@/lib/auth/context";
+import { SplitBillPreviewModal } from "@/components/billing/split-bill-preview-modal";
+import { isRestaurantFolioCharge } from "@/lib/billing/split-bill";
 import {
   Restaurant,
   RestaurantTable,
@@ -61,7 +64,7 @@ import {
   recordFolioPaymentAction,
   generateInvoiceAction,
 } from "@/lib/billing/actions";
-import type { ActiveCheckedInRoomSummary } from "@/lib/billing/types";
+import type { ActiveCheckedInRoomSummary, InvoiceBillScope } from "@/lib/billing/types";
 
 interface CartItem {
   menu_item_id: string;
@@ -152,6 +155,8 @@ export function PosTerminal({
   onOrderCreated,
 }: PosTerminalProps) {
   const { success, error: toastError } = useToast();
+  const { currentProperty } = useAuth();
+  const propertyName = currentProperty?.property_name || "Rudrik Hotel PMS";
 
   // Active Catalog Section
   const [activeSection, setActiveSection] = useState<CatalogSection>("FOOD");
@@ -173,6 +178,7 @@ export function PosTerminal({
   const [completedBill, setCompletedBill] = useState<{
     orderId: string;
     orderNumber: string;
+    billLabel?: string;
     items: CartItem[];
     subtotal: number;
     discount: number;
@@ -199,7 +205,24 @@ export function PosTerminal({
   const [searchedRoomFolio, setSearchedRoomFolio] = useState<SearchedRoomFolioData | null>(null);
   const [folioSettlePaymentMethod, setFolioSettlePaymentMethod] = useState<"CASH" | "UPI" | "CARD">("CASH");
   const [folioSettleNotes, setFolioSettleNotes] = useState<string>("");
+  const [folioSettleMode, setFolioSettleMode] = useState<"COMBINED" | "SEPARATE">("COMBINED");
   const [isSettlingRoomFolio, setIsSettlingRoomFolio] = useState<boolean>(false);
+  const [posSplitPreviewScope, setPosSplitPreviewScope] = useState<InvoiceBillScope | null>(null);
+  const [issuingPosSplitInvoice, setIssuingPosSplitInvoice] = useState<boolean>(false);
+
+  const posFolioSplit = useMemo(() => {
+    const charges = searchedRoomFolio?.charges || [];
+    const restaurantCharges = charges.filter((c) => isRestaurantFolioCharge(c));
+    const stayCharges = charges.filter((c) => !isRestaurantFolioCharge(c));
+    const sumTotal = (arr: typeof charges) =>
+      arr.reduce((acc, c) => acc + Number(c.total_amount || 0), 0);
+    return {
+      stayCharges,
+      restaurantCharges,
+      stayTotal: sumTotal(stayCharges),
+      restaurantTotal: sumTotal(restaurantCharges),
+    };
+  }, [searchedRoomFolio]);
 
   useEffect(() => {
     setActiveRooms(checkedInRooms);
@@ -309,18 +332,54 @@ export function PosTerminal({
         }
       }
 
-      // Generate invoice
+      if (folioSettleMode === "SEPARATE" && posFolioSplit.stayCharges.length > 0 && posFolioSplit.restaurantCharges.length > 0) {
+        const [stayInv, restInv] = await Promise.all([
+          generateInvoiceAction({
+            propertyId,
+            folioId,
+            billingName: searchedRoomFolio.stay.guest_name,
+            billingEmail: searchedRoomFolio.stay.email || undefined,
+            billScope: "STAY_ONLY",
+          }),
+          generateInvoiceAction({
+            propertyId,
+            folioId,
+            billingName: searchedRoomFolio.stay.guest_name,
+            billingEmail: searchedRoomFolio.stay.email || undefined,
+            billScope: "RESTAURANT_ONLY",
+          }),
+        ]);
+        if (!stayInv.success || !restInv.success) {
+          toastError(
+            "Split Invoice Warning",
+            stayInv.error || restInv.error || "Folio settled, but one split invoice could not be generated."
+          );
+        } else {
+          success(
+            "Room & Restaurant Bills Generated!",
+            `Issued Stay Invoice (${stayInv.invoice?.invoice_number}) and Restaurant Bill (${restInv.invoice?.invoice_number}).`
+          );
+          setPosSplitPreviewScope("STAY_ONLY");
+          void handleSearchRoomFolio();
+          void refreshActiveRooms();
+          return;
+        }
+      }
+
+      // Generate combined invoice
       await generateInvoiceAction({
         propertyId,
         folioId,
         billingName: searchedRoomFolio.stay.guest_name,
         billingEmail: searchedRoomFolio.stay.email || undefined,
+        billScope: "COMBINED",
       });
 
       // Prepare completed bill receipt modal
       setCompletedBill({
         orderId: folioId,
         orderNumber: searchedRoomFolio.folio.folio_number,
+        billLabel: "Combined Hotel & Restaurant Tax Invoice",
         items: (searchedRoomFolio.charges || []).map((c: any) => ({
           menu_item_id: c.id,
           name: c.description,
@@ -1021,9 +1080,82 @@ export function PosTerminal({
                   </div>
                 </div>
 
+                {/* Stay vs Restaurant Breakdown + Separate Print Buttons */}
+                <div className="p-3 rounded-xl bg-muted/30 border border-border/80 space-y-2.5">
+                  <div className="grid grid-cols-2 gap-2 text-[11px]">
+                    <div className="p-2 rounded-lg bg-background/80 border border-border/70">
+                      <span className="text-[10px] text-muted-foreground block">Hotel Stay ({posFolioSplit.stayCharges.length})</span>
+                      <span className="font-mono font-bold text-foreground">
+                        ₹{posFolioSplit.stayTotal.toFixed(2)}
+                      </span>
+                    </div>
+                    <div className="p-2 rounded-lg bg-background/80 border border-border/70">
+                      <span className="text-[10px] text-muted-foreground block">Restaurant ({posFolioSplit.restaurantCharges.length})</span>
+                      <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
+                        ₹{posFolioSplit.restaurantTotal.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={posFolioSplit.stayCharges.length === 0}
+                      onClick={() => setPosSplitPreviewScope("STAY_ONLY")}
+                      className="h-8 text-[11px] font-bold"
+                    >
+                      <Printer className="w-3 h-3 mr-1" />
+                      Stay Bill
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={posFolioSplit.restaurantCharges.length === 0}
+                      onClick={() => setPosSplitPreviewScope("RESTAURANT_ONLY")}
+                      className="h-8 text-[11px] font-bold"
+                    >
+                      <UtensilsCrossed className="w-3 h-3 mr-1" />
+                      Restaurant Bill
+                    </Button>
+                  </div>
+                </div>
+
                 {/* Settlement Method & Action */}
                 {searchedRoomFolio.folio.balance_due > 0 ? (
                   <div className="space-y-3 pt-1">
+                    {posFolioSplit.stayCharges.length > 0 && posFolioSplit.restaurantCharges.length > 0 && (
+                      <div>
+                        <label className="block text-[11px] font-bold text-foreground mb-1">
+                          Invoice Output
+                        </label>
+                        <div className="grid grid-cols-2 gap-1.5 p-1 bg-muted rounded-xl text-[11px]">
+                          <button
+                            type="button"
+                            onClick={() => setFolioSettleMode("COMBINED")}
+                            className={`py-1.5 px-2 rounded-lg font-bold transition ${
+                              folioSettleMode === "COMBINED"
+                                ? "bg-card text-foreground shadow-xs"
+                                : "text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            Combined Bill
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setFolioSettleMode("SEPARATE")}
+                            className={`py-1.5 px-2 rounded-lg font-bold transition ${
+                              folioSettleMode === "SEPARATE"
+                                ? "bg-card text-foreground shadow-xs"
+                                : "text-muted-foreground hover:text-foreground"
+                            }`}
+                          >
+                            Separate Stay + Food
+                          </button>
+                        </div>
+                      </div>
+                    )}
                     <div>
                       <label className="block text-xs font-bold text-foreground mb-1">
                         Select Settlement Mode
@@ -1962,14 +2094,16 @@ export function PosTerminal({
           <div className="space-y-4 text-xs font-mono">
             <div
               id="stayhub-pos-receipt"
-              className="p-4 bg-white text-slate-950 rounded-xl border border-slate-300 shadow-xs space-y-3"
+              className="stayhub-print-target p-4 bg-white text-slate-950 rounded-xl border border-slate-300 shadow-xs space-y-3"
             >
               {/* Receipt Header */}
               <div className="text-center space-y-1 border-b border-dashed border-slate-300 pb-3">
                 <h2 className="text-base font-black tracking-wider uppercase">
-                  StayHub Hotel & Resorts
+                  {propertyName}
                 </h2>
-                <p className="text-[11px] text-slate-600 font-sans">{restaurant.name}</p>
+                <p className="text-[11px] text-slate-600 font-sans">
+                  {completedBill.billLabel || restaurant.name}
+                </p>
                 <p className="text-[10px] text-slate-500">GSTIN: 29AABCS1429B1Z8</p>
                 <div className="flex items-center justify-between text-[10px] text-slate-600 pt-1 font-sans">
                   <span>Bill: {completedBill.orderNumber}</span>
@@ -2028,7 +2162,7 @@ export function PosTerminal({
             </div>
 
             {/* Print & Close Actions */}
-            <div className="flex items-center justify-end gap-2 pt-2">
+            <div className="flex items-center justify-end gap-2 pt-2 print:hidden">
               <Button
                 type="button"
                 variant="outline"
@@ -2051,6 +2185,49 @@ export function PosTerminal({
           </div>
         )}
       </Modal>
+
+      {searchedRoomFolio && posSplitPreviewScope && (
+        <SplitBillPreviewModal
+          open={!!posSplitPreviewScope}
+          onClose={() => setPosSplitPreviewScope(null)}
+          propertyName={propertyName}
+          folioNumber={searchedRoomFolio.folio.folio_number}
+          guestName={searchedRoomFolio.stay.guest_name}
+          roomNumber={searchedRoomFolio.stay.room_number}
+          currency={searchedRoomFolio.folio.currency || "INR"}
+          scope={posSplitPreviewScope}
+          items={
+            posSplitPreviewScope === "STAY_ONLY"
+              ? posFolioSplit.stayCharges
+              : posSplitPreviewScope === "RESTAURANT_ONLY"
+              ? posFolioSplit.restaurantCharges
+              : searchedRoomFolio.charges
+          }
+          issuing={issuingPosSplitInvoice}
+          onIssueInvoice={async () => {
+            setIssuingPosSplitInvoice(true);
+            const res = await generateInvoiceAction({
+              propertyId,
+              folioId: searchedRoomFolio.folio.id,
+              billingName: searchedRoomFolio.stay.guest_name,
+              billingEmail: searchedRoomFolio.stay.email || undefined,
+              billScope: posSplitPreviewScope,
+            });
+            setIssuingPosSplitInvoice(false);
+            if (!res.success || !res.invoice) {
+              toastError("Invoice Generation Failed", res.error || "Failed to generate split tax invoice.");
+              return;
+            }
+            success(
+              "Tax Invoice Saved",
+              `Generated ${res.invoice.invoice_number} for ${
+                posSplitPreviewScope === "STAY_ONLY" ? "Hotel Stay" : "Restaurant & F&B"
+              }.`
+            );
+            setPosSplitPreviewScope(null);
+          }}
+        />
+      )}
     </div>
   );
 }

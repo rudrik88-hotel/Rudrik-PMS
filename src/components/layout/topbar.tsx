@@ -49,7 +49,7 @@ export function Topbar({
     <header
       data-sidebar-collapsed={sidebarCollapsed}
       className={cn(
-        "fixed top-0 right-0 left-0 lg:left-[var(--topbar-left-offset,0px)] z-30 flex items-center justify-between h-[var(--topbar-height)]",
+        "fixed top-0 right-0 left-0 lg:left-[var(--topbar-left-offset,0px)] z-30 flex print:hidden items-center justify-between h-[var(--topbar-height)]",
         "backdrop-blur-md text-slate-100 px-2.5 sm:px-6 gap-1.5 sm:gap-4",
         "transition-[left] duration-180 ease-[cubic-bezier(0.22,1,0.36,1)]",
         className

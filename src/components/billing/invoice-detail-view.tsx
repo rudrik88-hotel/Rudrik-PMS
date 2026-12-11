@@ -4,6 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { Invoice } from "@/lib/billing/types";
 import { voidInvoiceAction } from "@/lib/billing/actions";
+import { getBillScopeMeta } from "@/lib/billing/split-bill";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -51,6 +52,8 @@ export function InvoiceDetailView({
   const currency = invoice.currency || "INR";
   const items = invoice.items || [];
   const isVoid = invoice.invoice_status === "VOID";
+  const scopeMeta = getBillScopeMeta(invoice.bill_scope);
+  const propertyLabel = invoice.property?.name || "Rudrik Hotel PMS";
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -85,15 +88,20 @@ export function InvoiceDetailView({
       </div>
 
       {/* Printable Invoice Paper Sheet */}
-      <div className="p-8 sm:p-12 rounded-2xl bg-white text-slate-900 border shadow-lg print:border-none print:shadow-none print:p-0 space-y-8">
+      <div className="stayhub-print-target p-8 sm:p-12 rounded-2xl bg-white text-slate-900 border shadow-lg print:border-none print:shadow-none print:p-0 space-y-8">
         {/* Invoice Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 border-b pb-6">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Building2 className="w-6 h-6 text-amber-600" />
-              <h2 className="text-xl font-black text-slate-900 tracking-tight">Rudrik Hotel PMS</h2>
+              <h2 className="text-xl font-black text-slate-900 tracking-tight">{propertyLabel}</h2>
             </div>
-            <p className="text-xs text-slate-500">Official Guest Tax Invoice</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs text-slate-500">{scopeMeta.documentTitle}</p>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-[#881326]/10 text-[#881326] border border-[#881326]/20">
+                {scopeMeta.label}
+              </span>
+            </div>
           </div>
 
           <div className="sm:text-right space-y-1">

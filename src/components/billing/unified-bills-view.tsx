@@ -886,7 +886,7 @@ export function UnifiedBillsView({
             </div>
 
             {/* Printable Receipt Paper Container */}
-            <div className="space-y-4 p-5 rounded-2xl bg-muted/30 border font-mono text-xs">
+            <div className="stayhub-print-target space-y-4 p-5 rounded-2xl bg-muted/30 border font-mono text-xs">
               {/* Hotel Header */}
               <div className="text-center space-y-1 pb-3 border-b border-dashed">
                 <h2 className="text-base font-black text-foreground uppercase tracking-wider">

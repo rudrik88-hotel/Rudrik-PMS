@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { hasBillingPermission, BillingPermission } from "./permissions";
 import { fetchActiveCheckedInRoomsWithSupabase } from "./active-rooms-helper";
+import type { InvoiceBillScope } from "./types";
 
 interface AuthCheckResult {
   userId: string;
@@ -489,6 +490,7 @@ export async function generateInvoiceAction(params: {
   billingName?: string;
   billingEmail?: string;
   billingAddress?: string;
+  billScope?: InvoiceBillScope;
 }) {
   const authCheck = await checkStaffBillingAuth(params.propertyId, "INVOICE_CREATE");
   if (authCheck.error || !authCheck.user) {
@@ -503,6 +505,7 @@ export async function generateInvoiceAction(params: {
     p_billing_email: params.billingEmail || null,
     p_billing_address: params.billingAddress || null,
     p_performed_by: authCheck.user.userId,
+    p_bill_scope: params.billScope || "COMBINED",
   });
 
   if (error || !data?.success) {

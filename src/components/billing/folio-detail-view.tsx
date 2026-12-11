@@ -4,21 +4,26 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  GuestFolio,
+  FolioBalance,
   FolioCharge,
+  FolioEvent,
   FolioPayment,
   FolioRefund,
-  FolioEvent,
-  FolioBalance,
+  GuestFolio,
+  InvoiceBillScope,
 } from "@/lib/billing/types";
 import {
+  generateInvoiceAction,
   postRoomChargesAction,
   voidFolioChargeAction,
 } from "@/lib/billing/actions";
+import { splitFolioCharges } from "@/lib/billing/split-bill";
+import { useAuth } from "@/lib/auth/context";
 import { PostChargeModal } from "./post-charge-modal";
 import { RecordPaymentModal } from "./record-payment-modal";
 import { RefundModal } from "./refund-modal";
 import { GenerateInvoiceModal } from "./generate-invoice-modal";
+import { SplitBillPreviewModal } from "./split-bill-preview-modal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -32,6 +37,8 @@ import {
   BedDouble,
   User,
   RotateCcw,
+  Printer,
+  UtensilsCrossed,
 } from "lucide-react";
 
 interface FolioDetailViewProps {
@@ -56,17 +63,22 @@ export function FolioDetailView({
   onRefresh,
 }: FolioDetailViewProps) {
   const router = useRouter();
+  const { currentProperty } = useAuth();
   const propertyId = propIdProp || folio.property_id;
+  const propertyName = currentProperty?.property_name || "Rudrik Hotel PMS";
   const handleRefresh = onRefresh || (() => router.refresh());
 
   const [isPostChargeOpen, setIsPostChargeOpen] = React.useState(false);
   const [isRecordPaymentOpen, setIsRecordPaymentOpen] = React.useState(false);
   const [isGenerateInvoiceOpen, setIsGenerateInvoiceOpen] = React.useState(false);
+  const [splitPreviewScope, setSplitPreviewScope] = React.useState<InvoiceBillScope | null>(null);
+  const [issuingSplitInvoice, setIssuingSplitInvoice] = React.useState(false);
   const [refundTarget, setRefundTarget] = React.useState<FolioPayment | null>(null);
   const [isPostingRoom, setIsPostingRoom] = React.useState(false);
   const [actionMsg, setActionMsg] = React.useState<{ type: "success" | "error"; text: string } | null>(null);
 
-  const activeCharges = charges.filter((c) => !c.voided_at);
+  const split = React.useMemo(() => splitFolioCharges(charges), [charges]);
+  const activeCharges = split.allCharges;
   const grossCharges = balance
     ? balance.gross_charges
     : activeCharges.reduce((acc, c) => acc + Number(c.total_amount), 0);
@@ -169,6 +181,26 @@ export function FolioDetailView({
           >
             <CreditCard className="w-4 h-4 mr-1.5" />
             Record Payment
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setSplitPreviewScope("STAY_ONLY")}
+            disabled={split.stayCharges.length === 0}
+          >
+            <Printer className="w-4 h-4 mr-1.5" />
+            Print Stay Bill
+          </Button>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setSplitPreviewScope("RESTAURANT_ONLY")}
+            disabled={split.restaurantCharges.length === 0}
+          >
+            <UtensilsCrossed className="w-4 h-4 mr-1.5" />
+            Print Restaurant Bill
           </Button>
 
           <Button
@@ -480,10 +512,58 @@ export function FolioDetailView({
         folioId={folio.id}
         defaultGuestName={`${folio.guest?.first_name || ""} ${folio.guest?.last_name || ""}`.trim()}
         defaultEmail={folio.guest?.email || ""}
+        charges={charges}
+        currency={currency}
         onSuccess={(invoiceId) => {
           router.push(`/billing/invoices/${invoiceId}`);
         }}
       />
+
+      {splitPreviewScope && (
+        <SplitBillPreviewModal
+          open={!!splitPreviewScope}
+          onClose={() => setSplitPreviewScope(null)}
+          propertyName={propertyName}
+          folioNumber={folio.folio_number}
+          guestName={`${folio.guest?.first_name || ""} ${folio.guest?.last_name || ""}`.trim()}
+          roomNumber={folio.stay?.room?.room_number}
+          currency={currency}
+          scope={splitPreviewScope}
+          items={
+            splitPreviewScope === "STAY_ONLY"
+              ? split.stayCharges
+              : splitPreviewScope === "RESTAURANT_ONLY"
+              ? split.restaurantCharges
+              : split.allCharges
+          }
+          issuing={issuingSplitInvoice}
+          onIssueInvoice={
+            folio.status !== "VOID"
+              ? async () => {
+                  setIssuingSplitInvoice(true);
+                  const res = await generateInvoiceAction({
+                    propertyId,
+                    folioId: folio.id,
+                    billingName: `${folio.guest?.first_name || ""} ${folio.guest?.last_name || ""}`.trim(),
+                    billingEmail: folio.guest?.email || undefined,
+                    billScope: splitPreviewScope,
+                  });
+                  setIssuingSplitInvoice(false);
+                  if (!res.success || !res.invoice) {
+                    setActionMsg({
+                      type: "error",
+                      text: res.error || "Failed to generate split tax invoice.",
+                    });
+                    setSplitPreviewScope(null);
+                    return;
+                  }
+                  setSplitPreviewScope(null);
+                  router.push(`/billing/invoices/${res.invoice.id}`);
+                }
+              : undefined
+          }
+        />
+      )}
     </div>
   );
 }

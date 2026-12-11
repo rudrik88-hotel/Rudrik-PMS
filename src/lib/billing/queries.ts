@@ -428,9 +428,11 @@ export async function getInvoices(filters?: {
       billing_name,
       billing_email,
       billing_address,
+      bill_scope,
       issued_at,
       voided_at,
       void_reason,
+      property:properties(id, name, city, state),
       guest:guests(id, first_name, last_name, email, phone),
       stay:stays(id, room:rooms(room_number))
     `
@@ -507,9 +509,11 @@ export async function getInvoiceById(
       billing_name,
       billing_email,
       billing_address,
+      bill_scope,
       issued_at,
       voided_at,
       void_reason,
+      property:properties(id, name, city, state),
       items:invoice_items(*),
       guest:guests(id, first_name, last_name, email, phone),
       stay:stays(id, room:rooms(room_number))

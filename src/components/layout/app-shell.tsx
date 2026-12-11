@@ -90,13 +90,13 @@ export function AppShell({ children, contentWidth = "default" }: AppShellProps) 
         {/* Main Content Area */}
         <main
           className={cn(
-            "flex-1 min-w-0 pt-[var(--topbar-height)] ml-0 transition-[margin-left] duration-180 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            "flex-1 min-w-0 pt-[var(--topbar-height)] ml-0 print:pt-0 print:ml-0 transition-[margin-left] duration-180 ease-[cubic-bezier(0.22,1,0.36,1)]",
             collapsed
               ? "lg:ml-[var(--sidebar-collapsed-width)]"
               : "lg:ml-[var(--sidebar-width)]"
           )}
         >
-          <div className="p-3 sm:p-6 lg:p-8">
+          <div className="p-3 sm:p-6 lg:p-8 print:p-0">
             <ContentContainer width={contentWidth}>
               <RouteTransitionStage>{children}</RouteTransitionStage>
             </ContentContainer>

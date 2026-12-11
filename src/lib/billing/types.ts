@@ -39,6 +39,8 @@ export type PaymentStatus =
 
 export type InvoiceStatus = "DRAFT" | "ISSUED" | "PARTIALLY_PAID" | "PAID" | "VOID";
 
+export type InvoiceBillScope = "COMBINED" | "STAY_ONLY" | "RESTAURANT_ONLY";
+
 export interface GuestFolio {
   id: string;
   property_id: string;
@@ -154,9 +156,16 @@ export interface Invoice {
   billing_name: string;
   billing_email?: string | null;
   billing_address?: string | null;
+  bill_scope?: InvoiceBillScope;
   issued_at: string;
   voided_at?: string | null;
   void_reason?: string | null;
+  property?: {
+    id: string;
+    name: string;
+    city?: string | null;
+    state?: string | null;
+  } | null;
   items?: InvoiceItem[];
   guest?: {
     id: string;
