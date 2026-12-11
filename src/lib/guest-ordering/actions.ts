@@ -149,11 +149,13 @@ export async function getGuestFoodOrderLiveStatusAction(orderId: string) {
     id: string;
     status: string;
     kds_status?: string | null;
+    assigned_to_name?: string | null;
   };
 
   return {
     success: true as const,
     status: order.status,
     kds_status: order.kds_status,
+    assigned_to_name: order.assigned_to_name || null,
   };
 }

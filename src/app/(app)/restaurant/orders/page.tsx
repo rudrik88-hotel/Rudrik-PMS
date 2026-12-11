@@ -475,7 +475,12 @@ export default function RestaurantOrdersPage() {
                       </div>
                     </td>
                     <td className="px-4 py-3.5 text-[var(--foreground-muted)] font-medium">
-                      {ord.creator_name || "Staff"}
+                      <div>{ord.creator_name || "Staff"}</div>
+                      {ord.assigned_to_name && (
+                        <div className="text-[11px] text-emerald-500 font-semibold mt-0.5">
+                          Runner: {ord.assigned_to_name}
+                        </div>
+                      )}
                     </td>
                     <td className="px-4 py-3.5 text-right">
                       <Link href={`/restaurant/orders/${ord.id}`}>

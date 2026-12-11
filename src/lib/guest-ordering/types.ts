@@ -50,6 +50,9 @@ export interface GuestOrderDetail {
   order_type: string;
   status: string;
   kds_status?: string | null;
+  assigned_to_name?: string | null;
+  assigned_at?: string | null;
+  delivered_at?: string | null;
   subtotal: number;
   tax_amount: number;
   total_amount: number;

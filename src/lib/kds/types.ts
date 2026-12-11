@@ -114,12 +114,26 @@ export interface KitchenTicket {
   guest_name?: string | null;
   order_notes?: string | null;
   restaurant_name?: string;
+  assigned_to?: string | null;
+  assigned_to_name?: string | null;
+  assigned_at?: string | null;
+  delivered_at?: string | null;
   items?: KitchenTicketItem[];
   events?: KitchenTicketEvent[];
   // Durations (computed)
   waiting_seconds?: number;
   prep_seconds?: number;
   is_delayed?: boolean;
+}
+
+export interface DeliveryStaffOption {
+  id: string; // profiles.id (required by restaurant_orders.assigned_to FK)
+  fullName: string;
+  email: string;
+  role: string;
+  departmentCode?: string;
+  departmentName?: string;
+  designation?: string;
 }
 
 export interface KitchenTicketEvent {

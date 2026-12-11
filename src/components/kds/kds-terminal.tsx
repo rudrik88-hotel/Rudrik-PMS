@@ -23,6 +23,7 @@ import {
   KitchenTicketItem,
   KitchenPriority,
   KdsKpiSummary,
+  DeliveryStaffOption,
 } from "@/lib/kds/types";
 import {
   getActiveKitchenTickets,
@@ -36,6 +37,9 @@ import {
   requeueTicketItemAction,
   remakeTicketItemAction,
   updateTicketPriorityAction,
+  getAssignableDeliveryStaffAction,
+  assignFoodDeliveryStaffAction,
+  deliverFoodOrderAction,
 } from "@/lib/kds/actions";
 import { KdsTicketCard } from "./kds-ticket-card";
 import { KdsKpiGrid } from "./kds-kpi-grid";
@@ -73,6 +77,20 @@ export function KdsTerminal({
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [remakeTargetItem, setRemakeTargetItem] = useState<KitchenTicketItem | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [deliveryStaff, setDeliveryStaff] = useState<DeliveryStaffOption[]>([]);
+
+  useEffect(() => {
+    if (!propertyId) return;
+    let cancelled = false;
+    void getAssignableDeliveryStaffAction(propertyId).then((res) => {
+      if (!cancelled && res.success && res.data) {
+        setDeliveryStaff(res.data);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [propertyId]);
 
   // Data Loading
   const loadData = useCallback(async () => {
@@ -379,6 +397,55 @@ export function KdsTerminal({
     }
   };
 
+  const handleAssignRunner = async (orderId: string, staffProfileId: string | null) => {
+    const staffMember = deliveryStaff.find((s) => s.id === staffProfileId);
+    setTickets((prev) =>
+      prev.map((ticket) =>
+        ticket.restaurant_order_id === orderId
+          ? {
+              ...ticket,
+              assigned_to: staffProfileId,
+              assigned_to_name: staffMember?.fullName || null,
+            }
+          : ticket
+      )
+    );
+
+    const res = await assignFoodDeliveryStaffAction(propertyId, orderId, staffProfileId);
+    if (!res.success) {
+      toastError("Assignment Failed", res.error || "Could not assign delivery staff.");
+      await loadData();
+      return;
+    }
+    success(
+      staffProfileId ? "Delivery Staff Assigned" : "Assignment Cleared",
+      staffProfileId
+        ? `Assigned to ${res.data?.assigned_to_name || staffMember?.fullName || "staff member"} (visible in their My Work).`
+        : "Delivery assignment cleared."
+    );
+    void loadData();
+  };
+
+  const handleDeliverOrder = async (orderId: string) => {
+    setTickets((prev) => prev.filter((ticket) => ticket.restaurant_order_id !== orderId));
+    setIsSubmitting(true);
+    try {
+      const res = await deliverFoodOrderAction(propertyId, orderId);
+      if (!res.success) {
+        toastError("Delivery Update Failed", res.error || "Could not mark order delivered.");
+        await loadData();
+        return;
+      }
+      success("Order Delivered", "Marked as delivered and synced with guest & orders.");
+      void loadData();
+    } catch (err: unknown) {
+      toastError("Error", err instanceof Error ? err.message : "Failed to complete delivery");
+      await loadData();
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   // Filter tickets by search query
   const filteredTickets = tickets.filter((t) => {
     if (!searchQuery.trim()) return true;
@@ -504,6 +571,9 @@ export function KdsTerminal({
               onRequeueItem={handleRequeueItem}
               onRemakeItem={(item) => setRemakeTargetItem(item)}
               onChangePriority={handleChangePriority}
+              staffOptions={deliveryStaff}
+              onAssignRunner={handleAssignRunner}
+              onDeliverOrder={handleDeliverOrder}
               disabled={isSubmitting}
             />
           ))}

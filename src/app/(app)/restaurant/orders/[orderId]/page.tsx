@@ -24,8 +24,14 @@ import { useToast } from "@/components/ui/toast";
 import { LoadingState, ErrorState } from "@/components/ui/states";
 import { RestaurantOrder } from "@/lib/restaurant/types";
 import { getRestaurantOrderById } from "@/lib/restaurant/queries";
-import { KitchenTicket } from "@/lib/kds/types";
+import { KitchenTicket, DeliveryStaffOption } from "@/lib/kds/types";
 import { getKitchenTicketByOrderId } from "@/lib/kds/queries";
+import {
+  getAssignableDeliveryStaffAction,
+  assignFoodDeliveryStaffAction,
+  deliverFoodOrderAction,
+} from "@/lib/kds/actions";
+import { DeliveryRunnerPicker } from "@/components/kds/delivery-runner-picker";
 import {
   confirmOrderAction,
   completeOrderAction,
@@ -52,6 +58,7 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
   const [error, setError] = useState<string | null>(null);
   const [order, setOrder] = useState<RestaurantOrder | null>(null);
   const [kitchenTicket, setKitchenTicket] = useState<KitchenTicket | null>(null);
+  const [deliveryStaff, setDeliveryStaff] = useState<DeliveryStaffOption[]>([]);
 
   // Cancel Modal
   const [isCancelModalOpen, setIsCancelModalOpen] = useState(false);
@@ -86,6 +93,59 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
       void Promise.resolve().then(() => loadData());
     }
   }, [authLoading, loadData]);
+
+  useEffect(() => {
+    if (!propertyId) return;
+    let cancelled = false;
+    void getAssignableDeliveryStaffAction(propertyId).then((res) => {
+      if (!cancelled && res.success && res.data) {
+        setDeliveryStaff(res.data);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [propertyId]);
+
+  const handleAssignDeliveryRunner = async (
+    targetOrderId: string,
+    staffProfileId: string | null
+  ) => {
+    if (!propertyId) return;
+    const res = await assignFoodDeliveryStaffAction(propertyId, targetOrderId, staffProfileId);
+    if (!res.success) {
+      toastError("Assignment Failed", res.error || "Could not assign delivery staff.");
+      return;
+    }
+    success(
+      staffProfileId ? "Delivery Staff Assigned" : "Assignment Cleared",
+      staffProfileId
+        ? `Assigned to ${res.data?.assigned_to_name || "staff member"} (now visible in their My Work).`
+        : "Delivery staff assignment cleared."
+    );
+    await loadData();
+  };
+
+  const handleDeliverOrServeOrder = async () => {
+    if (!propertyId || !order) return;
+    setIsSubmitting(true);
+    try {
+      const res = await deliverFoodOrderAction(propertyId, order.id);
+      if (!res.success) {
+        toastError("Delivery Update Failed", res.error || "Could not mark order delivered.");
+        return;
+      }
+      success(
+        order.order_type === "DINE_IN" ? "Order Served" : "Order Delivered",
+        `Order ${order.order_number} marked delivered/served.`
+      );
+      await loadData();
+    } catch (err: unknown) {
+      toastError("Error", err instanceof Error ? err.message : "Failed to complete delivery.");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const handleConfirmOrder = async () => {
     if (!propertyId || !order) return;
@@ -238,15 +298,26 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
             )}
 
             {canComplete && (
-              <Button
-                size="sm"
-                onClick={handleCompleteOrder}
-                disabled={isSubmitting}
-                className="text-xs h-9 font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
-                Complete Order
-              </Button>
+              <>
+                <Button
+                  size="sm"
+                  onClick={handleDeliverOrServeOrder}
+                  disabled={isSubmitting}
+                  className="text-xs h-9 font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5 mr-1.5" />
+                  {order.order_type === "DINE_IN" ? "Mark Served" : "Mark Delivered"}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={handleCompleteOrder}
+                  disabled={isSubmitting}
+                  className="text-xs h-9 font-semibold border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/15"
+                >
+                  Complete Bill Only
+                </Button>
+              </>
             )}
 
             {canCancel && (
@@ -273,6 +344,9 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
           <div className="text-slate-400">• Table / Location: <strong className="text-white">{order.table_number ? `Table ${order.table_number}` : "Room Service / Takeaway"}</strong></div>
           <div className="text-slate-400">• Total Amount: <strong className="text-[var(--brand-gold)] font-mono text-sm">₹{order.total_amount.toFixed(2)}</strong></div>
           <div className="text-slate-400">• Cashier: <strong className="text-white">{order.creator_name || "Staff"}</strong></div>
+          {order.assigned_to_name && (
+            <div className="text-slate-400">• Delivery Runner: <strong className="text-emerald-300">{order.assigned_to_name}</strong></div>
+          )}
         </div>
       </div>
 
@@ -467,8 +541,32 @@ export default function OrderDetailPage({ params }: OrderDetailPageProps) {
           )}
         </div>
 
-        {/* RIGHT 1 COL: FINANCIAL SUMMARY & ACTIONS */}
+        {/* RIGHT 1 COL: DELIVERY RUNNER & FINANCIAL SUMMARY */}
         <div className="space-y-5">
+          {!["COMPLETED", "SERVED", "CANCELLED"].includes(order.status) && (
+            <div className="stayhub-card p-5 space-y-3 text-xs">
+              <div>
+                <h3 className="font-bold text-sm text-[var(--foreground)]">
+                  Food Delivery Assignment
+                </h3>
+                <p className="text-[11px] text-[var(--foreground-muted)] mt-0.5">
+                  Assign a hotel runner or waiter once food is ready. They can mark it delivered from My Work.
+                </p>
+              </div>
+              <DeliveryRunnerPicker
+                orderId={order.id}
+                orderType={order.order_type}
+                isReady={order.status === "READY" || kitchenTicket?.status === "READY"}
+                assignedTo={order.assigned_to}
+                assignedToName={order.assigned_to_name}
+                staffOptions={deliveryStaff}
+                onAssign={handleAssignDeliveryRunner}
+                disabled={isSubmitting}
+                compact={false}
+              />
+            </div>
+          )}
+
           <div className="stayhub-card p-5 space-y-4 text-xs">
             <h3 className="font-bold text-sm text-[var(--foreground)] pb-3 border-b border-[var(--border)]">
               Payment & Bill Summary

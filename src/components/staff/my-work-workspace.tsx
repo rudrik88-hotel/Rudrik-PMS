@@ -27,6 +27,7 @@ import {
   staffStartGuestRequestAction,
   staffCompleteGuestRequestAction,
 } from "@/lib/guest-services/actions";
+import { deliverFoodOrderAction } from "@/lib/kds/actions";
 import {
   Sparkles,
   Wrench,
@@ -44,6 +45,9 @@ import {
   Building,
   Loader2,
   Calendar,
+  UtensilsCrossed,
+  BedDouble,
+  Utensils,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ResolveWorkOrderModal } from "@/components/maintenance/resolve-work-order-modal";
@@ -54,15 +58,37 @@ interface StaffProfileInfo {
   designation?: string;
 }
 
+interface FoodDeliveryTask {
+  id: string;
+  order_number: string;
+  order_type: string;
+  status: string;
+  notes?: string | null;
+  total_amount: number;
+  currency: string;
+  assigned_at?: string | null;
+  delivered_at?: string | null;
+  completed_at?: string | null;
+  created_at: string;
+  restaurant_name?: string | null;
+  table_number?: string | null;
+  room_number?: string | null;
+  guest_name?: string | null;
+  items: { id: string; item_name: string; quantity: number; notes?: string | null }[];
+}
+
 export function MyWorkWorkspace() {
   const { user, profile, currentProperty, currentRole, loading: authLoading } = useAuth();
   const propertyId = currentProperty?.property_id;
 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [activeDomainTab, setActiveDomainTab] = React.useState<"ALL" | "HOUSEKEEPING" | "MAINTENANCE" | "GUEST_REQUESTS">("ALL");
+  const [activeDomainTab, setActiveDomainTab] = React.useState<
+    "ALL" | "FOOD_DELIVERY" | "HOUSEKEEPING" | "MAINTENANCE" | "GUEST_REQUESTS"
+  >("ALL");
 
   // Operational items assigned to current user
+  const [foodDeliveries, setFoodDeliveries] = React.useState<FoodDeliveryTask[]>([]);
   const [housekeepingTasks, setHousekeepingTasks] = React.useState<HousekeepingTask[]>([]);
   const [maintenanceOrders, setMaintenanceOrders] = React.useState<MaintenanceWorkOrder[]>([]);
   const [guestRequests, setGuestRequests] = React.useState<StaffGuestServiceRequest[]>([]);
@@ -185,7 +211,33 @@ export function MyWorkWorkspace() {
         .or(`assigned_to.eq.${currentUserId},assigned_to.eq.${userProfileId}`)
         .order("created_at", { ascending: false });
 
-      // 4. Fetch staff profile metadata (department, designation, employee code)
+      // 4. Fetch Food Delivery Orders assigned to current user
+      const foodDeliveryPromise = supabase
+        .from("restaurant_orders")
+        .select(`
+          id,
+          order_number,
+          order_type,
+          status,
+          notes,
+          total_amount,
+          currency,
+          assigned_at,
+          delivered_at,
+          completed_at,
+          created_at,
+          restaurants:restaurant_id ( name ),
+          restaurant_tables:table_id ( table_number, display_name ),
+          stays:stay_id ( rooms ( room_number ) ),
+          guests:guest_id ( first_name, last_name ),
+          items:restaurant_order_items ( id, item_name, quantity, notes )
+        `)
+        .eq("property_id", propertyId)
+        .or(`assigned_to.eq.${currentUserId},assigned_to.eq.${userProfileId}`)
+        .neq("status", "CANCELLED")
+        .order("created_at", { ascending: false });
+
+      // 5. Fetch staff profile metadata (department, designation, employee code)
       const staffMemberPromise = supabase
         .from("staff_members")
         .select(`
@@ -197,10 +249,11 @@ export function MyWorkWorkspace() {
         .or(`profile_id.eq.${userProfileId},email.eq.${user.email}`)
         .maybeSingle();
 
-      const [hkRes, maintRes, guestRes, staffMemberRes] = await Promise.all([
+      const [hkRes, maintRes, guestRes, foodRes, staffMemberRes] = await Promise.all([
         hkPromise,
         maintPromise,
         guestReqPromise,
+        foodDeliveryPromise,
         staffMemberPromise,
       ]);
 
@@ -212,6 +265,59 @@ export function MyWorkWorkspace() {
       }
       if (guestRes.data) {
         setGuestRequests(guestRes.data as unknown as StaffGuestServiceRequest[]);
+      }
+      if (foodRes.data) {
+        type RawFoodRow = {
+          id: string;
+          order_number: string;
+          order_type: string;
+          status: string;
+          notes?: string | null;
+          total_amount: number;
+          currency?: string | null;
+          assigned_at?: string | null;
+          delivered_at?: string | null;
+          completed_at?: string | null;
+          created_at: string;
+          restaurants?: { name?: string | null } | null;
+          restaurant_tables?: { table_number?: string | null; display_name?: string | null } | null;
+          stays?: { rooms?: { room_number?: string | null } | null } | null;
+          guests?: { first_name?: string | null; last_name?: string | null } | null;
+          items?: { id: string; item_name: string; quantity: number; notes?: string | null }[] | null;
+        };
+
+        const mappedFood: FoodDeliveryTask[] = (foodRes.data as unknown as RawFoodRow[]).map(
+          (row) => {
+            let roomNum = row.stays?.rooms?.room_number || null;
+            if (!roomNum && row.notes) {
+              const m = row.notes.match(/(?:\[Room:\s*|Room\s*#?\s*)(\w+)/i);
+              if (m) roomNum = m[1];
+            }
+            const gName = row.guests
+              ? `${row.guests.first_name || ""} ${row.guests.last_name || ""}`.trim()
+              : null;
+
+            return {
+              id: row.id,
+              order_number: row.order_number,
+              order_type: row.order_type,
+              status: row.status,
+              notes: row.notes ?? null,
+              total_amount: Number(row.total_amount || 0),
+              currency: row.currency || "INR",
+              assigned_at: row.assigned_at ?? null,
+              delivered_at: row.delivered_at ?? null,
+              completed_at: row.completed_at ?? null,
+              created_at: row.created_at,
+              restaurant_name: row.restaurants?.name ?? null,
+              table_number: row.restaurant_tables?.table_number ?? null,
+              room_number: roomNum,
+              guest_name: gName || null,
+              items: row.items || [],
+            };
+          }
+        );
+        setFoodDeliveries(mappedFood);
       }
       if (staffMemberRes.data) {
         const d = staffMemberRes.data as {
@@ -273,6 +379,11 @@ export function MyWorkWorkspace() {
         { event: "*", schema: "public", table: "guest_service_requests" },
         () => void loadMyWork({ silent: true })
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "restaurant_orders" },
+        () => void loadMyWork({ silent: true })
+      )
       .subscribe();
 
     return () => {
@@ -314,16 +425,26 @@ export function MyWorkWorkspace() {
       (g) => g.status === "COMPLETED"
     ).length;
 
+    const activeFood = foodDeliveries.filter((f) => ["OPEN", "CONFIRMED", "READY"].includes(f.status)).length;
+    const inProgressFood = foodDeliveries.filter((f) => f.status === "PREPARING").length;
+    const completedFoodToday = foodDeliveries.filter(
+      (f) => ["COMPLETED", "SERVED"].includes(f.status) && (f.delivered_at || f.completed_at)?.startsWith(todayStr)
+    ).length;
+    const completedFoodAllTime = foodDeliveries.filter(
+      (f) => ["COMPLETED", "SERVED"].includes(f.status)
+    ).length;
+
     return {
-      totalAssigned: activeHk + activeMaint + activeGuest,
-      totalInProgress: inProgressHk + inProgressMaint + inProgressGuest,
-      totalCompletedToday: completedHkToday + resolvedMaintToday + completedGuestToday,
-      totalResolvedAllTime: completedHkAllTime + resolvedMaintAllTime + completedGuestAllTime,
+      totalAssigned: activeHk + activeMaint + activeGuest + activeFood,
+      totalInProgress: inProgressHk + inProgressMaint + inProgressGuest + inProgressFood,
+      totalCompletedToday: completedHkToday + resolvedMaintToday + completedGuestToday + completedFoodToday,
+      totalResolvedAllTime: completedHkAllTime + resolvedMaintAllTime + completedGuestAllTime + completedFoodAllTime,
+      totalFoodDeliveries: foodDeliveries.length,
       totalHousekeeping: housekeepingTasks.length,
       totalMaintenance: maintenanceOrders.length,
       totalGuestRequests: guestRequests.length,
     };
-  }, [housekeepingTasks, maintenanceOrders, guestRequests]);
+  }, [foodDeliveries, housekeepingTasks, maintenanceOrders, guestRequests]);
 
   // Action handlers with instant Optimistic UI updates
   const handleStartHousekeeping = async (task: HousekeepingTask) => {
@@ -437,7 +558,42 @@ export function MyWorkWorkspace() {
     }
   };
 
-  if (authLoading || (loading && !housekeepingTasks.length && !maintenanceOrders.length && !guestRequests.length)) {
+  const handleDeliverFood = async (order: FoodDeliveryTask) => {
+    if (!propertyId) return;
+    const previous = [...foodDeliveries];
+    const targetStatus = order.order_type === "DINE_IN" ? "SERVED" : "COMPLETED";
+    const nowIso = new Date().toISOString();
+    setFoodDeliveries((prev) =>
+      prev.map((f) =>
+        f.id === order.id
+          ? { ...f, status: targetStatus, delivered_at: nowIso, completed_at: nowIso }
+          : f
+      )
+    );
+    setActionLoadingId(`food-${order.id}`);
+    try {
+      const res = await deliverFoodOrderAction(propertyId, order.id);
+      if (!res.success) {
+        setFoodDeliveries(previous);
+        alert(res.error || "Failed to mark food order delivered");
+      } else {
+        await loadMyWork({ silent: true });
+      }
+    } catch {
+      setFoodDeliveries(previous);
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  if (
+    authLoading ||
+    (loading &&
+      !foodDeliveries.length &&
+      !housekeepingTasks.length &&
+      !maintenanceOrders.length &&
+      !guestRequests.length)
+  ) {
     return <LoadingState message="Loading your operational workspace..." />;
   }
 
@@ -583,7 +739,24 @@ export function MyWorkWorkspace() {
           >
             <span>All Tasks</span>
             <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-black/15">
-              {housekeepingTasks.length + maintenanceOrders.length + guestRequests.length}
+              {foodDeliveries.length + housekeepingTasks.length + maintenanceOrders.length + guestRequests.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveDomainTab("FOOD_DELIVERY")}
+            className={cn(
+              "px-3.5 py-2 rounded-lg text-xs font-bold transition-all flex items-center gap-2 cursor-pointer",
+              activeDomainTab === "FOOD_DELIVERY"
+                ? "bg-amber-600 text-white shadow-xs"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)] hover:bg-[var(--secondary)]"
+            )}
+          >
+            <UtensilsCrossed className="h-3.5 w-3.5 text-amber-500" />
+            <span>Food Delivery</span>
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold bg-[var(--secondary)] text-[var(--foreground)]">
+              {foodDeliveries.length}
             </span>
           </button>
 
@@ -715,14 +888,151 @@ export function MyWorkWorkspace() {
           return true;
         });
 
+        const filteredFood = foodDeliveries.filter((f) => {
+          if (activeStatusFilter === "ACTIVE") return ["OPEN", "CONFIRMED", "READY"].includes(f.status);
+          if (activeStatusFilter === "IN_PROGRESS") return f.status === "PREPARING";
+          if (activeStatusFilter === "COMPLETED") return ["COMPLETED", "SERVED"].includes(f.status);
+          return true;
+        });
+
         const hasAnyItems =
-          (activeDomainTab === "ALL" && (filteredHk.length > 0 || filteredMaint.length > 0 || filteredGuest.length > 0)) ||
+          (activeDomainTab === "ALL" &&
+            (filteredFood.length > 0 ||
+              filteredHk.length > 0 ||
+              filteredMaint.length > 0 ||
+              filteredGuest.length > 0)) ||
+          (activeDomainTab === "FOOD_DELIVERY" && filteredFood.length > 0) ||
           (activeDomainTab === "HOUSEKEEPING" && filteredHk.length > 0) ||
           (activeDomainTab === "MAINTENANCE" && filteredMaint.length > 0) ||
           (activeDomainTab === "GUEST_REQUESTS" && filteredGuest.length > 0);
 
         return (
           <div className="space-y-4">
+            {/* Food Delivery Section */}
+            {(activeDomainTab === "ALL" || activeDomainTab === "FOOD_DELIVERY") &&
+              filteredFood.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-sm font-black uppercase tracking-wider text-slate-600 dark:text-[#F3E7CC]/85 flex items-center gap-2">
+                      <UtensilsCrossed className="h-4 w-4 text-amber-500" />
+                      <span>Food Delivery Tasks ({filteredFood.length})</span>
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    {filteredFood.map((food) => {
+                      const isLoading = actionLoadingId === `food-${food.id}`;
+                      const isReady = food.status === "READY";
+                      const isDone = ["COMPLETED", "SERVED"].includes(food.status);
+
+                      return (
+                        <div
+                          key={food.id}
+                          className={cn(
+                            "stayhub-card overflow-hidden flex flex-col justify-between transition-all",
+                            isReady && "ring-2 ring-emerald-500/50 border-emerald-500/40"
+                          )}
+                        >
+                          <div className="p-4 space-y-3">
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <div className="flex items-center gap-2">
+                                  {food.room_number ? (
+                                    <span className="inline-flex items-center gap-1 text-base font-black font-mono text-[var(--foreground)]">
+                                      <BedDouble className="h-4 w-4 text-amber-500" />
+                                      Room {food.room_number}
+                                    </span>
+                                  ) : food.table_number ? (
+                                    <span className="inline-flex items-center gap-1 text-base font-black font-mono text-[var(--foreground)]">
+                                      <Utensils className="h-4 w-4 text-rose-500" />
+                                      Table {food.table_number}
+                                    </span>
+                                  ) : (
+                                    <span className="text-base font-black text-[var(--foreground)]">
+                                      Takeaway #{food.order_number}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-[11px] font-semibold text-[var(--foreground-muted)] mt-0.5">
+                                  Order #{food.order_number} • {food.restaurant_name || "Restaurant"}
+                                  {food.guest_name ? ` • ${food.guest_name}` : ""}
+                                </p>
+                              </div>
+
+                              <span
+                                className={cn(
+                                  "px-2.5 py-1 rounded-full text-[10px] font-black uppercase tracking-wider shrink-0",
+                                  isReady
+                                    ? "bg-emerald-600 text-white"
+                                    : isDone
+                                    ? "bg-emerald-500/20 text-emerald-700 dark:text-emerald-300"
+                                    : food.status === "PREPARING"
+                                    ? "bg-amber-500 text-slate-950"
+                                    : "bg-sky-500/20 text-sky-700 dark:text-sky-300"
+                                )}
+                              >
+                                {isReady ? "READY FOR PICKUP" : food.status}
+                              </span>
+                            </div>
+
+                            {food.items.length > 0 && (
+                              <div className="rounded-lg bg-muted/40 border border-border/60 p-2.5 space-y-1 text-xs">
+                                {food.items.map((it) => (
+                                  <div key={it.id} className="flex items-start gap-1.5">
+                                    <span className="font-mono font-bold text-amber-600 dark:text-amber-400">
+                                      {it.quantity}×
+                                    </span>
+                                    <span className="font-medium text-[var(--foreground)]">
+                                      {it.item_name}
+                                      {it.notes ? (
+                                        <span className="text-[10px] text-muted-foreground italic ml-1">
+                                          ({it.notes})
+                                        </span>
+                                      ) : null}
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {food.notes && (
+                              <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-500/10 rounded-md px-2 py-1">
+                                Note: {food.notes}
+                              </p>
+                            )}
+                          </div>
+
+                          <div className="p-3 bg-muted/30 border-t border-border">
+                            {!isDone ? (
+                              <Button
+                                size="sm"
+                                variant="primary"
+                                className="w-full font-bold h-9 text-xs bg-emerald-600 hover:bg-emerald-700 text-white"
+                                disabled={isLoading}
+                                onClick={() => handleDeliverFood(food)}
+                              >
+                                {isLoading ? (
+                                  <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
+                                ) : (
+                                  <CheckCheck className="h-4 w-4 mr-1.5" />
+                                )}
+                                {food.order_type === "DINE_IN"
+                                  ? "Mark Served to Table"
+                                  : "Mark Delivered to Guest"}
+                              </Button>
+                            ) : (
+                              <div className="w-full text-center text-xs font-semibold text-emerald-600 dark:text-emerald-400 py-1">
+                                {food.order_type === "DINE_IN" ? "Served" : "Delivered"}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
             {/* Housekeeping Section */}
             {(activeDomainTab === "ALL" || activeDomainTab === "HOUSEKEEPING") && filteredHk.length > 0 && (
               <div className="space-y-3">

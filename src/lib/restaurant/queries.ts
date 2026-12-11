@@ -262,6 +262,7 @@ export async function getRestaurantOrders(
       restaurants:restaurant_id ( name ),
       restaurant_tables:table_id ( table_number, display_name ),
       profiles:created_by ( full_name ),
+      assignee:profiles!assigned_to ( full_name ),
       guests:guest_id ( first_name, last_name )
     `,
       { count: "exact" }
@@ -310,6 +311,7 @@ export async function getRestaurantOrders(
     const rest = row.restaurants as { name?: string } | null;
     const table = row.restaurant_tables as { table_number?: string; display_name?: string } | null;
     const profile = row.profiles as { full_name?: string } | null;
+    const assignee = row.assignee as { full_name?: string } | null;
     const guest = row.guests as { first_name?: string; last_name?: string } | null;
 
     return {
@@ -324,6 +326,9 @@ export async function getRestaurantOrders(
       stay_id: (row.stay_id as string) || null,
       created_by: (row.created_by as string) || null,
       assigned_to: (row.assigned_to as string) || null,
+      assigned_to_name: assignee?.full_name || null,
+      assigned_at: (row.assigned_at as string) || null,
+      delivered_at: (row.delivered_at as string) || null,
       notes: (row.notes as string) || null,
       subtotal: Number(row.subtotal),
       discount_amount: Number(row.discount_amount),
@@ -363,6 +368,7 @@ export async function getRestaurantOrderById(
       restaurants:restaurant_id ( name ),
       restaurant_tables:table_id ( table_number, display_name ),
       profiles:created_by ( full_name ),
+      assignee:profiles!assigned_to ( full_name ),
       guests:guest_id ( first_name, last_name )
     `
     )
@@ -432,6 +438,9 @@ export async function getRestaurantOrderById(
     stay_id: data.stay_id,
     created_by: data.created_by,
     assigned_to: data.assigned_to,
+    assigned_to_name: (data.assignee as { full_name?: string } | null)?.full_name || null,
+    assigned_at: data.assigned_at ?? null,
+    delivered_at: data.delivered_at ?? null,
     notes: data.notes,
     subtotal: Number(data.subtotal),
     discount_amount: Number(data.discount_amount),

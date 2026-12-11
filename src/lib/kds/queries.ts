@@ -207,6 +207,13 @@ export async function getActiveKitchenTickets(
         order_type,
         notes,
         room_id,
+        assigned_to,
+        assigned_at,
+        delivered_at,
+        assignee:profiles!assigned_to (
+          id,
+          full_name
+        ),
         stays (
           rooms (
             room_number
@@ -347,6 +354,13 @@ export async function getActiveKitchenTickets(
       order_type: OrderType;
       notes?: string | null;
       room_id?: string | null;
+      assigned_to?: string | null;
+      assigned_at?: string | null;
+      delivered_at?: string | null;
+      assignee?: {
+        id?: string;
+        full_name?: string | null;
+      } | null;
       stays?: {
         rooms?: {
           room_number?: string | null;
@@ -407,6 +421,10 @@ export async function getActiveKitchenTickets(
       table_display_name: t.restaurant_orders?.restaurant_tables?.display_name ?? null,
       room_number: roomNum,
       guest_name: guestName || null,
+      assigned_to: t.restaurant_orders?.assigned_to ?? null,
+      assigned_to_name: t.restaurant_orders?.assignee?.full_name ?? null,
+      assigned_at: t.restaurant_orders?.assigned_at ?? null,
+      delivered_at: t.restaurant_orders?.delivered_at ?? null,
       items,
       waiting_seconds: waitingSeconds,
       prep_seconds: prepSeconds,
@@ -448,6 +466,13 @@ export async function getKitchenTicketById(
         order_type,
         notes,
         room_id,
+        assigned_to,
+        assigned_at,
+        delivered_at,
+        assignee:profiles!assigned_to (
+          id,
+          full_name
+        ),
         stays (
           rooms (
             room_number
@@ -604,6 +629,13 @@ export async function getKitchenTicketById(
       order_type: OrderType;
       notes?: string | null;
       room_id?: string | null;
+      assigned_to?: string | null;
+      assigned_at?: string | null;
+      delivered_at?: string | null;
+      assignee?: {
+        id?: string;
+        full_name?: string | null;
+      } | null;
       stays?: {
         rooms?: {
           room_number?: string | null;
@@ -653,6 +685,10 @@ export async function getKitchenTicketById(
     table_display_name: tObj.restaurant_orders?.restaurant_tables?.display_name ?? null,
     room_number: roomNum,
     guest_name: guestName || null,
+    assigned_to: tObj.restaurant_orders?.assigned_to ?? null,
+    assigned_to_name: tObj.restaurant_orders?.assignee?.full_name ?? null,
+    assigned_at: tObj.restaurant_orders?.assigned_at ?? null,
+    delivered_at: tObj.restaurant_orders?.delivered_at ?? null,
     items,
     events,
   };
@@ -711,6 +747,12 @@ export async function getKitchenTicketHistory(
       restaurant_orders (
         order_number,
         order_type,
+        assigned_to,
+        assigned_at,
+        delivered_at,
+        assignee:profiles!assigned_to (
+          full_name
+        ),
         restaurant_tables (
           table_number
         )
@@ -829,6 +871,10 @@ export async function getKitchenTicketHistory(
     restaurant_orders?: {
       order_number: string;
       order_type: OrderType;
+      assigned_to?: string | null;
+      assigned_at?: string | null;
+      delivered_at?: string | null;
+      assignee?: { full_name?: string | null } | null;
       restaurant_tables?: { table_number: string } | null;
     } | null;
   };
@@ -851,6 +897,10 @@ export async function getKitchenTicketHistory(
     order_number: t.restaurant_orders?.order_number,
     order_type: t.restaurant_orders?.order_type,
     table_number: t.restaurant_orders?.restaurant_tables?.table_number ?? null,
+    assigned_to: t.restaurant_orders?.assigned_to ?? null,
+    assigned_to_name: t.restaurant_orders?.assignee?.full_name ?? null,
+    assigned_at: t.restaurant_orders?.assigned_at ?? null,
+    delivered_at: t.restaurant_orders?.delivered_at ?? null,
     items: itemsByTicket[t.id] || [],
   }));
 

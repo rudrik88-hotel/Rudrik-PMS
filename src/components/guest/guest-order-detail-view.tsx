@@ -34,10 +34,12 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
 
   const orderStatusRef = React.useRef(order.status);
   const orderKdsStatusRef = React.useRef(order.kds_status);
+  const assignedToNameRef = React.useRef(order.assigned_to_name);
   React.useEffect(() => {
     orderStatusRef.current = order.status;
     orderKdsStatusRef.current = order.kds_status;
-  }, [order.status, order.kds_status]);
+    assignedToNameRef.current = order.assigned_to_name;
+  }, [order.status, order.kds_status, order.assigned_to_name]);
 
   // Real-time subscription to restaurant_orders & kitchen_tickets for instant stage updates
   React.useEffect(() => {
@@ -54,7 +56,7 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
           filter: `id=eq.${orderId}`,
         },
         (payload) => {
-          const updated = payload.new as { status?: string };
+          const updated = payload.new as { status?: string; assigned_to?: string | null };
           if (updated?.status) {
             setOrder((prev: GuestOrderDetail) => ({ ...prev, status: updated.status || prev.status }));
             setLastUpdateNotice(`Order status updated to ${updated.status}`);
@@ -112,12 +114,14 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
         if (res.success && res.status) {
           if (
             res.status !== orderStatusRef.current ||
-            (res.kds_status && res.kds_status !== orderKdsStatusRef.current)
+            (res.kds_status && res.kds_status !== orderKdsStatusRef.current) ||
+            (res.assigned_to_name || null) !== (assignedToNameRef.current || null)
           ) {
             setOrder((prev) => ({
               ...prev,
               status: res.status,
               kds_status: res.kds_status || prev.kds_status,
+              assigned_to_name: res.assigned_to_name ?? prev.assigned_to_name,
             }));
             setLastUpdateNotice(`Order status: ${res.status}`);
             setTimeout(() => setLastUpdateNotice(null), 4000);
@@ -189,7 +193,14 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
         ? "Your order has been served to your table. Enjoy your meal!"
         : "Your order has been delivered to your suite. Enjoy your meal!";
     }
-    if (stage === 3) return "Your order is plated, checked, and departing the kitchen.";
+    if (stage === 3) {
+      if (order.assigned_to_name) {
+        return isDineIn
+          ? `Prepared & assigned to ${order.assigned_to_name} — heading to your table.`
+          : `Prepared & assigned to ${order.assigned_to_name} — on the way to your suite.`;
+      }
+      return "Your order is plated, checked, and departing the kitchen.";
+    }
     if (stage === 2) return "Our culinary team is currently preparing your dishes.";
     return "Your order has been received and queued with the kitchen team.";
   };
@@ -282,6 +293,11 @@ export function GuestOrderDetailView({ initialOrder, roomNumber }: GuestOrderDet
             <p className="text-xs text-slate-300/80 leading-relaxed max-w-sm">
               {getStatusMessage()}
             </p>
+            {order.assigned_to_name && stage < 4 && !isCancelled && (
+              <div className="inline-flex items-center gap-1.5 mt-1.5 text-[11px] font-medium text-emerald-300 bg-emerald-500/15 border border-emerald-400/25 px-2.5 py-1 rounded-full">
+                <span>Delivery Runner: {order.assigned_to_name}</span>
+              </div>
+            )}
           </div>
         </div>
 

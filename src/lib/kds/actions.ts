@@ -6,7 +6,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { KitchenPriority } from "./types";
+import { KitchenPriority, type DeliveryStaffOption } from "./types";
 
 export interface ActionResult<T = unknown> {
   success: boolean;
@@ -427,6 +427,244 @@ export async function removeMenuItemRoutingAction(
     return {
       success: false,
       error: err instanceof Error ? err.message : "Failed to remove station routing",
+    };
+  }
+}
+
+/**
+ * Fetch active hotel staff members with PMS profiles who can deliver food orders
+ */
+export async function getAssignableDeliveryStaffAction(
+  propertyId: string
+): Promise<ActionResult<DeliveryStaffOption[]>> {
+  try {
+    if (!propertyId) {
+      return { success: false, error: "Property ID is required" };
+    }
+
+    const supabase = await createClient();
+
+    const [{ data: memberships }, { data: staffDir }] = await Promise.all([
+      supabase
+        .from("property_memberships")
+        .select("user_id, status, roles:role_id (code)")
+        .eq("property_id", propertyId)
+        .eq("status", "active"),
+      supabase
+        .from("staff_members")
+        .select(
+          "id, profile_id, first_name, last_name, display_name, email, designation, department:staff_departments(name, department_code)"
+        )
+        .eq("property_id", propertyId)
+        .eq("is_active", true)
+        .limit(150),
+    ]);
+
+    const userIds = [
+      ...new Set((memberships || []).map((m) => m.user_id).filter(Boolean)),
+    ];
+    const roleByUserId = new Map(
+      (memberships || []).map((m) => [
+        m.user_id,
+        (m.roles as unknown as { code?: string } | null)?.code || "STAFF",
+      ])
+    );
+
+    const profileIdsFromStaff = [
+      ...new Set(
+        (staffDir || [])
+          .map((s) => s.profile_id)
+          .filter((id): id is string => Boolean(id))
+      ),
+    ];
+
+    const profilesMap = new Map<
+      string,
+      { id: string; auth_user_id: string | null; full_name: string | null; email: string | null }
+    >();
+
+    if (userIds.length > 0) {
+      const { data: memberProfiles } = await supabase
+        .from("profiles")
+        .select("id, auth_user_id, full_name, email")
+        .in("auth_user_id", userIds);
+      for (const p of memberProfiles || []) {
+        profilesMap.set(p.id, p);
+      }
+    }
+
+    if (profileIdsFromStaff.length > 0) {
+      const { data: staffProfiles } = await supabase
+        .from("profiles")
+        .select("id, auth_user_id, full_name, email")
+        .in("id", profileIdsFromStaff);
+      for (const p of staffProfiles || []) {
+        profilesMap.set(p.id, p);
+      }
+    }
+
+    type StaffDirRow = {
+      id: string;
+      profile_id?: string | null;
+      first_name?: string | null;
+      last_name?: string | null;
+      display_name?: string | null;
+      email?: string | null;
+      designation?: string | null;
+      department?: { name?: string; department_code?: string } | null;
+    };
+
+    const dirByProfileId = new Map<string, StaffDirRow>();
+    const dirByEmail = new Map<string, StaffDirRow>();
+    for (const s of (staffDir || []) as StaffDirRow[]) {
+      if (s.profile_id) dirByProfileId.set(s.profile_id, s);
+      if (s.email) dirByEmail.set(s.email.toLowerCase(), s);
+    }
+
+    const isTestAccount = (name: string, email: string) => {
+      const n = name.toLowerCase();
+      const e = email.toLowerCase();
+      return (
+        n.startsWith("billing-") ||
+        n.startsWith("test-") ||
+        e.startsWith("billing-") ||
+        e.startsWith("test-")
+      );
+    };
+
+    const options: DeliveryStaffOption[] = [];
+    for (const p of profilesMap.values()) {
+      const dir =
+        dirByProfileId.get(p.id) ||
+        (p.email ? dirByEmail.get(p.email.toLowerCase()) : undefined);
+      const fullName =
+        dir?.display_name ||
+        `${dir?.first_name || ""} ${dir?.last_name || ""}`.trim() ||
+        p.full_name ||
+        p.email ||
+        "Staff Member";
+      const email = p.email || dir?.email || "";
+      if (isTestAccount(fullName, email)) continue;
+
+      options.push({
+        id: p.id,
+        fullName,
+        email,
+        role: (p.auth_user_id ? roleByUserId.get(p.auth_user_id) : undefined) || "STAFF",
+        departmentCode: dir?.department?.department_code,
+        departmentName: dir?.department?.name,
+        designation: dir?.designation || undefined,
+      });
+    }
+
+    options.sort((a, b) => a.fullName.localeCompare(b.fullName));
+    return { success: true, data: options };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to load delivery staff",
+    };
+  }
+}
+
+/**
+ * Assign or clear delivery runner staff for an active restaurant order / kitchen ticket
+ */
+export async function assignFoodDeliveryStaffAction(
+  propertyId: string,
+  orderId: string,
+  assignedToProfileId: string | null,
+  notes?: string
+): Promise<ActionResult<{ assigned_to?: string | null; assigned_to_name?: string | null }>> {
+  try {
+    if (!propertyId || !orderId) {
+      return { success: false, error: "Property and order ID are required." };
+    }
+
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("assign_food_delivery_staff", {
+      p_property_id: propertyId,
+      p_order_id: orderId,
+      p_assigned_to: assignedToProfileId || null,
+      p_notes: notes?.trim() || null,
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath("/kitchen");
+    revalidatePath("/restaurant/kds");
+    revalidatePath("/restaurant/orders");
+    revalidatePath(`/restaurant/orders/${orderId}`);
+    revalidatePath("/staff/my-work");
+    revalidatePath("/guest-requests");
+    revalidatePath("/guest/orders");
+    revalidatePath(`/guest/orders/${orderId}`);
+
+    return {
+      success: true,
+      data: {
+        assigned_to: data?.assigned_to ?? null,
+        assigned_to_name: data?.assigned_to_name ?? null,
+      },
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to assign delivery staff",
+    };
+  }
+}
+
+/**
+ * Mark an order as Delivered / Served (usable by assigned staff in My Work or Kitchen/POS staff)
+ */
+export async function deliverFoodOrderAction(
+  propertyId: string,
+  orderId: string,
+  notes?: string
+): Promise<ActionResult<{ order_id: string; status: string }>> {
+  try {
+    if (!propertyId || !orderId) {
+      return { success: false, error: "Property and order ID are required." };
+    }
+
+    const supabase = await createClient();
+    const { data, error } = await supabase.rpc("deliver_food_order", {
+      p_property_id: propertyId,
+      p_order_id: orderId,
+      p_notes: notes?.trim() || null,
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath("/kitchen");
+    revalidatePath("/restaurant/kds");
+    revalidatePath("/restaurant/orders");
+    revalidatePath(`/restaurant/orders/${orderId}`);
+    revalidatePath("/restaurant/tables");
+    revalidatePath("/staff/my-work");
+    revalidatePath("/guest-requests");
+    revalidatePath("/guest/orders");
+    revalidatePath(`/guest/orders/${orderId}`);
+    revalidatePath("/billing");
+    revalidatePath("/billing/folios");
+    revalidatePath("/front-desk");
+
+    return {
+      success: true,
+      data: {
+        order_id: data?.order_id || orderId,
+        status: data?.status || "COMPLETED",
+      },
+    };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to mark order delivered",
     };
   }
 }

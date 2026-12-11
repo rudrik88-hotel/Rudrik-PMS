@@ -155,6 +155,9 @@ export interface RestaurantOrder {
   stay_id: string | null;
   created_by: string | null;
   assigned_to: string | null;
+  assigned_to_name?: string | null;
+  assigned_at?: string | null;
+  delivered_at?: string | null;
   notes: string | null;
   subtotal: number;
   discount_amount: number;

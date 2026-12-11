@@ -22,7 +22,9 @@ import {
   KitchenTicket,
   KitchenTicketItem,
   KitchenPriority,
+  DeliveryStaffOption,
 } from "@/lib/kds/types";
+import { DeliveryRunnerPicker } from "./delivery-runner-picker";
 
 interface KdsTicketCardProps {
   ticket: KitchenTicket;
@@ -33,6 +35,9 @@ interface KdsTicketCardProps {
   onRequeueItem: (itemId: string) => void;
   onRemakeItem: (item: KitchenTicketItem) => void;
   onChangePriority: (ticketId: string, priority: KitchenPriority) => void;
+  staffOptions?: DeliveryStaffOption[];
+  onAssignRunner?: (orderId: string, staffProfileId: string | null) => Promise<void> | void;
+  onDeliverOrder?: (orderId: string) => Promise<void> | void;
   disabled?: boolean;
 }
 
@@ -44,6 +49,9 @@ export function KdsTicketCard({
   onCompleteItem,
   onRemakeItem,
   onChangePriority,
+  staffOptions = [],
+  onAssignRunner,
+  onDeliverOrder,
   disabled = false,
 }: KdsTicketCardProps) {
   // Compute timer display
@@ -297,6 +305,21 @@ export function KdsTicketCard({
         })}
       </div>
 
+      {/* DELIVERY / RUNNER STAFF ASSIGNMENT */}
+      {onAssignRunner && ticket.status !== "COMPLETED" && ticket.status !== "CANCELLED" && (
+        <DeliveryRunnerPicker
+          orderId={ticket.restaurant_order_id}
+          orderType={ticket.order_type}
+          isReady={ticket.status === "READY"}
+          assignedTo={ticket.assigned_to}
+          assignedToName={ticket.assigned_to_name}
+          staffOptions={staffOptions}
+          onAssign={onAssignRunner}
+          disabled={disabled}
+          compact
+        />
+      )}
+
       {/* CARD FOOTER - BATCH ACTIONS */}
       <div className="p-2.5 bg-muted/40 border-t border-border flex items-center justify-between text-xs">
         <span className="text-[11px] text-muted-foreground font-medium">
@@ -330,14 +353,18 @@ export function KdsTicketCard({
             <Button
               size="sm"
               onClick={() => {
-                ticket.items?.forEach((i) => {
-                  if (i.status === "READY") onCompleteItem(i.id);
-                });
+                if (onDeliverOrder) {
+                  void onDeliverOrder(ticket.restaurant_order_id);
+                } else {
+                  ticket.items?.forEach((i) => {
+                    if (i.status === "READY") onCompleteItem(i.id);
+                  });
+                }
               }}
               disabled={disabled}
               className="h-6 text-[11px] px-2 bg-emerald-600 hover:bg-emerald-700 text-white"
             >
-              Serve Ticket
+              {ticket.order_type === "DINE_IN" ? "Mark Served" : "Mark Delivered"}
             </Button>
           )}
         </div>

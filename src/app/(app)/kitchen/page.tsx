@@ -50,6 +50,7 @@ import {
   KitchenPriority,
   KitchenTicketStatus,
   KdsKpiSummary,
+  DeliveryStaffOption,
 } from "@/lib/kds/types";
 import { getRestaurants } from "@/lib/restaurant/queries";
 import {
@@ -65,6 +66,9 @@ import {
   requeueTicketItemAction,
   remakeTicketItemAction,
   updateTicketPriorityAction,
+  getAssignableDeliveryStaffAction,
+  assignFoodDeliveryStaffAction,
+  deliverFoodOrderAction,
 } from "@/lib/kds/actions";
 import { KdsTicketCard } from "@/components/kds/kds-ticket-card";
 import { KdsKpiGrid } from "@/components/kds/kds-kpi-grid";
@@ -128,6 +132,20 @@ function KitchenKdsContent() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [deliveryStaff, setDeliveryStaff] = useState<DeliveryStaffOption[]>([]);
+
+  useEffect(() => {
+    if (!propertyId) return;
+    let cancelled = false;
+    void getAssignableDeliveryStaffAction(propertyId).then((res) => {
+      if (!cancelled && res.success && res.data) {
+        setDeliveryStaff(res.data);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [propertyId]);
 
   // Clock ticker — uses requestAnimationFrame to avoid blocking the JS thread.
   // Only updates when the tab is visible, saving CPU during background use.
@@ -585,6 +603,58 @@ function KitchenKdsContent() {
     } catch (err: unknown) {
       toastError("Error", err instanceof Error ? err.message : "Failed to change priority");
       await refreshTickets();
+    }
+  };
+
+  const handleAssignRunner = async (orderId: string, staffProfileId: string | null) => {
+    if (!propertyId) return;
+    const staffMember = deliveryStaff.find((s) => s.id === staffProfileId);
+    setTickets((prev) =>
+      prev.map((ticket) =>
+        ticket.restaurant_order_id === orderId
+          ? {
+              ...ticket,
+              assigned_to: staffProfileId,
+              assigned_to_name: staffMember?.fullName || null,
+            }
+          : ticket
+      )
+    );
+
+    const res = await assignFoodDeliveryStaffAction(propertyId, orderId, staffProfileId);
+    if (!res.success) {
+      toastError("Assignment Failed", res.error || "Could not assign delivery staff.");
+      await refreshTickets();
+      return;
+    }
+
+    success(
+      staffProfileId ? "Delivery Staff Assigned" : "Assignment Cleared",
+      staffProfileId
+        ? `Assigned to ${res.data?.assigned_to_name || staffMember?.fullName || "staff member"} (now visible in their My Work).`
+        : "Delivery staff assignment cleared."
+    );
+    void refreshTickets();
+  };
+
+  const handleDeliverOrder = async (orderId: string) => {
+    if (!propertyId) return;
+    setTickets((prev) => prev.filter((ticket) => ticket.restaurant_order_id !== orderId));
+    setIsSubmitting(true);
+    try {
+      const res = await deliverFoodOrderAction(propertyId, orderId);
+      if (!res.success) {
+        toastError("Delivery Failed", res.error || "Could not mark order delivered.");
+        await refreshTickets();
+        return;
+      }
+      success("Order Delivered", "Marked delivered/served and synced with Guest & Orders.");
+      void refreshTickets();
+    } catch (err: unknown) {
+      toastError("Error", err instanceof Error ? err.message : "Action failed");
+      await refreshTickets();
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -1222,6 +1292,11 @@ function KitchenKdsContent() {
                       <span>
                         Fired: {firedDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                       </span>
+                      {t.assigned_to_name && (
+                        <span className="font-semibold text-emerald-500">
+                          Runner: {t.assigned_to_name}
+                        </span>
+                      )}
                       {completedDate && (
                         <span>
                           Completed: {completedDate.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
@@ -1277,6 +1352,9 @@ function KitchenKdsContent() {
               onRequeueItem={handleRequeueItem}
               onRemakeItem={(item) => setRemakeTargetItem(item)}
               onChangePriority={handleChangePriority}
+              staffOptions={deliveryStaff}
+              onAssignRunner={handleAssignRunner}
+              onDeliverOrder={handleDeliverOrder}
               disabled={isSubmitting}
             />
           ))}
