@@ -13,15 +13,19 @@ import {
   Sparkles,
   Phone,
   Mail,
-  FileText,
-  Clock,
-  X,
   Loader2,
 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/toast";
+import { StayOccupantsEditor } from "./stay-occupants-editor";
+import {
+  formatAadhaarInput,
+  validateOccupantsForCheckIn,
+  type GuestDocumentType,
+  type StayOccupantDraft,
+} from "@/lib/front-desk/guest-ids";
 import {
   assignRoomAndCheckInGuestAction,
   getDirectAssignmentOptionsAction,
@@ -70,15 +74,21 @@ export function DirectRoomAssignmentModal({
   const [lastName, setLastName] = useState("");
   const [phone, setPhone] = useState("");
   const [email, setEmail] = useState("");
-  const [idDocType, setIdDocType] = useState("NATIONAL_ID");
-  const [idDocNumber, setIdDocNumber] = useState("");
+  const [occupants, setOccupants] = useState<StayOccupantDraft[]>([
+    {
+      fullName: "",
+      guestRole: "PRIMARY",
+      idDocumentType: "AADHAAR",
+      idDocumentNumber: "",
+    },
+  ]);
 
   // Room & Stay Details
   const [selectedRoomId, setSelectedRoomId] = useState<string>(defaultRoomId || "");
-  const [checkInDate, setCheckInDate] = useState(
+  const [checkInDate, setCheckInDate] = useState(() =>
     new Date().toISOString().split("T")[0]
   );
-  const [checkOutDate, setCheckOutDate] = useState(
+  const [checkOutDate, setCheckOutDate] = useState(() =>
     new Date(Date.now() + 86400000).toISOString().split("T")[0]
   );
   const [ratePerNight, setRatePerNight] = useState<number>(0);
@@ -173,6 +183,18 @@ export function DirectRoomAssignmentModal({
       return;
     }
 
+    const occValidation = validateOccupantsForCheckIn(occupants, {
+      requireMinimumOneId: true,
+    });
+    if (!occValidation.valid) {
+      toastError("ID Required for Check-In", occValidation.error || "Minimum 1 guest Aadhaar or Gov ID is required.");
+      return;
+    }
+
+    const primaryOcc =
+      occValidation.normalizedOccupants.find((o) => o.guestRole === "PRIMARY") ||
+      occValidation.normalizedOccupants[0];
+
     try {
       setSubmitting(true);
 
@@ -184,14 +206,15 @@ export function DirectRoomAssignmentModal({
         lastName: guestMode === "NEW_GUEST" ? lastName.trim() : undefined,
         phone: guestMode === "NEW_GUEST" ? phone.trim() : undefined,
         email: guestMode === "NEW_GUEST" ? email.trim() : undefined,
-        idDocumentType: guestMode === "NEW_GUEST" ? idDocType : undefined,
-        idDocumentNumber: guestMode === "NEW_GUEST" ? idDocNumber.trim() : undefined,
+        idDocumentType: primaryOcc?.idDocumentType || "AADHAAR",
+        idDocumentNumber: primaryOcc?.idDocumentNumber || undefined,
         checkInDate,
         checkOutDate,
         ratePerNight: Number(ratePerNight) || 0,
         adults: Number(adults) || 1,
         children: Number(children) || 0,
         notes: notes.trim() || undefined,
+        occupants: occValidation.normalizedOccupants,
       });
 
       if (!res.success || !res.data) {
@@ -230,8 +253,44 @@ export function DirectRoomAssignmentModal({
     setLastName("");
     setPhone("");
     setEmail("");
+    setOccupants([
+      {
+        fullName: "",
+        guestRole: "PRIMARY",
+        idDocumentType: "AADHAAR",
+        idDocumentNumber: "",
+      },
+    ]);
     setNotes("");
     onClose();
+  };
+
+  const syncPrimaryNewGuestName = (nextFirst: string, nextLast: string) => {
+    const combined = `${nextFirst} ${nextLast}`.trim();
+    setOccupants((prev) =>
+      prev.map((occ, idx) => (idx === 0 ? { ...occ, fullName: combined } : occ))
+    );
+  };
+
+  const handleSelectExistingGuest = (g: DirectAssignmentGuestOption) => {
+    setSelectedGuestId(g.id);
+    const fullName = `${g.first_name} ${g.last_name || ""}`.trim();
+    const docType = (g.id_document_type as GuestDocumentType) || "AADHAAR";
+    const docNum = g.id_document_number || "";
+    setOccupants((prev) => {
+      const companions = prev.slice(1);
+      return [
+        {
+          guestId: g.id,
+          fullName,
+          guestRole: "PRIMARY",
+          phone: g.phone || undefined,
+          idDocumentType: docType,
+          idDocumentNumber: docType === "AADHAAR" ? formatAadhaarInput(docNum) : docNum,
+        },
+        ...companions,
+      ];
+    });
   };
 
   return (
@@ -334,7 +393,10 @@ export function DirectRoomAssignmentModal({
                     required
                     placeholder="e.g. John"
                     value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
+                    onChange={(e) => {
+                      setFirstName(e.target.value);
+                      syncPrimaryNewGuestName(e.target.value, lastName);
+                    }}
                     className="h-9 text-xs"
                   />
                 </div>
@@ -346,7 +408,10 @@ export function DirectRoomAssignmentModal({
                   <Input
                     placeholder="e.g. Doe"
                     value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
+                    onChange={(e) => {
+                      setLastName(e.target.value);
+                      syncPrimaryNewGuestName(firstName, e.target.value);
+                    }}
                     className="h-9 text-xs"
                   />
                 </div>
@@ -375,34 +440,6 @@ export function DirectRoomAssignmentModal({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="h-9 text-xs"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-muted-foreground">
-                    ID Document Type
-                  </label>
-                  <select
-                    value={idDocType}
-                    onChange={(e) => setIdDocType(e.target.value)}
-                    className="w-full h-9 rounded-lg border border-border bg-card px-3 text-xs text-foreground focus:outline-hidden focus:ring-1 focus:ring-amber-500"
-                  >
-                    <option value="NATIONAL_ID">Aadhaar / National ID</option>
-                    <option value="PASSPORT">Passport</option>
-                    <option value="DRIVERS_LICENSE">Driving License</option>
-                    <option value="OTHER">Voter ID / Other</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1">
-                  <label className="text-[11px] font-semibold text-muted-foreground">
-                    ID Document Number
-                  </label>
-                  <Input
-                    placeholder="e.g. XXXX-XXXX-XXXX"
-                    value={idDocNumber}
-                    onChange={(e) => setIdDocNumber(e.target.value)}
-                    className="h-9 text-xs font-mono"
                   />
                 </div>
               </div>
@@ -436,7 +473,7 @@ export function DirectRoomAssignmentModal({
                       <button
                         key={g.id}
                         type="button"
-                        onClick={() => setSelectedGuestId(g.id)}
+                        onClick={() => handleSelectExistingGuest(g)}
                         className={`w-full text-left p-2.5 rounded-lg text-xs transition flex items-center justify-between ${
                           isSelected
                             ? "bg-amber-500/15 border border-amber-500/30 text-amber-500 font-bold"
@@ -601,6 +638,18 @@ export function DirectRoomAssignmentModal({
                 className="h-9 text-xs"
               />
             </div>
+          </div>
+
+          {/* All Guests Aadhaar / Gov ID Verification */}
+          <div className="p-4 rounded-2xl bg-card border border-border">
+            <StayOccupantsEditor
+              occupants={occupants}
+              onChange={setOccupants}
+              totalPartySize={(Number(adults) || 1) + (Number(children) || 0)}
+              disabled={submitting}
+              compact
+              lockPrimaryName={guestMode === "NEW_GUEST"}
+            />
           </div>
 
           {/* Action Buttons */}

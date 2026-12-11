@@ -12,6 +12,7 @@ import {
   ExternalLink,
   BedDouble,
   Phone,
+  ShieldCheck,
 } from "lucide-react";
 
 interface InHouseTableProps {
@@ -119,6 +120,31 @@ export function InHouseTable({
                     {stay.children > 0 && (
                       <div className="text-[10px] text-[var(--foreground-muted)]">{stay.children} child</div>
                     )}
+                    {(() => {
+                      const expectedOccupants = Math.max(
+                        stay.occupantCount ?? 0,
+                        stay.adults + stay.children,
+                        1
+                      );
+                      const verifiedCount = stay.idVerifiedCount ?? 0;
+                      const allDone = verifiedCount >= expectedOccupants;
+                      return (
+                        <Link
+                          href={`/front-desk/stays/${stay.stayId}`}
+                          className={`mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
+                            verifiedCount === 0
+                              ? "bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
+                              : allDone
+                              ? "bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25"
+                              : "bg-sky-500/15 text-sky-300 hover:bg-sky-500/25"
+                          }`}
+                          title="Manage Aadhaar / guest IDs for this room"
+                        >
+                          <ShieldCheck className="w-3 h-3" />
+                          {verifiedCount}/{expectedOccupants} IDs
+                        </Link>
+                      );
+                    })()}
                   </td>
 
                   {/* Status */}

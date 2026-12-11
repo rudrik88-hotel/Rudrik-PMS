@@ -10,8 +10,18 @@ import type { Stay } from "@/lib/front-desk/types";
 import { StayStatusBadge } from "@/components/front-desk/stay-status-badge";
 import { CheckOutModal } from "@/components/front-desk/check-out-modal";
 import { ReassignStayRoomModal } from "@/components/front-desk/reassign-stay-room-modal";
+import { StayOccupantsEditor } from "@/components/front-desk/stay-occupants-editor";
+import { updateStayOccupantsAction } from "@/lib/front-desk/actions";
+import {
+  formatAadhaarInput,
+  formatGuestIdForDisplay,
+  getIdTypeLabel,
+  type GuestDocumentType,
+  type StayOccupantDraft,
+} from "@/lib/front-desk/guest-ids";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { LoadingState, ErrorState } from "@/components/ui/states";
 import {
   ArrowLeft,
@@ -24,7 +34,12 @@ import {
   Clock,
   ExternalLink,
   ShieldCheck,
-  Receipt,
+  CreditCard,
+  Eye,
+  EyeOff,
+  Pencil,
+  Save,
+  X,
 } from "lucide-react";
 
 export default function StayDetailPage() {
@@ -32,6 +47,7 @@ export default function StayDetailPage() {
   const stayId = params?.stayId as string;
 
   const { currentProperty, loading: authLoading } = useAuth();
+  const { success, error: toastError } = useToast();
   const supabase = React.useMemo(() => createClient(), []);
   const activePropertyId = currentProperty?.property_id;
 
@@ -39,9 +55,13 @@ export default function StayDetailPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [stay, setStay] = React.useState<Stay | null>(null);
 
-  // Modals
+  // Modals & IDs editing
   const [showCheckOut, setShowCheckOut] = React.useState(false);
   const [showReassign, setShowReassign] = React.useState(false);
+  const [editingIds, setEditingIds] = React.useState(false);
+  const [savingIds, setSavingIds] = React.useState(false);
+  const [showFullIds, setShowFullIds] = React.useState(false);
+  const [occupantDrafts, setOccupantDrafts] = React.useState<StayOccupantDraft[]>([]);
 
   const loadStay = React.useCallback(async () => {
     if (!activePropertyId || !stayId) return;
@@ -102,6 +122,67 @@ export default function StayDetailPage() {
 
   const guest = stay.guest;
   const guestName = guest ? `${guest.first_name} ${guest.last_name}`.trim() : "Guest";
+
+  const stayGuestsList = stay.stay_guests && stay.stay_guests.length > 0
+    ? stay.stay_guests
+    : [
+        {
+          id: `fallback-${stay.id}`,
+          property_id: stay.property_id,
+          stay_id: stay.id,
+          guest_id: stay.guest_id,
+          full_name: guestName,
+          guest_role: "PRIMARY" as const,
+          phone: guest?.phone || null,
+          id_document_type: guest?.id_document_type || "AADHAAR",
+          id_document_number: guest?.id_document_number || null,
+          verified_at: null,
+          created_at: stay.created_at,
+          updated_at: stay.updated_at,
+        },
+      ];
+
+  const handleStartEditingIds = () => {
+    setOccupantDrafts(
+      stayGuestsList.map((sg, idx) => {
+        const docType = (sg.id_document_type as GuestDocumentType) || "AADHAAR";
+        const rawNum = sg.id_document_number || "";
+        return {
+          id: sg.id,
+          guestId: sg.guest_id || (idx === 0 ? stay.guest_id : null),
+          fullName: sg.full_name,
+          guestRole: sg.guest_role || (idx === 0 ? "PRIMARY" : "COMPANION"),
+          phone: sg.phone || undefined,
+          idDocumentType: docType,
+          idDocumentNumber: docType === "AADHAAR" ? formatAadhaarInput(rawNum) : rawNum,
+        };
+      })
+    );
+    setEditingIds(true);
+  };
+
+  const handleSaveOccupantIds = async () => {
+    if (!activePropertyId) return;
+    setSavingIds(true);
+    const res = await updateStayOccupantsAction({
+      propertyId: activePropertyId,
+      stayId: stay.id,
+      occupants: occupantDrafts,
+    });
+    setSavingIds(false);
+
+    if (!res.success) {
+      toastError("Could Not Save Guest IDs", res.error || "Please verify the entered IDs.");
+      return;
+    }
+
+    success(
+      "Guest IDs Updated",
+      `${res.data?.verifiedCount || 0} of ${res.data?.occupantCount || 0} room guests have verified IDs.`
+    );
+    setEditingIds(false);
+    void loadStay();
+  };
 
   const checkInFormatted = stay.actual_check_in_at
     ? new Date(stay.actual_check_in_at).toLocaleString("en-US", {
@@ -269,15 +350,150 @@ export default function StayDetailPage() {
             </div>
           </div>
 
-          {/* Card 3: Upcoming Modules Integration Placeholders */}
-          <div className="bg-white border border-dashed border-slate-300 rounded-[var(--radius-lg)] p-5 text-xs text-slate-500 space-y-3">
-            <div className="flex items-center gap-2 text-slate-700 font-semibold">
-              <Receipt className="h-4 w-4 text-slate-400" />
-              <span>Guest Folio & Room Charges (Phase 16 Preview)</span>
+          {/* Card 3: Room Occupants & Aadhaar / Gov ID Verification */}
+          <div className="bg-white border border-[var(--border)] rounded-[var(--radius-lg)] p-5 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--border)]">
+              <div className="flex items-center gap-2">
+                <CreditCard className="h-4 w-4 text-[#881326]" />
+                <div>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    Room Occupants &amp; Aadhaar / ID Verification
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Staff can add or update companion guests&apos; Aadhaar numbers anytime during the stay.
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {!editingIds && (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowFullIds((prev) => !prev)}
+                      className="h-8 text-xs gap-1 text-slate-600"
+                    >
+                      {showFullIds ? (
+                        <>
+                          <EyeOff className="h-3.5 w-3.5" />
+                          Mask IDs
+                        </>
+                      ) : (
+                        <>
+                          <Eye className="h-3.5 w-3.5" />
+                          Show Full IDs
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleStartEditingIds}
+                      className="h-8 text-xs gap-1.5"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                      Add / Edit Guest IDs
+                    </Button>
+                  </>
+                )}
+              </div>
             </div>
-            <p className="text-[11px] leading-relaxed">
-              Real-time room charges, restaurant POS postings, tax compliance, and guest invoice folios will integrate seamlessly here in Phase 16 (Billing, Payments & Folios).
-            </p>
+
+            {editingIds ? (
+              <div className="space-y-4">
+                <StayOccupantsEditor
+                  occupants={occupantDrafts}
+                  onChange={setOccupantDrafts}
+                  totalPartySize={(stay.adults || 1) + (stay.children || 0)}
+                  disabled={savingIds}
+                  helperNote={
+                    stay.status === "CHECKED_IN"
+                      ? "At least 1 guest ID must remain verified while checked in. Add all remaining companions here."
+                      : "Update guest Aadhaar or government ID details for this stay record."
+                  }
+                />
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditingIds(false)}
+                    disabled={savingIds}
+                    className="gap-1"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    size="sm"
+                    onClick={() => void handleSaveOccupantIds()}
+                    loading={savingIds}
+                    className="gap-1.5"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    Save Guest IDs
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 overflow-hidden">
+                {stayGuestsList.map((sg) => {
+                  const hasId = Boolean(sg.id_document_number?.trim());
+                  return (
+                    <div
+                      key={sg.id}
+                      className="p-3.5 bg-slate-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+                    >
+                      <div className="space-y-0.5">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-slate-900">{sg.full_name}</span>
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-200/80 text-slate-700">
+                            {sg.guest_role === "PRIMARY"
+                              ? "Primary"
+                              : sg.guest_role === "CHILD"
+                              ? "Child"
+                              : "Companion"}
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-slate-500">
+                          {getIdTypeLabel(sg.id_document_type)}
+                        </p>
+                      </div>
+
+                      <div className="flex items-center gap-2.5 sm:text-right">
+                        <span
+                          className={`font-mono font-bold ${
+                            hasId ? "text-slate-900" : "text-amber-700 italic font-sans font-normal"
+                          }`}
+                        >
+                          {hasId
+                            ? formatGuestIdForDisplay(
+                                sg.id_document_type,
+                                sg.id_document_number,
+                                !showFullIds
+                              )
+                            : "Pending ID"}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                            hasId
+                              ? "bg-emerald-500/10 text-emerald-700 border-emerald-500/30"
+                              : "bg-amber-500/10 text-amber-700 border-amber-500/30"
+                          }`}
+                        >
+                          {hasId ? "Verified" : "Add Later"}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 

@@ -8,6 +8,11 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { hasFrontDeskPermission, FrontDeskPermission } from "./permissions";
 import { CheckInInput, CheckOutInput, NoShowInput } from "./types";
+import {
+  normalizeGuestIdNumber,
+  validateOccupantsForCheckIn,
+  type StayOccupantDraft,
+} from "./guest-ids";
 import { syncAiosellInventoryNonBlocking } from "@/lib/integrations/aiosell/sync";
 import {
   fetchEffectiveRatesForDate,
@@ -93,6 +98,63 @@ async function authenticateFrontDeskSession(
   };
 }
 
+type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
+
+async function syncStayOccupants(
+  supabase: ServerSupabase,
+  params: {
+    propertyId: string;
+    stayId: string;
+    primaryGuestId: string;
+    occupants: StayOccupantDraft[];
+    userId: string;
+  }
+) {
+  const { propertyId, stayId, primaryGuestId, occupants, userId } = params;
+  const nowIso = new Date().toISOString();
+
+  await supabase.from("stay_guests").delete().eq("stay_id", stayId).eq("property_id", propertyId);
+
+  const rowsToInsert = occupants.map((occ, idx) => {
+    const isPrimary = occ.guestRole === "PRIMARY" || idx === 0;
+    const normalizedNum = normalizeGuestIdNumber(occ.idDocumentType, occ.idDocumentNumber);
+    return {
+      property_id: propertyId,
+      stay_id: stayId,
+      guest_id: isPrimary ? primaryGuestId : occ.guestId || null,
+      full_name: occ.fullName.trim(),
+      guest_role: isPrimary ? "PRIMARY" : occ.guestRole || "COMPANION",
+      phone: occ.phone?.trim() || null,
+      id_document_type: normalizedNum ? occ.idDocumentType || "AADHAAR" : occ.idDocumentType || null,
+      id_document_number: normalizedNum || null,
+      verified_at: normalizedNum ? nowIso : null,
+      created_by: userId,
+      updated_by: userId,
+    };
+  });
+
+  if (rowsToInsert.length > 0) {
+    const { error: insertErr } = await supabase.from("stay_guests").insert(rowsToInsert);
+    if (insertErr) {
+      throw new Error(`Failed to save stay guest IDs: ${insertErr.message}`);
+    }
+  }
+
+  const primaryEntry = rowsToInsert.find((r) => r.guest_role === "PRIMARY");
+  if (primaryEntry?.id_document_number && primaryGuestId) {
+    await supabase
+      .from("guests")
+      .update({
+        id_document_type: primaryEntry.id_document_type || "AADHAAR",
+        id_document_number: primaryEntry.id_document_number,
+        updated_at: nowIso,
+        updated_by: userId,
+      })
+      .eq("id", primaryGuestId)
+      .eq("property_id", propertyId);
+  }
+}
+
 /**
  * Check In a guest into an assigned room
  */
@@ -107,6 +169,54 @@ export async function checkInStayAction(
   const supabase = await createClient();
 
   try {
+    let normalizedOccupants: StayOccupantDraft[] | null = null;
+
+    if (Array.isArray(input.occupants) && input.occupants.length > 0) {
+      const validation = validateOccupantsForCheckIn(input.occupants, {
+        requireMinimumOneId: true,
+      });
+      if (!validation.valid) {
+        return { success: false, error: validation.error };
+      }
+      normalizedOccupants = validation.normalizedOccupants;
+    } else {
+      // Require saved ID on primary guest if caller omitted occupants payload
+      const { data: resRoom } = await supabase
+        .from("reservation_rooms")
+        .select("reservation:reservations(primary_guest_id, primary_guest:guests(id, first_name, last_name, id_document_type, id_document_number))")
+        .eq("id", input.reservationRoomId)
+        .eq("property_id", input.propertyId)
+        .maybeSingle();
+
+      const reservation = resRoom?.reservation as unknown as {
+        primary_guest_id?: string;
+        primary_guest?: {
+          id: string;
+          first_name: string;
+          last_name: string;
+          id_document_type?: string | null;
+          id_document_number?: string | null;
+        } | null;
+      } | null;
+
+      const pg = reservation?.primary_guest;
+      if (!pg?.id_document_number?.trim()) {
+        return {
+          success: false,
+          error: "Minimum one guest Aadhaar or Gov ID is required before completing check-in.",
+        };
+      }
+      normalizedOccupants = [
+        {
+          guestId: pg.id,
+          fullName: `${pg.first_name || ""} ${pg.last_name || ""}`.trim() || "Primary Guest",
+          guestRole: "PRIMARY",
+          idDocumentType: (pg.id_document_type as StayOccupantDraft["idDocumentType"]) || "AADHAAR",
+          idDocumentNumber: pg.id_document_number,
+        },
+      ];
+    }
+
     const { data, error } = await supabase.rpc("check_in_reservation_room", {
       p_reservation_room_id: input.reservationRoomId,
       p_room_id: input.roomId,
@@ -123,13 +233,24 @@ export async function checkInStayAction(
       return { success: false, error: error.message };
     }
 
-    const stayRecord = data as { id?: string } | null;
+    const stayRecord = data as { id?: string; guest_id?: string } | null;
+
+    if (stayRecord?.id && normalizedOccupants && normalizedOccupants.length > 0) {
+      await syncStayOccupants(supabase, {
+        propertyId: input.propertyId,
+        stayId: stayRecord.id,
+        primaryGuestId: stayRecord.guest_id || "",
+        occupants: normalizedOccupants,
+        userId: authRes.auth!.userId,
+      });
+    }
 
     revalidatePath("/front-desk");
     revalidatePath("/bookings");
     revalidatePath("/dashboard");
     revalidatePath("/rooms");
     revalidatePath("/inventory");
+    revalidatePath("/guests");
 
     return {
       success: true,
@@ -346,6 +467,7 @@ export interface DirectRoomAssignmentInput {
   adults?: number;
   children?: number;
   notes?: string | null;
+  occupants?: StayOccupantDraft[];
 }
 
 /**
@@ -375,6 +497,58 @@ export async function assignRoomAndCheckInGuestAction(
   const supabase = await createClient();
 
   try {
+    let normalizedOccupants: StayOccupantDraft[] = [];
+    if (Array.isArray(input.occupants) && input.occupants.length > 0) {
+      const validation = validateOccupantsForCheckIn(input.occupants, {
+        requireMinimumOneId: true,
+      });
+      if (!validation.valid) {
+        return { success: false, error: validation.error };
+      }
+      normalizedOccupants = validation.normalizedOccupants;
+    } else {
+      let existingIdNum = normalizeGuestIdNumber(input.idDocumentType, input.idDocumentNumber || "");
+      let existingIdType = input.idDocumentType || "AADHAAR";
+      let resolvedName = `${input.firstName || ""} ${input.lastName || ""}`.trim();
+
+      if (!existingIdNum && input.guestId) {
+        const { data: gRow } = await supabase
+          .from("guests")
+          .select("first_name, last_name, id_document_type, id_document_number")
+          .eq("id", input.guestId)
+          .eq("property_id", input.propertyId)
+          .maybeSingle();
+        if (gRow) {
+          resolvedName = resolvedName || `${gRow.first_name} ${gRow.last_name || ""}`.trim();
+          existingIdType = gRow.id_document_type || "AADHAAR";
+          existingIdNum = gRow.id_document_number || "";
+        }
+      }
+
+      const fallbackValidation = validateOccupantsForCheckIn(
+        [
+          {
+            guestId: input.guestId || undefined,
+            fullName: resolvedName || "Primary Guest",
+            guestRole: "PRIMARY",
+            phone: input.phone || undefined,
+            idDocumentType: existingIdType as StayOccupantDraft["idDocumentType"],
+            idDocumentNumber: existingIdNum,
+          },
+        ],
+        { requireMinimumOneId: true }
+      );
+      if (!fallbackValidation.valid) {
+        return { success: false, error: fallbackValidation.error };
+      }
+      normalizedOccupants = fallbackValidation.normalizedOccupants;
+    }
+
+    const primaryOcc =
+      normalizedOccupants.find((o) => o.guestRole === "PRIMARY") || normalizedOccupants[0];
+    const primaryIdType = primaryOcc?.idDocumentNumber ? primaryOcc.idDocumentType : input.idDocumentType || null;
+    const primaryIdNumber = primaryOcc?.idDocumentNumber || normalizeGuestIdNumber(input.idDocumentType, input.idDocumentNumber || "") || null;
+
     const { data, error } = await supabase.rpc("assign_room_and_check_in_guest", {
       p_property_id: input.propertyId,
       p_room_id: input.roomId,
@@ -383,15 +557,14 @@ export async function assignRoomAndCheckInGuestAction(
       p_last_name: input.lastName || null,
       p_phone: input.phone || null,
       p_email: input.email || null,
-      p_id_document_type: input.idDocumentType || null,
-      p_id_document_number: input.idDocumentNumber || null,
+      p_id_document_type: primaryIdType,
+      p_id_document_number: primaryIdNumber,
       p_check_in_date: input.checkInDate || new Date().toISOString().split("T")[0],
       p_check_out_date: input.checkOutDate || undefined,
       p_rate_per_night: input.ratePerNight || 0,
       p_adults: input.adults || 1,
       p_children: input.children || 0,
       p_notes: input.notes || null,
-      p_performed_by: authRes.auth?.userId || null,
     });
 
     if (error) {
@@ -401,6 +574,18 @@ export async function assignRoomAndCheckInGuestAction(
     if (!data?.success) {
       return { success: false, error: data?.message || "Failed to assign room and check in guest." };
     }
+
+    if (data.stay_id && normalizedOccupants.length > 0) {
+      await syncStayOccupants(supabase, {
+        propertyId: input.propertyId,
+        stayId: data.stay_id,
+        primaryGuestId: data.guest_id,
+        occupants: normalizedOccupants,
+        userId: authRes.auth!.userId,
+      });
+    }
+
+    directAssignmentOptionsCache.delete(input.propertyId);
 
     revalidatePath("/front-desk");
     revalidatePath("/dashboard");
@@ -420,6 +605,64 @@ export async function assignRoomAndCheckInGuestAction(
     return { success: true, data };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Failed to assign room and check in guest";
+    return { success: false, error: msg };
+  }
+}
+
+export async function updateStayOccupantsAction(params: {
+  propertyId: string;
+  stayId: string;
+  occupants: StayOccupantDraft[];
+}): Promise<ActionResponse<{ verifiedCount: number; occupantCount: number }>> {
+  const authRes = await authenticateFrontDeskSession(params.propertyId, "CHECK_IN");
+  if (authRes.error) {
+    return { success: false, error: authRes.error };
+  }
+
+  const supabase = await createClient();
+
+  try {
+    const { data: stay, error: stayErr } = await supabase
+      .from("stays")
+      .select("id, guest_id, status")
+      .eq("id", params.stayId)
+      .eq("property_id", params.propertyId)
+      .maybeSingle();
+
+    if (stayErr || !stay) {
+      return { success: false, error: "Stay record not found." };
+    }
+
+    const validation = validateOccupantsForCheckIn(params.occupants, {
+      requireMinimumOneId: stay.status === "CHECKED_IN",
+    });
+
+    if (!validation.valid) {
+      return { success: false, error: validation.error };
+    }
+
+    await syncStayOccupants(supabase, {
+      propertyId: params.propertyId,
+      stayId: params.stayId,
+      primaryGuestId: stay.guest_id,
+      occupants: validation.normalizedOccupants,
+      userId: authRes.auth!.userId,
+    });
+
+    directAssignmentOptionsCache.delete(params.propertyId);
+    revalidatePath(`/front-desk/stays/${params.stayId}`);
+    revalidatePath("/front-desk");
+    revalidatePath("/guests");
+
+    return {
+      success: true,
+      data: {
+        verifiedCount: validation.verifiedCount,
+        occupantCount: validation.normalizedOccupants.length,
+      },
+    };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Failed to save guest IDs";
     return { success: false, error: msg };
   }
 }
@@ -448,6 +691,8 @@ export interface DirectAssignmentGuestOption {
   last_name?: string | null;
   phone?: string | null;
   email?: string | null;
+  id_document_type?: string | null;
+  id_document_number?: string | null;
 }
 
 const directAssignmentOptionsCache = new Map<
@@ -509,7 +754,7 @@ export async function getDirectAssignmentOptionsAction(
 
       supabase
         .from("guests")
-        .select("id, first_name, last_name, phone, email")
+        .select("id, first_name, last_name, phone, email, id_document_type, id_document_number")
         .eq("property_id", propertyId)
         .order("created_at", { ascending: false })
         .limit(100),
@@ -574,12 +819,16 @@ export async function getDirectAssignmentOptionsAction(
       last_name?: string | null;
       phone?: string | null;
       email?: string | null;
+      id_document_type?: string | null;
+      id_document_number?: string | null;
     }>) || []).map((g) => ({
       id: g.id,
       first_name: g.first_name,
       last_name: g.last_name,
       phone: g.phone,
       email: g.email,
+      id_document_type: g.id_document_type,
+      id_document_number: g.id_document_number,
     }));
 
     const resultData = { rooms, guests };

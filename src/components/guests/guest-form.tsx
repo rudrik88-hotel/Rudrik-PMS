@@ -497,9 +497,11 @@ export function GuestForm({
               className="w-full text-xs h-9 rounded-[var(--radius-md)] border border-[var(--border)] px-3 bg-white"
             >
               <option value="">None / Not Provided</option>
+              <option value="AADHAAR">Aadhaar Card (12-digit)</option>
               <option value="PASSPORT">Passport</option>
               <option value="DRIVERS_LICENSE">Driver&apos;s License</option>
-              <option value="NATIONAL_ID">National ID / Aadhaar</option>
+              <option value="VOTER_ID">Voter ID (EPIC)</option>
+              <option value="NATIONAL_ID">National ID</option>
               <option value="OTHER">Other Official ID</option>
             </select>
           </div>

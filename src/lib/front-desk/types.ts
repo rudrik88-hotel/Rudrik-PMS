@@ -2,6 +2,8 @@
 // STAYHUB FRONT DESK & STAY LIFECYCLE TYPES (Phase 8)
 // ============================================================
 
+import type { StayOccupantDraft } from "./guest-ids";
+
 export type StayStatus =
   | "EXPECTED"
   | "CHECKED_IN"
@@ -17,6 +19,23 @@ export interface StayGuestSummary {
   phone: string | null;
   country_code: string | null;
   nationality: string | null;
+  id_document_type?: string | null;
+  id_document_number?: string | null;
+}
+
+export interface StayGuestRecord {
+  id: string;
+  property_id: string;
+  stay_id: string;
+  guest_id?: string | null;
+  full_name: string;
+  guest_role: "PRIMARY" | "COMPANION" | "CHILD";
+  phone?: string | null;
+  id_document_type?: string | null;
+  id_document_number?: string | null;
+  verified_at?: string | null;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface StayRoomSummary {
@@ -68,6 +87,7 @@ export interface Stay {
   guest?: StayGuestSummary;
   room?: StayRoomSummary;
   reservation?: StayReservationSummary;
+  stay_guests?: StayGuestRecord[];
 }
 
 export interface FrontDeskKPIStats {
@@ -89,6 +109,8 @@ export interface ArrivalRecord {
   guestName: string;
   guestEmail: string | null;
   guestPhone: string | null;
+  guestIdDocumentType?: string | null;
+  guestIdDocumentNumber?: string | null;
   roomTypeId: string;
   roomTypeName: string;
   roomTypeCode: string;
@@ -122,6 +144,8 @@ export interface DepartureRecord {
   children: number;
   status: StayStatus;
   notes: string | null;
+  idVerifiedCount?: number;
+  occupantCount?: number;
 }
 
 export interface InHouseRecord {
@@ -140,6 +164,8 @@ export interface InHouseRecord {
   children: number;
   status: StayStatus;
   notes: string | null;
+  idVerifiedCount?: number;
+  occupantCount?: number;
 }
 
 export interface RoomAttentionRecord {
@@ -160,6 +186,7 @@ export interface CheckInInput {
   children?: number;
   notes?: string;
   isEarly?: boolean;
+  occupants?: StayOccupantDraft[];
 }
 
 export interface CheckOutInput {

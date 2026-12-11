@@ -4,7 +4,13 @@
 
 export type GuestStatus = "ACTIVE" | "INACTIVE" | "BLOCKED";
 
-export type IDDocumentType = "PASSPORT" | "DRIVERS_LICENSE" | "NATIONAL_ID" | "OTHER";
+export type IDDocumentType =
+  | "AADHAAR"
+  | "PASSPORT"
+  | "DRIVERS_LICENSE"
+  | "NATIONAL_ID"
+  | "VOTER_ID"
+  | "OTHER";
 
 export type PreferenceType =
   | "ROOM"

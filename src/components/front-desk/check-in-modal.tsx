@@ -7,6 +7,13 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { checkInStayAction } from "@/lib/front-desk/actions";
 import { getAvailableRooms } from "@/lib/bookings/queries";
 import { createClient } from "@/lib/supabase/client";
+import { StayOccupantsEditor } from "./stay-occupants-editor";
+import {
+  formatAadhaarInput,
+  validateOccupantsForCheckIn,
+  type GuestDocumentType,
+  type StayOccupantDraft,
+} from "@/lib/front-desk/guest-ids";
 import type { ArrivalRecord } from "@/lib/front-desk/types";
 import { AlertCircle, CheckCircle2, UserCheck, AlertTriangle, BedDouble, Calendar } from "lucide-react";
 
@@ -30,6 +37,7 @@ export function CheckInModal({
   const [roomId, setRoomId] = React.useState<string>("");
   const [adults, setAdults] = React.useState<number>(1);
   const [children, setChildren] = React.useState<number>(0);
+  const [occupants, setOccupants] = React.useState<StayOccupantDraft[]>([]);
   const [notes, setNotes] = React.useState<string>("");
   const [isEarly, setIsEarly] = React.useState<boolean>(false);
   const [authorizeEarly, setAuthorizeEarly] = React.useState<boolean>(false);
@@ -77,6 +85,19 @@ export function CheckInModal({
         setRoomId("");
         setAdults(arrival.adults || 1);
         setChildren(arrival.children || 0);
+        const savedType = (arrival.guestIdDocumentType as GuestDocumentType) || "AADHAAR";
+        const savedNum = arrival.guestIdDocumentNumber || "";
+        setOccupants([
+          {
+            guestId: arrival.guestId,
+            fullName: arrival.guestName || "Primary Guest",
+            guestRole: "PRIMARY",
+            phone: arrival.guestPhone || undefined,
+            idDocumentType: savedType,
+            idDocumentNumber:
+              savedType === "AADHAAR" ? formatAadhaarInput(savedNum) : savedNum,
+          },
+        ]);
         setNotes("");
         setError(null);
         setAuthorizeEarly(false);
@@ -107,6 +128,14 @@ export function CheckInModal({
       return;
     }
 
+    const occValidation = validateOccupantsForCheckIn(occupants, {
+      requireMinimumOneId: true,
+    });
+    if (!occValidation.valid) {
+      setError(occValidation.error || "Minimum one guest Aadhaar / Gov ID is required.");
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -118,6 +147,7 @@ export function CheckInModal({
       children: Number(children) || 0,
       notes: notes.trim() || undefined,
       isEarly: isEarly && authorizeEarly,
+      occupants: occValidation.normalizedOccupants,
     });
 
     setSubmitting(false);
@@ -142,7 +172,7 @@ export function CheckInModal({
       open={open}
       onClose={onClose}
       title="Front Desk Check-In"
-      size="md"
+      size="lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4 pt-1">
         {/* Guest Identity & Booking Summary Card */}
@@ -260,6 +290,18 @@ export function CheckInModal({
               onChange={(e) => setChildren(parseInt(e.target.value, 10) || 0)}
             />
           </div>
+        </div>
+
+        {/* All Guests Aadhaar / Gov ID Verification */}
+        <div className="p-3.5 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--background)]">
+          <StayOccupantsEditor
+            occupants={occupants}
+            onChange={setOccupants}
+            totalPartySize={(Number(adults) || 1) + (Number(children) || 0)}
+            disabled={submitting}
+            compact
+            lockPrimaryName
+          />
         </div>
 
         {/* Check-In Notes */}

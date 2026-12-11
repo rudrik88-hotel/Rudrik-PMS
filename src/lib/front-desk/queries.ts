@@ -153,7 +153,7 @@ export async function fetchTodayArrivals(
         status,
         booking_source,
         special_requests,
-        primary_guest:guests(id, first_name, last_name, email, phone)
+        primary_guest:guests(id, first_name, last_name, email, phone, id_document_type, id_document_number)
       ),
       stays(id, status)
     `)
@@ -184,7 +184,15 @@ export async function fetchTodayArrivals(
       status: "CONFIRMED" | "PENDING" | "CANCELLED" | "NO_SHOW" | "COMPLETED";
       booking_source: string;
       special_requests: string | null;
-      primary_guest?: { id: string; first_name: string; last_name: string; email: string | null; phone: string | null };
+      primary_guest?: {
+        id: string;
+        first_name: string;
+        last_name: string;
+        email: string | null;
+        phone: string | null;
+        id_document_type?: string | null;
+        id_document_number?: string | null;
+      };
     };
     stays?: Array<{ id: string; status: string }>;
   }
@@ -217,6 +225,8 @@ export async function fetchTodayArrivals(
         guestName,
         guestEmail: g?.email || null,
         guestPhone: g?.phone || null,
+        guestIdDocumentType: g?.id_document_type || null,
+        guestIdDocumentNumber: g?.id_document_number || null,
         roomTypeId: row.room_type?.id || "",
         roomTypeName: row.room_type?.name || "Standard Room",
         roomTypeCode: row.room_type?.code || "STD",
@@ -339,7 +349,8 @@ export async function fetchInHouseStays(
         room_number,
         room_type:room_types(name)
       ),
-      reservation:reservations(confirmation_number)
+      reservation:reservations(confirmation_number),
+      stay_guests(id, id_document_number)
     `)
     .eq("property_id", propertyId)
     .eq("status", "CHECKED_IN")
@@ -362,6 +373,7 @@ export async function fetchInHouseStays(
     guest?: { id: string; first_name: string; last_name: string; phone: string | null };
     room?: { id: string; room_number: string; room_type?: { name: string } };
     reservation?: { confirmation_number: string };
+    stay_guests?: Array<{ id: string; id_document_number: string | null }>;
   }
 
   const rows = (data as unknown as RawInHouseItem[]) || [];
@@ -369,6 +381,8 @@ export async function fetchInHouseStays(
   return rows.map((r) => {
     const g = r.guest;
     const guestName = g ? `${g.first_name} ${g.last_name}`.trim() : "Guest";
+    const stayGuests = r.stay_guests || [];
+    const idVerifiedCount = stayGuests.filter((sg) => Boolean(sg.id_document_number?.trim())).length;
 
     return {
       stayId: r.id,
@@ -386,6 +400,8 @@ export async function fetchInHouseStays(
       children: r.children,
       status: r.status,
       notes: r.notes,
+      idVerifiedCount,
+      occupantCount: Math.max(stayGuests.length, (r.adults || 1) + (r.children || 0)),
     };
   });
 }
@@ -420,7 +436,7 @@ export async function fetchStayById(
       updated_at,
       created_by,
       updated_by,
-      guest:guests(id, first_name, last_name, email, phone, country_code, nationality),
+      guest:guests(id, first_name, last_name, email, phone, country_code, nationality, id_document_type, id_document_number),
       room:rooms(
         id,
         room_number,
@@ -438,6 +454,20 @@ export async function fetchStayById(
         booking_source,
         special_requests,
         internal_notes
+      ),
+      stay_guests(
+        id,
+        property_id,
+        stay_id,
+        guest_id,
+        full_name,
+        guest_role,
+        phone,
+        id_document_type,
+        id_document_number,
+        verified_at,
+        created_at,
+        updated_at
       )
     `)
     .eq("property_id", propertyId)
