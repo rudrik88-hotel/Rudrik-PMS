@@ -17,6 +17,13 @@ import {
   StaffAttendanceRecord,
 } from "./types";
 import { revalidatePath } from "next/cache";
+import {
+  maskAadhaar,
+  maskBankAccount,
+  maskPan,
+  validateStaffKycAndBankInput,
+  type StaffKycBankFields,
+} from "./kyc-validation";
 
 async function verifyAuth(propertyId: string) {
   const supabase = await createClient();
@@ -142,6 +149,31 @@ export async function createStaffMemberAction(
       }
     }
 
+    const kycCheck = validateStaffKycAndBankInput({
+      aadhaar_number: input.aadhaar_number,
+      pan_number: input.pan_number,
+      bank_account_holder_name: input.bank_account_holder_name,
+      bank_name: input.bank_name,
+      bank_account_number: input.bank_account_number,
+      bank_ifsc_code: input.bank_ifsc_code,
+      bank_branch_name: input.bank_branch_name,
+      upi_id: input.upi_id,
+    });
+    if (!kycCheck.valid) {
+      return { success: false, error: kycCheck.error };
+    }
+    const kycNorm = kycCheck.normalized;
+    const hasAnyKycOrBank = Boolean(
+      kycNorm.aadhaar_number ||
+        kycNorm.pan_number ||
+        kycNorm.bank_account_holder_name ||
+        kycNorm.bank_name ||
+        kycNorm.bank_account_number ||
+        kycNorm.bank_ifsc_code ||
+        kycNorm.bank_branch_name ||
+        kycNorm.upi_id
+    );
+
     const supabase = await createClient();
 
     // Auto-generate employee code if missing
@@ -171,6 +203,8 @@ export async function createStaffMemberAction(
         employment_status: "ACTIVE",
         is_active: true,
         notes: input.notes?.trim() || null,
+        ...kycNorm,
+        kyc_updated_at: hasAnyKycOrBank ? new Date().toISOString() : null,
         created_by: auth.userId,
       })
       .select()
@@ -488,6 +522,58 @@ export async function updateStaffMemberAction(
     if (input.is_active !== undefined) updatePayload.is_active = input.is_active;
     if (input.notes !== undefined) updatePayload.notes = input.notes?.trim() || null;
 
+    const kycTouched =
+      input.aadhaar_number !== undefined ||
+      input.pan_number !== undefined ||
+      input.bank_account_holder_name !== undefined ||
+      input.bank_name !== undefined ||
+      input.bank_account_number !== undefined ||
+      input.bank_ifsc_code !== undefined ||
+      input.bank_branch_name !== undefined ||
+      input.upi_id !== undefined;
+
+    if (kycTouched) {
+      const kycCheck = validateStaffKycAndBankInput({
+        aadhaar_number: input.aadhaar_number,
+        pan_number: input.pan_number,
+        bank_account_holder_name: input.bank_account_holder_name,
+        bank_name: input.bank_name,
+        bank_account_number: input.bank_account_number,
+        bank_ifsc_code: input.bank_ifsc_code,
+        bank_branch_name: input.bank_branch_name,
+        upi_id: input.upi_id,
+      });
+      if (!kycCheck.valid) {
+        return { success: false, error: kycCheck.error };
+      }
+
+      if (input.aadhaar_number !== undefined) {
+        updatePayload.aadhaar_number = kycCheck.normalized.aadhaar_number;
+      }
+      if (input.pan_number !== undefined) {
+        updatePayload.pan_number = kycCheck.normalized.pan_number;
+      }
+      if (input.bank_account_holder_name !== undefined) {
+        updatePayload.bank_account_holder_name = kycCheck.normalized.bank_account_holder_name;
+      }
+      if (input.bank_name !== undefined) {
+        updatePayload.bank_name = kycCheck.normalized.bank_name;
+      }
+      if (input.bank_account_number !== undefined) {
+        updatePayload.bank_account_number = kycCheck.normalized.bank_account_number;
+      }
+      if (input.bank_ifsc_code !== undefined) {
+        updatePayload.bank_ifsc_code = kycCheck.normalized.bank_ifsc_code;
+      }
+      if (input.bank_branch_name !== undefined) {
+        updatePayload.bank_branch_name = kycCheck.normalized.bank_branch_name;
+      }
+      if (input.upi_id !== undefined) {
+        updatePayload.upi_id = kycCheck.normalized.upi_id;
+      }
+      updatePayload.kyc_updated_at = new Date().toISOString();
+    }
+
     if (input.first_name || input.last_name || input.designation) {
       const firstName = input.first_name || "";
       const lastName = input.last_name || "";
@@ -507,12 +593,64 @@ export async function updateStaffMemberAction(
     }
 
     revalidatePath("/staff");
+    revalidatePath("/staff/profile");
     return { success: true };
   } catch (err) {
     console.error("Unexpected error in updateStaffMemberAction:", err);
     return {
       success: false,
       error: err instanceof Error ? err.message : "Failed to update staff member",
+    };
+  }
+}
+
+export async function updateStaffKycAndBankAction(
+  propertyId: string,
+  staffId: string,
+  input: StaffKycBankFields
+): Promise<{ success: boolean; error?: string }> {
+  try {
+    const auth = await verifyAuth(propertyId);
+    if (auth.error || !auth.roleCode) {
+      return { success: false, error: auth.error || "Authentication required." };
+    }
+
+    const ALLOWED_STAFF_MANAGERS = ["SUPER_ADMIN", "HOTEL_OWNER", "GENERAL_MANAGER", "ADMIN"];
+    if (!ALLOWED_STAFF_MANAGERS.includes(auth.roleCode.toUpperCase())) {
+      return {
+        success: false,
+        error: "Access denied: Only Hotel Owners and Managers can update staff KYC and bank details.",
+      };
+    }
+
+    const check = validateStaffKycAndBankInput(input);
+    if (!check.valid) {
+      return { success: false, error: check.error };
+    }
+
+    const supabase = await createClient();
+    const { error } = await supabase
+      .from("staff_members")
+      .update({
+        ...check.normalized,
+        kyc_updated_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+        updated_by: auth.userId,
+      })
+      .eq("property_id", propertyId)
+      .eq("id", staffId);
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidatePath("/staff");
+    revalidatePath("/staff/profile");
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to save KYC and bank details",
     };
   }
 }
@@ -1014,6 +1152,15 @@ export async function getMyProfileAction(
           employment_status,
           joining_date,
           is_active,
+          aadhaar_number,
+          pan_number,
+          bank_account_holder_name,
+          bank_name,
+          bank_account_number,
+          bank_ifsc_code,
+          bank_branch_name,
+          upi_id,
+          kyc_updated_at,
           department:staff_departments(id, name, department_code)
         `)
         .eq("property_id", targetPropertyId);
@@ -1054,6 +1201,15 @@ export async function getMyProfileAction(
           employment_status: staffRow.employment_status,
           joining_date: staffRow.joining_date,
           is_active: staffRow.is_active,
+          aadhaar_masked: maskAadhaar(staffRow.aadhaar_number),
+          pan_masked: maskPan(staffRow.pan_number),
+          bank_account_masked: maskBankAccount(staffRow.bank_account_number),
+          bank_account_holder_name: staffRow.bank_account_holder_name || null,
+          bank_name: staffRow.bank_name || null,
+          bank_ifsc_code: staffRow.bank_ifsc_code || null,
+          bank_branch_name: staffRow.bank_branch_name || null,
+          upi_id: staffRow.upi_id || null,
+          kyc_updated_at: staffRow.kyc_updated_at || null,
         };
       }
 

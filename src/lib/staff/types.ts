@@ -49,6 +49,15 @@ export interface StaffMember {
   joining_date?: string | null;
   leaving_date?: string | null;
   notes?: string | null;
+  aadhaar_number?: string | null;
+  pan_number?: string | null;
+  bank_account_holder_name?: string | null;
+  bank_name?: string | null;
+  bank_account_number?: string | null;
+  bank_ifsc_code?: string | null;
+  bank_branch_name?: string | null;
+  upi_id?: string | null;
+  kyc_updated_at?: string | null;
   is_active: boolean;
   created_at: string;
   updated_at: string;
@@ -69,6 +78,14 @@ export interface CreateStaffInput {
   employment_type?: EmploymentType;
   role_id?: string;
   notes?: string;
+  aadhaar_number?: string;
+  pan_number?: string;
+  bank_account_holder_name?: string;
+  bank_name?: string;
+  bank_account_number?: string;
+  bank_ifsc_code?: string;
+  bank_branch_name?: string;
+  upi_id?: string;
 }
 
 export interface UpdateStaffInput {
@@ -82,6 +99,14 @@ export interface UpdateStaffInput {
   employment_status?: EmploymentStatus;
   is_active?: boolean;
   notes?: string;
+  aadhaar_number?: string | null;
+  pan_number?: string | null;
+  bank_account_holder_name?: string | null;
+  bank_name?: string | null;
+  bank_account_number?: string | null;
+  bank_ifsc_code?: string | null;
+  bank_branch_name?: string | null;
+  upi_id?: string | null;
 }
 
 export interface ModulePermission {
@@ -160,6 +185,15 @@ export interface StaffProfileDetails {
     employment_status: EmploymentStatus;
     joining_date: string | null;
     is_active: boolean;
+    aadhaar_masked?: string | null;
+    pan_masked?: string | null;
+    bank_account_masked?: string | null;
+    bank_account_holder_name?: string | null;
+    bank_name?: string | null;
+    bank_ifsc_code?: string | null;
+    bank_branch_name?: string | null;
+    upi_id?: string | null;
+    kyc_updated_at?: string | null;
   } | null;
   membership: {
     id: string;

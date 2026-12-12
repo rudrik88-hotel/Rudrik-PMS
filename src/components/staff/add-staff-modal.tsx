@@ -11,6 +11,11 @@ import {
 } from "@/components/ui/form-shell";
 import { StaffDepartment, EmploymentType } from "@/lib/staff/types";
 import { createStaffMemberAction } from "@/lib/staff/actions";
+import {
+  validateStaffKycAndBankInput,
+  type StaffKycBankFields,
+} from "@/lib/staff/kyc-validation";
+import { StaffKycBankFieldsSection } from "./staff-kyc-bank-fields";
 import { Loader2, Mail, Phone, UserPlus, UsersRound } from "lucide-react";
 
 interface AddStaffModalProps {
@@ -45,6 +50,7 @@ export function AddStaffModal({
   const [designation, setDesignation] = React.useState("");
   const [employmentType, setEmploymentType] = React.useState<EmploymentType>("FULL_TIME");
   const [notes, setNotes] = React.useState("");
+  const [kycBank, setKycBank] = React.useState<StaffKycBankFields>({});
 
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -53,6 +59,12 @@ export function AddStaffModal({
     e.preventDefault();
     if (!firstName.trim() || !lastName.trim()) {
       setError("First and last name are required.");
+      return;
+    }
+
+    const kycCheck = validateStaffKycAndBankInput(kycBank);
+    if (!kycCheck.valid) {
+      setError(kycCheck.error || "Invalid Aadhaar, PAN, or Bank details.");
       return;
     }
 
@@ -70,6 +82,14 @@ export function AddStaffModal({
       designation: designation.trim() || undefined,
       employment_type: employmentType,
       notes: notes.trim() || undefined,
+      aadhaar_number: kycCheck.normalized.aadhaar_number || undefined,
+      pan_number: kycCheck.normalized.pan_number || undefined,
+      bank_account_holder_name: kycCheck.normalized.bank_account_holder_name || undefined,
+      bank_name: kycCheck.normalized.bank_name || undefined,
+      bank_account_number: kycCheck.normalized.bank_account_number || undefined,
+      bank_ifsc_code: kycCheck.normalized.bank_ifsc_code || undefined,
+      bank_branch_name: kycCheck.normalized.bank_branch_name || undefined,
+      upi_id: kycCheck.normalized.upi_id || undefined,
     });
 
     setLoading(false);
@@ -87,6 +107,7 @@ export function AddStaffModal({
     setDepartmentId("");
     setDesignation("");
     setNotes("");
+    setKycBank({});
     onSuccess();
     onClose();
   };
@@ -200,6 +221,13 @@ export function AddStaffModal({
             columns="auto"
           />
         </div>
+
+        <StaffKycBankFieldsSection
+          value={kycBank}
+          onChange={setKycBank}
+          staffFullName={`${firstName} ${lastName}`.trim()}
+          disabled={loading}
+        />
 
         <div>
           <Label>Operational Notes</Label>

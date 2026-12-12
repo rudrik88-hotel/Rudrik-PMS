@@ -6,6 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StaffMember, StaffDepartment, EmploymentType, EmploymentStatus } from "@/lib/staff/types";
 import { updateStaffMemberAction } from "@/lib/staff/actions";
+import {
+  validateStaffKycAndBankInput,
+  type StaffKycBankFields,
+} from "@/lib/staff/kyc-validation";
+import { StaffKycBankFieldsSection } from "./staff-kyc-bank-fields";
 import { Loader2 } from "lucide-react";
 
 interface EditStaffModalProps {
@@ -34,6 +39,16 @@ export function EditStaffModal({
   const [employmentType, setEmploymentType] = React.useState<EmploymentType>(staff.employment_type || "FULL_TIME");
   const [employmentStatus, setEmploymentStatus] = React.useState<EmploymentStatus>(staff.employment_status || "ACTIVE");
   const [notes, setNotes] = React.useState(staff.notes || "");
+  const [kycBank, setKycBank] = React.useState<StaffKycBankFields>(() => ({
+    aadhaar_number: staff.aadhaar_number || "",
+    pan_number: staff.pan_number || "",
+    bank_account_holder_name: staff.bank_account_holder_name || "",
+    bank_name: staff.bank_name || "",
+    bank_account_number: staff.bank_account_number || "",
+    bank_ifsc_code: staff.bank_ifsc_code || "",
+    bank_branch_name: staff.bank_branch_name || "",
+    upi_id: staff.upi_id || "",
+  }));
 
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -48,12 +63,28 @@ export function EditStaffModal({
     setEmploymentType(staff.employment_type || "FULL_TIME");
     setEmploymentStatus(staff.employment_status || "ACTIVE");
     setNotes(staff.notes || "");
+    setKycBank({
+      aadhaar_number: staff.aadhaar_number || "",
+      pan_number: staff.pan_number || "",
+      bank_account_holder_name: staff.bank_account_holder_name || "",
+      bank_name: staff.bank_name || "",
+      bank_account_number: staff.bank_account_number || "",
+      bank_ifsc_code: staff.bank_ifsc_code || "",
+      bank_branch_name: staff.bank_branch_name || "",
+      upi_id: staff.upi_id || "",
+    });
   }, [staff]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!firstName.trim() || !lastName.trim()) {
       setError("First and last name are required.");
+      return;
+    }
+
+    const kycCheck = validateStaffKycAndBankInput(kycBank);
+    if (!kycCheck.valid) {
+      setError(kycCheck.error || "Invalid Aadhaar, PAN, or Bank details.");
       return;
     }
 
@@ -70,6 +101,7 @@ export function EditStaffModal({
       employment_type: employmentType,
       employment_status: employmentStatus,
       notes: notes.trim() || undefined,
+      ...kycCheck.normalized,
     });
 
     setLoading(false);
@@ -84,7 +116,12 @@ export function EditStaffModal({
   };
 
   return (
-    <Modal open={isOpen} onClose={onClose} title={`Edit Staff: ${staff.employee_code}`}>
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      title={`Edit Staff: ${staff.employee_code}`}
+      size="lg"
+    >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
           <div className="p-3 text-xs bg-rose-500/10 border border-emerald-500/30 text-rose-500 rounded-lg">
@@ -183,6 +220,13 @@ export function EditStaffModal({
             </select>
           </div>
         </div>
+
+        <StaffKycBankFieldsSection
+          value={kycBank}
+          onChange={setKycBank}
+          staffFullName={`${firstName} ${lastName}`.trim()}
+          disabled={loading}
+        />
 
         <div className="space-y-1">
           <label className="text-xs font-semibold text-foreground">Operational Notes</label>

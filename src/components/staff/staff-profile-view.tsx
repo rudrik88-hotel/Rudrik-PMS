@@ -42,6 +42,8 @@ import {
   Check,
   X,
   ExternalLink,
+  IdCard,
+  Landmark,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -719,6 +721,78 @@ export function StaffProfileView() {
                   >
                     Open My Work <ExternalLink className="h-3 w-3" />
                   </a>
+                </div>
+              </div>
+            </div>
+
+            {/* Identity KYC (Aadhaar & PAN) & Bank Account Details (Masked Read-Only) */}
+            <div className="border-t border-[var(--border)] pt-5 space-y-4">
+              <div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--foreground-muted)] flex items-center gap-1.5">
+                  <IdCard className="h-3.5 w-3.5 text-amber-500" />
+                  Identity KYC &amp; Bank Account Details (Read-Only)
+                </h3>
+                <p className="text-[11px] text-[var(--foreground-muted)] mt-0.5">
+                  Sensitive ID and bank details are masked for your protection. Contact Hotel Management to update Aadhaar, PAN, or Bank info.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-4 space-y-1">
+                  <p className="text-[11px] uppercase tracking-wider font-semibold text-[var(--foreground-muted)]">
+                    Aadhaar Number
+                  </p>
+                  <p className="text-sm font-bold font-mono text-[var(--foreground)]">
+                    {staff?.aadhaar_masked || "Not Provided"}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-4 space-y-1">
+                  <p className="text-[11px] uppercase tracking-wider font-semibold text-[var(--foreground-muted)]">
+                    PAN Card Number
+                  </p>
+                  <p className="text-sm font-bold font-mono text-[var(--foreground)]">
+                    {staff?.pan_masked || "Not Provided"}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-4 space-y-1">
+                  <p className="text-[11px] uppercase tracking-wider font-semibold text-[var(--foreground-muted)] flex items-center gap-1">
+                    <Landmark className="h-3 w-3 text-emerald-500" />
+                    Bank Account Holder
+                  </p>
+                  <p className="text-sm font-bold text-[var(--foreground)]">
+                    {staff?.bank_account_holder_name || "Not Provided"}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-4 space-y-1">
+                  <p className="text-[11px] uppercase tracking-wider font-semibold text-[var(--foreground-muted)]">
+                    Bank Name &amp; Branch
+                  </p>
+                  <p className="text-sm font-semibold text-[var(--foreground)]">
+                    {staff?.bank_name || "Not Provided"}
+                    {staff?.bank_branch_name ? ` (${staff.bank_branch_name})` : ""}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-4 space-y-1">
+                  <p className="text-[11px] uppercase tracking-wider font-semibold text-[var(--foreground-muted)]">
+                    Account Number
+                  </p>
+                  <p className="text-sm font-bold font-mono text-[var(--foreground)]">
+                    {staff?.bank_account_masked || "Not Provided"}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)] p-4 space-y-1">
+                  <p className="text-[11px] uppercase tracking-wider font-semibold text-[var(--foreground-muted)]">
+                    IFSC Code / UPI
+                  </p>
+                  <p className="text-sm font-bold font-mono text-[var(--foreground)]">
+                    {staff?.bank_ifsc_code || "—"}
+                    {staff?.upi_id ? ` • ${staff.upi_id}` : ""}
+                  </p>
                 </div>
               </div>
             </div>

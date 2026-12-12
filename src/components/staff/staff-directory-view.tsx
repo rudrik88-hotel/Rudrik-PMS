@@ -35,9 +35,11 @@ import {
   ShieldCheck,
   TrendingUp,
   CalendarCheck2,
+  Landmark,
 } from "lucide-react";
 import { StaffMember, StaffDepartment, StaffRole } from "@/lib/staff/types";
 import { toggleStaffActiveAction } from "@/lib/staff/actions";
+import { getStaffKycStatus } from "@/lib/staff/kyc-validation";
 import { getRoles } from "@/lib/staff/queries";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -47,6 +49,7 @@ import { AddStaffModal } from "./add-staff-modal";
 import { EditStaffModal } from "./edit-staff-modal";
 import { RolePermissionMatrix } from "./role-permission-matrix";
 import { StaffCredentialsView } from "./staff-credentials-view";
+import { StaffKycBankView } from "./staff-kyc-bank-view";
 import { ManageAccessModal } from "./manage-access-modal";
 import { MyWorkWorkspace } from "./my-work-workspace";
 import { StaffAttendanceWorkspace } from "./staff-attendance-workspace";
@@ -69,7 +72,9 @@ export function StaffDirectoryView({
 }: StaffDirectoryViewProps) {
   const { success, error: toastError } = useToast();
 
-  const [activeTab, setActiveTab] = useState<"directory" | "attendance" | "credentials" | "roles" | "departments" | "my_work">("directory");
+  const [activeTab, setActiveTab] = useState<
+    "directory" | "kyc_bank" | "attendance" | "credentials" | "roles" | "departments" | "my_work"
+  >("directory");
   const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
   const [search, setSearch] = useState("");
   const [selectedDept, setSelectedDept] = useState("ALL");
@@ -269,6 +274,20 @@ export function StaffDirectoryView({
           >
             <CalendarCheck2 className="w-4 h-4" />
             <span>Attendance &amp; Ledger</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab("kyc_bank")}
+            className={cn(
+              "px-4 py-2 min-h-[42px] rounded-lg text-[13.5px] font-bold transition flex items-center gap-2 cursor-pointer",
+              activeTab === "kyc_bank"
+                ? "bg-amber-600 text-white shadow-sm"
+                : "text-[var(--foreground-muted)] hover:text-[var(--foreground)]"
+            )}
+          >
+            <Landmark className="w-4 h-4" />
+            <span>KYC &amp; Bank</span>
           </button>
 
           <button
@@ -599,6 +618,27 @@ export function StaffDirectoryView({
                       <span className="px-2 py-0.5 rounded-md text-[10.5px] font-semibold bg-[#881326]/10 text-[#881326] dark:text-[#E6CA8B] border border-[#881326]/20">
                         {staff.employment_type.replace("_", " ")}
                       </span>
+
+                      {(() => {
+                        const kyc = getStaffKycStatus(staff);
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setActiveTab("kyc_bank")}
+                            className={cn(
+                              "px-2 py-0.5 rounded-md text-[10px] font-bold border transition cursor-pointer",
+                              kyc.status === "COMPLETE"
+                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 border-emerald-500/25"
+                                : "bg-amber-500/10 text-amber-600 dark:text-amber-300 border-amber-500/25 hover:bg-amber-500/20"
+                            )}
+                            title="Open KYC & Bank Details section"
+                          >
+                            {kyc.status === "COMPLETE"
+                              ? "KYC & Bank ✓"
+                              : `Aadhaar ${kyc.hasAadhaar ? "✓" : "•"} PAN ${kyc.hasPan ? "✓" : "•"} Bank ${kyc.hasBank ? "✓" : "•"}`}
+                          </button>
+                        );
+                      })()}
                     </div>
 
                     {/* Contact Details */}
@@ -807,6 +847,14 @@ export function StaffDirectoryView({
           propertyName={propertyName}
           staff={initialStaff}
           departments={departments}
+        />
+      )}
+
+      {activeTab === "kyc_bank" && (
+        <StaffKycBankView
+          propertyId={propertyId}
+          staffList={initialStaff}
+          onRefresh={onRefresh}
         />
       )}
 
