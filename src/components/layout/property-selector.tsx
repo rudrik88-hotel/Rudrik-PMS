@@ -1,10 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Building2, Check, ChevronDown, Plus } from "lucide-react";
+import { Building2, Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth/context";
-import Link from "next/link";
 
 interface PropertySelectorProps {
   variant?: "sidebar" | "topbar";
@@ -147,17 +146,6 @@ export function PropertySelector({
                 })
               )}
             </div>
-
-            <div className="pt-1 mt-1 border-t border-white/[0.08]">
-              <Link
-                href="/onboarding"
-                onClick={() => setIsOpen(false)}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-[12px] font-medium text-red-400 hover:bg-white/[0.08] transition-colors"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                <span>Register Another Property</span>
-              </Link>
-            </div>
           </div>
         )}
       </div>
@@ -232,17 +220,6 @@ export function PropertySelector({
                   );
                 })
               )}
-            </div>
-
-            <div className="pt-1 mt-1 border-t border-[var(--sidebar-border)]">
-              <Link
-                href="/onboarding"
-                onClick={() => setIsOpen(false)}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-red-300 hover:text-white transition-colors"
-              >
-                <Plus className="h-3 w-3" />
-                <span>Add Property</span>
-              </Link>
             </div>
           </div>
         )}
@@ -340,16 +317,6 @@ export function PropertySelector({
             )}
           </div>
 
-          <div className="pt-1 mt-1 border-t border-[var(--sidebar-border)]">
-            <Link
-              href="/onboarding"
-              onClick={() => setIsOpen(false)}
-              className="w-full flex items-center gap-2 px-3 py-1.5 text-[11px] font-medium text-red-300 hover:text-white transition-colors"
-            >
-              <Plus className="h-3 w-3" />
-              <span>Register Another Property</span>
-            </Link>
-          </div>
         </div>
       )}
     </div>

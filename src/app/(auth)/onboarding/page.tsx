@@ -68,11 +68,13 @@ const initialFormData: OnboardingFormData = {
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { refreshAuth } = useAuth();
+  const { properties, loading: authLoading, currentRole, refreshAuth } = useAuth();
   const [step, setStep] = React.useState<number>(1);
   const [formData, setFormData] = React.useState<OnboardingFormData>(initialFormData);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+
+  const hasExistingProperties = !authLoading && properties.length > 0 && currentRole !== "SUPER_ADMIN";
 
   const supabase = React.useMemo(() => createClient(), []);
 
@@ -126,6 +128,11 @@ export default function OnboardingPage() {
   };
 
   const handleComplete = async () => {
+    if (hasExistingProperties) {
+      setError("Adding multiple properties by an existing hotel owner is disabled.");
+      return;
+    }
+
     setError(null);
     setLoading(true);
 
@@ -166,6 +173,34 @@ export default function OnboardingPage() {
       setLoading(false);
     }
   };
+
+  if (hasExistingProperties) {
+    return (
+      <div className="w-full max-w-lg mx-auto py-16">
+        <div className="stayhub-card p-8 bg-white rounded-[var(--radius-xl)] border border-[var(--border)] shadow-[var(--shadow-xl)] text-center space-y-4">
+          <div className="h-12 w-12 rounded-2xl bg-amber-500/10 text-amber-600 flex items-center justify-center mx-auto border border-amber-500/20">
+            <Building2 className="h-6 w-6" />
+          </div>
+          <h1 className="text-xl font-bold text-slate-900">
+            Multiple Property Registration Disabled
+          </h1>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Your account is already linked to {properties.length}{" "}
+            {properties.length === 1 ? "property" : "properties"}. Owners cannot register additional hotel properties from the PMS.
+          </p>
+          <div className="pt-2 flex justify-center">
+            <Button
+              type="button"
+              variant="primary"
+              onClick={() => router.replace("/dashboard")}
+            >
+              Return to Dashboard
+            </Button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full max-w-2xl mx-auto py-8">
