@@ -58,12 +58,13 @@ export function CheckInModal({
         propertyId,
         arrival.checkInDate,
         arrival.checkOutDate,
-        arrival.roomTypeId
+        arrival.roomTypeId,
+        arrival.reservationRoomId
       );
 
       setAvailableRooms(rooms);
 
-      // Only select pre-assigned room if it is genuinely available (not occupied by another guest)
+      // Keep the booking's allocated room pre-selected whenever it is genuinely free
       if (arrival.roomId && rooms.some((r) => r.id === arrival.roomId)) {
         setRoomId(arrival.roomId);
       } else {
@@ -246,9 +247,17 @@ export function CheckInModal({
 
         {/* Physical Room Selection */}
         <div>
-          <label className="block text-xs font-bold text-[var(--foreground)] mb-1">
-            Physical Room Assignment <span className="text-[var(--danger)]">*</span>
-          </label>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <label className="block text-xs font-bold text-[var(--foreground)]">
+              Physical Room Assignment <span className="text-[var(--danger)]">*</span>
+            </label>
+            {arrival.roomId && roomId === arrival.roomId && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10.5px] font-bold text-emerald-700 dark:text-emerald-300">
+                <CheckCircle2 className="h-3 w-3" />
+                Pre-Assigned Ready (Room {arrival.roomNumber})
+              </span>
+            )}
+          </div>
           <Select
             value={roomId}
             onChange={(e) => setRoomId(e.target.value)}
@@ -259,14 +268,19 @@ export function CheckInModal({
             {availableRooms.map((rm) => (
               <option key={rm.id} value={rm.id}>
                 Room {rm.room_number} {rm.room_name ? `(${rm.room_name})` : ""}
+                {rm.id === arrival.roomId ? " — Assigned to Booking" : ""}
               </option>
             ))}
           </Select>
-          {loadingRooms && (
+          {loadingRooms ? (
             <p className="text-[11px] text-[var(--foreground-muted)] mt-1 animate-pulse">
               Verifying room inventory availability...
             </p>
-          )}
+          ) : arrival.roomId && !availableRooms.some((r) => r.id === arrival.roomId) ? (
+            <p className="text-[11px] text-amber-600 dark:text-amber-400 mt-1">
+              Allocated Room {arrival.roomNumber} is currently occupied or unavailable. Please choose another available room.
+            </p>
+          ) : null}
         </div>
 
         {/* Guest Counts */}

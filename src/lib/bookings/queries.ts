@@ -342,18 +342,33 @@ export async function getAvailableRooms(
   propertyId: string,
   checkInDate: string,
   checkOutDate: string,
-  roomTypeId?: string
+  roomTypeId?: string,
+  excludeReservationRoomId?: string
 ): Promise<{ id: string; room_number: string; room_name: string | null; room_type_id: string }[]> {
-  // 1. Fetch active, operational rooms (strictly exclude OCCUPIED, OUT_OF_ORDER, OUT_OF_SERVICE)
+  // 1. Fetch active, operational rooms (strictly exclude OCCUPIED, MAINTENANCE, OUT_OF_ORDER, OUT_OF_SERVICE)
   let roomQuery = supabase
     .from("rooms")
     .select("id, room_number, room_name, room_type_id, status")
     .eq("property_id", propertyId)
     .eq("is_active", true)
-    .not("status", "in", '("OUT_OF_ORDER","OUT_OF_SERVICE","OCCUPIED")');
+    .not("status", "in", '("OUT_OF_ORDER","OUT_OF_SERVICE","MAINTENANCE","OCCUPIED")');
 
   if (roomTypeId) {
     roomQuery = roomQuery.eq("room_type_id", roomTypeId);
+  }
+
+  let conflictQuery = supabase
+    .from("reservation_rooms")
+    .select("room_id, reservations!inner(status)")
+    .eq("property_id", propertyId)
+    .eq("is_cancelled", false)
+    .not("reservations.status", "in", '("CANCELLED","NO_SHOW","CHECKED_OUT","COMPLETED")')
+    .not("room_id", "is", null)
+    .lt("check_in_date", checkOutDate)
+    .gt("check_out_date", checkInDate);
+
+  if (excludeReservationRoomId) {
+    conflictQuery = conflictQuery.neq("id", excludeReservationRoomId);
   }
 
   // 2. In parallel: query operational rooms, active in-house stays, and overlapping reservations
@@ -365,14 +380,7 @@ export async function getAvailableRooms(
       .eq("property_id", propertyId)
       .eq("status", "CHECKED_IN")
       .not("room_id", "is", null),
-    supabase
-      .from("reservation_rooms")
-      .select("room_id")
-      .eq("property_id", propertyId)
-      .eq("is_cancelled", false)
-      .not("room_id", "is", null)
-      .lt("check_in_date", checkOutDate)
-      .gt("check_out_date", checkInDate),
+    conflictQuery,
   ]);
 
   if (roomsRes.error) throw new Error(`Failed to query rooms: ${roomsRes.error.message}`);
