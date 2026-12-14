@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/toast";
 import { checkOutStayAction } from "@/lib/front-desk/actions";
 import type { DepartureRecord, InHouseRecord } from "@/lib/front-desk/types";
 import { LogOut, AlertCircle, Sparkles, BedDouble, Calendar, ArrowRight } from "lucide-react";
@@ -24,6 +25,7 @@ export function CheckOutModal({
 }: CheckOutModalProps) {
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
+  const { success: toastSuccess } = useToast();
   const [allowOverride, setAllowOverride] = React.useState(false);
   const [balanceDue, setBalanceDue] = React.useState<number | null>(null);
   const [folioId, setFolioId] = React.useState<string | null>(null);
@@ -69,6 +71,14 @@ export function CheckOutModal({
     setSubmitting(false);
 
     if (res.success) {
+      const movedCount = res.data?.movedToLaundryCount || 0;
+      const movedList = res.data?.movedToLaundrySummary || [];
+      if (movedCount > 0) {
+        toastSuccess(
+          "Checked Out — Laundry Queue Updated",
+          `Moved to In Laundry: ${movedList.join(", ")}`
+        );
+      }
       onSuccess();
       onClose();
     } else {

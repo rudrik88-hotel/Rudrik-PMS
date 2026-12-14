@@ -39,15 +39,21 @@ import {
   resolveReturnableAllocationAction,
   bulkCleanLaundryAction,
   createInventoryCategoryAction,
+  resolveCheckInShortageAction,
 } from "@/lib/inventory/actions";
 import type {
   InventoryItemSummary,
   InventoryTrackingMode,
   InventoryWorkspaceData,
 } from "@/lib/inventory/types";
+import { CheckInKitsTab } from "@/components/inventory/checkin-kits-tab";
+import {
+  AlertTriangle as KitAlertIcon,
+  SlidersHorizontal as KitRuleIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type ActiveTab = "CATALOG" | "WITH_GUESTS" | "LAUNDRY" | "MOVEMENTS";
+type ActiveTab = "CATALOG" | "WITH_GUESTS" | "LAUNDRY" | "CHECKIN_KITS" | "MOVEMENTS";
 type ModeFilter = "ALL" | "RETURNABLE" | "CONSUMABLE" | "LOW_STOCK";
 
 function formatDateTime(iso: string | null | undefined): string {
@@ -439,9 +445,25 @@ export function InventoryWorkspace() {
     }
   };
 
+  const handleResolveShortage = async (shortageId: string) => {
+    if (!propertyId) return;
+    setActionBusyId(shortageId);
+    const res = await resolveCheckInShortageAction(propertyId, shortageId);
+    setActionBusyId(null);
+    if (res.success) {
+      showSuccessBanner("Check-in shortage alert resolved.");
+      await loadWorkspace(true);
+    } else {
+      setError(res.error || "Failed to resolve shortage alert.");
+    }
+  };
+
   const items = React.useMemo(() => data?.items || [], [data]);
   const allocations = React.useMemo(() => data?.allocations || [], [data]);
   const movements = React.useMemo(() => data?.movements || [], [data]);
+  const roomTypes = React.useMemo(() => data?.roomTypes || [], [data]);
+  const kitRules = React.useMemo(() => data?.kitRules || [], [data]);
+  const shortages = React.useMemo(() => data?.shortages || [], [data]);
 
   const withGuestAllocations = React.useMemo(
     () => allocations.filter((a) => a.status === "WITH_GUEST"),
@@ -566,6 +588,57 @@ export function InventoryWorkspace() {
         </div>
       )}
 
+      {shortages.length > 0 && (
+        <div className="stayhub-card p-4 border-amber-300 bg-amber-50/80 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-amber-950">
+              <KitAlertIcon className="w-5 h-5 text-amber-700 shrink-0" />
+              <div>
+                <h3 className="text-sm font-bold">
+                  Check-In Stock Shortage Alerts ({shortages.length})
+                </h3>
+                <p className="text-xs text-amber-900">
+                  Guests were checked in without interruption, but the store had insufficient stock for their Check-In Room Kit. Restock items and mark alerts resolved.
+                </p>
+              </div>
+            </div>
+          </div>
+          <div className="divide-y divide-amber-200/80 rounded-xl border border-amber-200 bg-white/90">
+            {shortages.map((s) => (
+              <div
+                key={s.id}
+                className="p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs"
+              >
+                <div className="space-y-0.5">
+                  <p className="font-bold text-slate-900">
+                    {s.item_name}{" "}
+                    <span className="text-rose-700 font-semibold">
+                      (Short by {s.shortage_quantity} {s.unit_of_measure})
+                    </span>
+                  </p>
+                  <p className="text-slate-600">
+                    {s.room_number ? `Room ${s.room_number}` : "Room Check-In"} • Required{" "}
+                    {s.required_quantity}, Issued {s.issued_quantity} {s.unit_of_measure} •{" "}
+                    {formatDateTime(s.created_at)}
+                  </p>
+                </div>
+                {canManage && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={actionBusyId === s.id}
+                    onClick={() => handleResolveShortage(s.id)}
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5 mr-1 text-emerald-600" />
+                    {actionBusyId === s.id ? "Resolving..." : "Mark Restocked / Dismiss"}
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* KPI Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-3.5">
         <div className="stayhub-card p-4">
@@ -633,6 +706,11 @@ export function InventoryWorkspace() {
             id: "LAUNDRY" as ActiveTab,
             label: `In Laundry (${laundryAllocations.length})`,
             icon: Sparkles,
+          },
+          {
+            id: "CHECKIN_KITS" as ActiveTab,
+            label: `Check-In Room Kits (${kitRules.length})`,
+            icon: KitRuleIcon,
           },
           {
             id: "MOVEMENTS" as ActiveTab,
@@ -745,98 +823,98 @@ export function InventoryWorkspace() {
                   <tbody className="divide-y divide-[var(--border)] text-xs">
                     {filteredItems.map((item) => (
                       <tr key={item.id} className="transition-colors">
-                      <td className="py-3 px-4">
-                        <p className="font-bold text-[var(--foreground)]">{item.name}</p>
-                        <p className="text-[11px] text-[var(--foreground-muted)]">
-                          {item.category_name}
-                          {item.sku ? ` · ${item.sku}` : ""} · Unit: {item.unit_of_measure}
-                        </p>
-                      </td>
-                      <td className="py-3 px-3">
-                        {item.tracking_mode === "RETURNABLE" ? (
-                          <Badge variant="info" size="sm">
-                            <Repeat className="w-3 h-3 mr-1" />
-                            Returnable
-                          </Badge>
-                        ) : (
-                          <Badge variant="neutral" size="sm">
-                            <ShoppingBag className="w-3 h-3 mr-1" />
-                            Consumable
-                          </Badge>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-3 text-right font-mono font-bold text-[var(--foreground)]">
-                        {item.available_quantity}
-                      </td>
-                      <td className="py-3.5 px-3 text-right font-mono font-semibold text-[#881326] dark:text-[#E6CA8B]">
-                        {item.tracking_mode === "RETURNABLE" ? item.with_guests_quantity : "—"}
-                      </td>
-                      <td className="py-3.5 px-3 text-right font-mono font-semibold text-amber-700 dark:text-amber-300">
-                        {item.tracking_mode === "RETURNABLE" ? item.in_laundry_quantity : "—"}
-                      </td>
-                      <td className="py-3.5 px-3 text-right font-mono font-semibold text-[var(--foreground-muted)]">
-                        {item.total_owned_quantity}
-                      </td>
-                      <td className="py-3 px-3">
-                        {item.stock_health === "OUT_OF_STOCK" ? (
-                          <Badge variant="danger" size="sm">
-                            Out of Stock
-                          </Badge>
-                        ) : item.stock_health === "LOW_STOCK" ? (
-                          <Badge variant="warning" size="sm">
-                            <AlertTriangle className="w-3 h-3 mr-1" />
-                            Low (≤ {item.reorder_level})
-                          </Badge>
-                        ) : (
-                          <Badge variant="success" size="sm">
-                            Healthy
-                          </Badge>
-                        )}
-                      </td>
-                      {canManage && (
-                        <td className="py-3 px-4 text-right">
-                          <div className="inline-flex items-center gap-1.5">
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              disabled={item.available_quantity <= 0}
-                              onClick={() => openIssueModal(item)}
-                              title="Send to room / guest"
-                            >
-                              <Send className="w-3 h-3 mr-1" />
-                              Issue
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => openRestockModal(item)}
-                              title="Add new stock"
-                            >
-                              <ArrowUpCircle className="w-3 h-3 mr-1 text-red-600" />
-                              Restock
-                            </Button>
-                            <button
-                              type="button"
-                              onClick={() => openEditItemModal(item)}
-                              title="Edit item & stock"
-                              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
-                            >
-                              <Edit3 className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleDeactivateItem(item)}
-                              disabled={actionBusyId === item.id}
-                              title="Remove item"
-                              className="p-1.5 rounded-lg border border-slate-200 text-rose-500 hover:bg-rose-50 cursor-pointer"
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
+                        <td className="py-3 px-4">
+                          <p className="font-bold text-[var(--foreground)]">{item.name}</p>
+                          <p className="text-[11px] text-[var(--foreground-muted)]">
+                            {item.category_name}
+                            {item.sku ? ` · ${item.sku}` : ""} · Unit: {item.unit_of_measure}
+                          </p>
                         </td>
-                      )}
-                    </tr>
-                  ))}
+                        <td className="py-3 px-3">
+                          {item.tracking_mode === "RETURNABLE" ? (
+                            <Badge variant="info" size="sm">
+                              <Repeat className="w-3 h-3 mr-1" />
+                              Returnable
+                            </Badge>
+                          ) : (
+                            <Badge variant="neutral" size="sm">
+                              <ShoppingBag className="w-3 h-3 mr-1" />
+                              Consumable
+                            </Badge>
+                          )}
+                        </td>
+                        <td className="py-3.5 px-3 text-right font-mono font-bold text-[var(--foreground)]">
+                          {item.available_quantity}
+                        </td>
+                        <td className="py-3.5 px-3 text-right font-mono font-semibold text-[#881326] dark:text-[#E6CA8B]">
+                          {item.tracking_mode === "RETURNABLE" ? item.with_guests_quantity : "—"}
+                        </td>
+                        <td className="py-3.5 px-3 text-right font-mono font-semibold text-amber-700 dark:text-amber-300">
+                          {item.tracking_mode === "RETURNABLE" ? item.in_laundry_quantity : "—"}
+                        </td>
+                        <td className="py-3.5 px-3 text-right font-mono font-semibold text-[var(--foreground-muted)]">
+                          {item.total_owned_quantity}
+                        </td>
+                        <td className="py-3 px-3">
+                          {item.stock_health === "OUT_OF_STOCK" ? (
+                            <Badge variant="danger" size="sm">
+                              Out of Stock
+                            </Badge>
+                          ) : item.stock_health === "LOW_STOCK" ? (
+                            <Badge variant="warning" size="sm">
+                              <AlertTriangle className="w-3 h-3 mr-1" />
+                              Low (≤ {item.reorder_level})
+                            </Badge>
+                          ) : (
+                            <Badge variant="success" size="sm">
+                              Healthy
+                            </Badge>
+                          )}
+                        </td>
+                        {canManage && (
+                          <td className="py-3 px-4 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={item.available_quantity <= 0}
+                                onClick={() => openIssueModal(item)}
+                                title="Send to room / guest"
+                              >
+                                <Send className="w-3 h-3 mr-1" />
+                                Issue
+                              </Button>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => openRestockModal(item)}
+                                title="Add new stock"
+                              >
+                                <ArrowUpCircle className="w-3 h-3 mr-1 text-red-600" />
+                                Restock
+                              </Button>
+                              <button
+                                type="button"
+                                onClick={() => openEditItemModal(item)}
+                                title="Edit item & stock"
+                                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 cursor-pointer"
+                              >
+                                <Edit3 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeactivateItem(item)}
+                                disabled={actionBusyId === item.id}
+                                title="Remove item"
+                                className="p-1.5 rounded-lg border border-slate-200 text-rose-500 hover:bg-rose-50 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
@@ -950,7 +1028,7 @@ export function InventoryWorkspace() {
                 onClick={handleBulkCleanLaundry}
               >
                 <Sparkles className="w-4 h-4 mr-1.5" />
-                Clean & Restock All
+                Wash All & Return to Store
               </Button>
             </div>
           )}
@@ -998,7 +1076,7 @@ export function InventoryWorkspace() {
                               onClick={() => handleResolveAllocation(alloc.id, "RETURNED")}
                             >
                               <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                              Mark Cleaned & Restock
+                              Mark Washed & Return to Store
                             </Button>
                             <Button
                               variant="outline"
@@ -1051,8 +1129,8 @@ export function InventoryWorkspace() {
                           m.movement_type.includes("RETURN") || m.movement_type === "RESTOCK" || m.movement_type === "OPENING_STOCK"
                             ? "success"
                             : m.movement_type === "CHECKOUT_TO_LAUNDRY" || m.movement_type === "COLLECTED_TO_LAUNDRY"
-                            ? "warning"
-                            : "neutral"
+                              ? "warning"
+                              : "neutral"
                         }
                         size="sm"
                       >
@@ -1076,6 +1154,20 @@ export function InventoryWorkspace() {
             </table>
           )}
         </div>
+      )}
+
+      {/* TAB 5: CHECK-IN ROOM KITS */}
+      {activeTab === "CHECKIN_KITS" && propertyId && (
+        <CheckInKitsTab
+          propertyId={propertyId}
+          canManage={canManage}
+          items={items}
+          roomTypes={roomTypes}
+          kitRules={kitRules}
+          onRefresh={() => loadWorkspace(true)}
+          onSuccessMessage={showSuccessBanner}
+          onErrorMessage={(msg) => setError(msg)}
+        />
       )}
 
       {/* ADD / EDIT ITEM MODAL */}
@@ -1376,9 +1468,8 @@ export function InventoryWorkspace() {
         open={!!restockTarget}
         onClose={() => setRestockTarget(null)}
         title={`Restock: ${restockTarget?.name || ""}`}
-        description={`Current available stock: ${restockTarget?.available_quantity || 0} ${
-          restockTarget?.unit_of_measure || ""
-        }`}
+        description={`Current available stock: ${restockTarget?.available_quantity || 0} ${restockTarget?.unit_of_measure || ""
+          }`}
         size="sm"
       >
         <form onSubmit={handleConfirmRestock} className="space-y-4 pt-2">

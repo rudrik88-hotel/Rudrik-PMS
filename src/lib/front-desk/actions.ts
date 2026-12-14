@@ -19,6 +19,10 @@ import {
   getLocalTodayDateStr,
   resolveNightlyRateForDate,
 } from "@/lib/rooms/pricing";
+import {
+  applyCheckInInventoryKitsForStay,
+  moveStayReturnablesToLaundryOnCheckout,
+} from "@/lib/inventory/checkin-sync";
 
 interface ActionResponse<T = unknown> {
   success: boolean;
@@ -89,12 +93,12 @@ async function authenticateFrontDeskSession(
     .or(`auth_user_id.eq.${user.id},id.eq.${user.id}`)
     .maybeSingle();
 
-  return { 
-    auth: { 
-      userId: user.id, 
-      profileId: profile?.id || user.id, 
-      roleCode 
-    } 
+  return {
+    auth: {
+      userId: user.id,
+      profileId: profile?.id || user.id,
+      roleCode
+    }
   };
 }
 
@@ -160,7 +164,13 @@ async function syncStayOccupants(
  */
 export async function checkInStayAction(
   input: CheckInInput
-): Promise<ActionResponse<{ stayId: string }>> {
+): Promise<
+  ActionResponse<{
+    stayId: string;
+    inventoryIssued?: string[];
+    inventoryShortages?: string[];
+  }>
+> {
   const authRes = await authenticateFrontDeskSession(input.propertyId, "CHECK_IN");
   if (authRes.error) {
     return { success: false, error: authRes.error };
@@ -245,6 +255,18 @@ export async function checkInStayAction(
       });
     }
 
+    const invResult = stayRecord?.id
+      ? await applyCheckInInventoryKitsForStay(supabase, {
+        propertyId: input.propertyId,
+        stayId: stayRecord.id,
+        roomId: input.roomId,
+        guestId: stayRecord.guest_id || null,
+        adults: input.adults,
+        children: input.children,
+        performedBy: authRes.auth?.userId || null,
+      })
+      : { issuedSummary: [], shortageWarnings: [] };
+
     revalidatePath("/front-desk");
     revalidatePath("/bookings");
     revalidatePath("/dashboard");
@@ -254,7 +276,11 @@ export async function checkInStayAction(
 
     return {
       success: true,
-      data: { stayId: stayRecord?.id || "" },
+      data: {
+        stayId: stayRecord?.id || "",
+        inventoryIssued: invResult.issuedSummary,
+        inventoryShortages: invResult.shortageWarnings,
+      },
     };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Failed to process check-in";
@@ -267,7 +293,13 @@ export async function checkInStayAction(
  */
 export async function checkOutStayAction(
   input: CheckOutInput
-): Promise<ActionResponse<{ stayId: string }>> {
+): Promise<
+  ActionResponse<{
+    stayId: string;
+    movedToLaundryCount?: number;
+    movedToLaundrySummary?: string[];
+  }>
+> {
   const authRes = await authenticateFrontDeskSession(input.propertyId, "CHECK_OUT");
   if (authRes.error) {
     return { success: false, error: authRes.error };
@@ -289,12 +321,20 @@ export async function checkOutStayAction(
     }
 
     const stayRecord = data as { id?: string } | null;
+    const resolvedStayId = stayRecord?.id || input.stayId;
+
+    const laundryResult = await moveStayReturnablesToLaundryOnCheckout(supabase, {
+      propertyId: input.propertyId,
+      stayId: resolvedStayId,
+      performedBy: authRes.auth?.userId || null,
+    });
 
     revalidatePath("/front-desk");
     revalidatePath("/bookings");
     revalidatePath("/dashboard");
     revalidatePath("/rooms");
     revalidatePath("/inventory");
+    revalidatePath("/reports/inventory");
 
     const today = new Date().toISOString().slice(0, 10);
     const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
@@ -302,7 +342,11 @@ export async function checkOutStayAction(
 
     return {
       success: true,
-      data: { stayId: stayRecord?.id || input.stayId },
+      data: {
+        stayId: resolvedStayId,
+        movedToLaundryCount: laundryResult.movedToLaundryCount,
+        movedToLaundrySummary: laundryResult.movedSummary,
+      },
     };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Failed to process check-out";
@@ -585,6 +629,18 @@ export async function assignRoomAndCheckInGuestAction(
       });
     }
 
+    const invResult = data.stay_id
+      ? await applyCheckInInventoryKitsForStay(supabase, {
+        propertyId: input.propertyId,
+        stayId: data.stay_id,
+        roomId: input.roomId,
+        guestId: data.guest_id || null,
+        adults: input.adults || 1,
+        children: input.children || 0,
+        performedBy: authRes.auth?.userId || null,
+      })
+      : { issuedSummary: [], shortageWarnings: [] };
+
     directAssignmentOptionsCache.delete(input.propertyId);
 
     revalidatePath("/front-desk");
@@ -592,6 +648,7 @@ export async function assignRoomAndCheckInGuestAction(
     revalidatePath("/bookings");
     revalidatePath("/rooms");
     revalidatePath("/guests");
+    revalidatePath("/inventory");
     revalidatePath("/billing/folios");
 
     if (data.check_in_date && data.check_out_date) {
@@ -602,7 +659,14 @@ export async function assignRoomAndCheckInGuestAction(
       );
     }
 
-    return { success: true, data };
+    return {
+      success: true,
+      data: {
+        ...data,
+        inventory_issued: invResult.issuedSummary,
+        inventory_shortages: invResult.shortageWarnings,
+      },
+    };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Failed to assign room and check in guest";
     return { success: false, error: msg };
@@ -803,12 +867,12 @@ export async function getDirectAssignmentOptionsAction(
         active_guest_name: activeGuestName,
         room_type: rt
           ? {
-              id: rt.id,
-              name: rt.name,
-              code: rt.code,
-              base_rate: resolvedToday ? resolvedToday.rate : Number(rt.base_rate) || 0,
-              max_occupancy: rt.max_occupancy,
-            }
+            id: rt.id,
+            name: rt.name,
+            code: rt.code,
+            base_rate: resolvedToday ? resolvedToday.rate : Number(rt.base_rate) || 0,
+            max_occupancy: rt.max_occupancy,
+          }
           : null,
       };
     });

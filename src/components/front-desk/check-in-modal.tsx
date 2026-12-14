@@ -8,6 +8,7 @@ import { checkInStayAction } from "@/lib/front-desk/actions";
 import { getAvailableRooms } from "@/lib/bookings/queries";
 import { createClient } from "@/lib/supabase/client";
 import { StayOccupantsEditor } from "./stay-occupants-editor";
+import { useToast } from "@/components/ui/toast";
 import {
   formatAadhaarInput,
   validateOccupantsForCheckIn,
@@ -33,6 +34,7 @@ export function CheckInModal({
   onSuccess,
 }: CheckInModalProps) {
   const supabase = React.useMemo(() => createClient(), []);
+  const { success: toastSuccess, warning: toastWarning } = useToast();
 
   const [roomId, setRoomId] = React.useState<string>("");
   const [adults, setAdults] = React.useState<number>(1);
@@ -154,6 +156,19 @@ export function CheckInModal({
     setSubmitting(false);
 
     if (res.success) {
+      const issued = res.data?.inventoryIssued || [];
+      const shortages = res.data?.inventoryShortages || [];
+      if (shortages.length > 0) {
+        toastWarning(
+          "Checked In — Low Inventory Alert",
+          `Guest checked in cleanly. Inventory shortages flagged: ${shortages.join("; ")}`
+        );
+      } else if (issued.length > 0) {
+        toastSuccess(
+          "Checked In & Room Kit Issued",
+          `Auto-deducted from store: ${issued.join(", ")}`
+        );
+      }
       onSuccess();
       onClose();
     } else {

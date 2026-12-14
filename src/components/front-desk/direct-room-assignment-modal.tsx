@@ -55,7 +55,7 @@ export function DirectRoomAssignmentModal({
   defaultRoomId,
   onSuccess,
 }: DirectRoomAssignmentModalProps) {
-  const { success, error: toastError } = useToast();
+  const { success, warning: toastWarning, error: toastError } = useToast();
 
   const [loadingInitial, setLoadingInitial] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -230,10 +230,19 @@ export function DirectRoomAssignmentModal({
       };
 
       setSuccessResult(result);
-      success(
-        "Room Assigned & Checked In!",
-        `Guest ${result.guestName} is now active in Room ${result.roomNumber}. Folio #${result.folioNumber} generated.`
-      );
+      const shortages = (res.data as { inventory_shortages?: string[] }).inventory_shortages || [];
+      const issued = (res.data as { inventory_issued?: string[] }).inventory_issued || [];
+      if (shortages.length > 0) {
+        toastWarning(
+          "Checked In — Low Inventory Alert",
+          `Room ${result.roomNumber} checked in cleanly. Inventory short: ${shortages.join("; ")}`
+        );
+      } else {
+        success(
+          "Room Assigned & Checked In!",
+          `Guest ${result.guestName} is now active in Room ${result.roomNumber}. Folio #${result.folioNumber} generated.${issued.length > 0 ? ` Kit issued: ${issued.join(", ")}.` : ""}`
+        );
+      }
 
       if (onSuccess) {
         onSuccess(result);

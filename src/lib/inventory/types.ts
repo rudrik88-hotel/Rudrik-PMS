@@ -1,4 +1,5 @@
 export type InventoryTrackingMode = "CONSUMABLE" | "RETURNABLE";
+export type InventoryAllocationBasis = "PER_ROOM" | "PER_GUEST" | "PER_ADULT";
 
 export type InventoryAllocationStatus =
   | "CONSUMED"
@@ -100,6 +101,44 @@ export interface ActiveStayOption {
   guest_name: string;
 }
 
+export interface RoomTypeOption {
+  id: string;
+  name: string;
+  code: string;
+}
+
+export interface InventoryCheckInKitRule {
+  id: string;
+  property_id: string;
+  room_type_id: string | null;
+  room_type_name: string;
+  inventory_item_id: string;
+  item_name: string;
+  unit_of_measure: string;
+  tracking_mode: InventoryTrackingMode;
+  quantity: number;
+  allocation_basis: InventoryAllocationBasis;
+  is_active: boolean;
+  notes: string | null;
+}
+
+export interface InventoryCheckInShortage {
+  id: string;
+  property_id: string;
+  stay_id: string | null;
+  room_id: string | null;
+  room_number: string | null;
+  inventory_item_id: string;
+  item_name: string;
+  unit_of_measure: string;
+  required_quantity: number;
+  issued_quantity: number;
+  shortage_quantity: number;
+  status: "OPEN" | "RESOLVED";
+  notes: string | null;
+  created_at: string;
+}
+
 export interface InventoryWorkspaceData {
   categories: InventoryCategory[];
   locations: InventoryLocation[];
@@ -107,4 +146,7 @@ export interface InventoryWorkspaceData {
   allocations: InventoryRoomAllocation[];
   movements: InventoryStockMovement[];
   activeStays: ActiveStayOption[];
+  roomTypes: RoomTypeOption[];
+  kitRules: InventoryCheckInKitRule[];
+  shortages: InventoryCheckInShortage[];
 }

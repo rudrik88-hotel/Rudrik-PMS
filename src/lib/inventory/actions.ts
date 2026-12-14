@@ -5,8 +5,11 @@ import { createClient } from "@/lib/supabase/server";
 import { requirePermission } from "@/lib/auth/permissions";
 import type {
   ActiveStayOption,
+  InventoryAllocationBasis,
   InventoryAllocationStatus,
   InventoryCategory,
+  InventoryCheckInKitRule,
+  InventoryCheckInShortage,
   InventoryItemSummary,
   InventoryLocation,
   InventoryRoomAllocation,
@@ -14,6 +17,7 @@ import type {
   InventoryStockMovement,
   InventoryTrackingMode,
   InventoryWorkspaceData,
+  RoomTypeOption,
 } from "./types";
 
 async function ensureDefaultLocation(
@@ -66,7 +70,7 @@ export async function getInventoryWorkspaceDataAction(
   const supabase = await createClient();
 
   try {
-    const [catRes, locRes, itemsRes, stockRes, allocRes, movRes, staysRes] = await Promise.all([
+    const [catRes, locRes, itemsRes, stockRes, allocRes, movRes, staysRes, rtRes, kitsRes, shortageRes] = await Promise.all([
       supabase
         .from("inventory_categories")
         .select("id, property_id, name, description, is_active")
@@ -130,6 +134,37 @@ export async function getInventoryWorkspaceDataAction(
         .eq("property_id", propertyId)
         .eq("status", "CHECKED_IN")
         .order("actual_check_in_at", { ascending: false }),
+      supabase
+        .from("room_types")
+        .select("id, name, code")
+        .eq("property_id", propertyId)
+        .eq("is_active", true)
+        .order("name", { ascending: true }),
+      supabase
+        .from("inventory_checkin_kits")
+        .select(
+          `
+          id, property_id, room_type_id, inventory_item_id, quantity, allocation_basis, is_active, notes,
+          room_type:room_types(name),
+          item:inventory_items(name, unit_of_measure, tracking_mode)
+        `
+        )
+        .eq("property_id", propertyId)
+        .order("created_at", { ascending: true }),
+      supabase
+        .from("inventory_checkin_shortages")
+        .select(
+          `
+          id, property_id, stay_id, room_id, inventory_item_id,
+          required_quantity, issued_quantity, shortage_quantity, status, notes, created_at,
+          room:rooms(room_number),
+          item:inventory_items(name, unit_of_measure)
+        `
+        )
+        .eq("property_id", propertyId)
+        .eq("status", "OPEN")
+        .order("created_at", { ascending: false })
+        .limit(50),
     ]);
 
     const categories = (catRes.data || []) as InventoryCategory[];
@@ -290,6 +325,63 @@ export async function getInventoryWorkspaceDataAction(
       };
     });
 
+    const roomTypes: RoomTypeOption[] = (rtRes.data || []).map((rt) => ({
+      id: rt.id,
+      name: rt.name,
+      code: rt.code || "",
+    }));
+
+    const kitRules: InventoryCheckInKitRule[] = (kitsRes.data || []).map((k) => {
+      const rtObj = k.room_type as unknown as { name?: string } | null;
+      const itemObj = k.item as unknown as {
+        name?: string;
+        unit_of_measure?: string;
+        tracking_mode?: InventoryTrackingMode;
+      } | null;
+
+      return {
+        id: k.id,
+        property_id: k.property_id,
+        room_type_id: k.room_type_id || null,
+        room_type_name: k.room_type_id
+          ? rtObj?.name || "Room Category"
+          : "All Room Types (Default)",
+        inventory_item_id: k.inventory_item_id,
+        item_name: itemObj?.name || "Inventory Item",
+        unit_of_measure: itemObj?.unit_of_measure || "PIECES",
+        tracking_mode: (itemObj?.tracking_mode as InventoryTrackingMode) || "CONSUMABLE",
+        quantity: Number(k.quantity || 1),
+        allocation_basis: (k.allocation_basis as InventoryAllocationBasis) || "PER_ROOM",
+        is_active: k.is_active !== false,
+        notes: k.notes || null,
+      };
+    });
+
+    const shortages: InventoryCheckInShortage[] = (shortageRes.data || []).map((sh) => {
+      const roomObj = sh.room as unknown as { room_number?: string } | null;
+      const itemObj = sh.item as unknown as {
+        name?: string;
+        unit_of_measure?: string;
+      } | null;
+
+      return {
+        id: sh.id,
+        property_id: sh.property_id,
+        stay_id: sh.stay_id || null,
+        room_id: sh.room_id || null,
+        room_number: roomObj?.room_number || null,
+        inventory_item_id: sh.inventory_item_id,
+        item_name: itemObj?.name || "Inventory Item",
+        unit_of_measure: itemObj?.unit_of_measure || "PIECES",
+        required_quantity: Number(sh.required_quantity || 0),
+        issued_quantity: Number(sh.issued_quantity || 0),
+        shortage_quantity: Number(sh.shortage_quantity || 0),
+        status: (sh.status as "OPEN" | "RESOLVED") || "OPEN",
+        notes: sh.notes || null,
+        created_at: sh.created_at,
+      };
+    });
+
     return {
       success: true,
       data: {
@@ -299,6 +391,9 @@ export async function getInventoryWorkspaceDataAction(
         allocations,
         movements,
         activeStays,
+        roomTypes,
+        kitRules,
+        shortages,
       },
     };
   } catch (err) {
@@ -984,4 +1079,162 @@ export async function bulkCleanLaundryAction(
   }
 
   return { success: true, count: restored };
+}
+
+export async function upsertCheckInKitRuleAction(input: {
+  propertyId: string;
+  id?: string;
+  roomTypeId?: string | null;
+  inventoryItemId: string;
+  quantity: number;
+  allocationBasis: InventoryAllocationBasis;
+  isActive?: boolean;
+  notes?: string;
+}): Promise<{ success: boolean; error?: string }> {
+  const auth = await requirePermission(input.propertyId, "inventory.manage");
+  if (!auth.authorized) return { success: false, error: auth.error };
+
+  const qty = Number(input.quantity);
+  if (!input.inventoryItemId) {
+    return { success: false, error: "Please select an inventory item." };
+  }
+  if (!Number.isFinite(qty) || qty <= 0) {
+    return { success: false, error: "Quantity must be greater than zero." };
+  }
+
+  const supabase = await createClient();
+  const normalizedRoomTypeId = input.roomTypeId?.trim() ? input.roomTypeId.trim() : null;
+
+  try {
+    if (input.id) {
+      const { error } = await supabase
+        .from("inventory_checkin_kits")
+        .update({
+          room_type_id: normalizedRoomTypeId,
+          inventory_item_id: input.inventoryItemId,
+          quantity: qty,
+          allocation_basis: input.allocationBasis,
+          is_active: input.isActive !== false,
+          notes: input.notes?.trim() || null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", input.id)
+        .eq("property_id", input.propertyId);
+
+      if (error) return { success: false, error: error.message };
+    } else {
+      // Check if a rule for same (property, room_type, item) already exists and update cleanly
+      let matchQuery = supabase
+        .from("inventory_checkin_kits")
+        .select("id")
+        .eq("property_id", input.propertyId)
+        .eq("inventory_item_id", input.inventoryItemId);
+
+      if (normalizedRoomTypeId) {
+        matchQuery = matchQuery.eq("room_type_id", normalizedRoomTypeId);
+      } else {
+        matchQuery = matchQuery.is("room_type_id", null);
+      }
+
+      const { data: existing } = await matchQuery.maybeSingle();
+
+      if (existing?.id) {
+        const { error } = await supabase
+          .from("inventory_checkin_kits")
+          .update({
+            quantity: qty,
+            allocation_basis: input.allocationBasis,
+            is_active: input.isActive !== false,
+            notes: input.notes?.trim() || null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", existing.id);
+
+        if (error) return { success: false, error: error.message };
+      } else {
+        const { error } = await supabase.from("inventory_checkin_kits").insert({
+          property_id: input.propertyId,
+          room_type_id: normalizedRoomTypeId,
+          inventory_item_id: input.inventoryItemId,
+          quantity: qty,
+          allocation_basis: input.allocationBasis,
+          is_active: input.isActive !== false,
+          notes: input.notes?.trim() || null,
+          created_by: auth.userId || null,
+        });
+
+        if (error) return { success: false, error: error.message };
+      }
+    }
+
+    revalidatePath("/inventory");
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to save check-in kit rule.",
+    };
+  }
+}
+
+export async function toggleCheckInKitRuleAction(
+  propertyId: string,
+  ruleId: string,
+  isActive: boolean
+): Promise<{ success: boolean; error?: string }> {
+  const auth = await requirePermission(propertyId, "inventory.manage");
+  if (!auth.authorized) return { success: false, error: auth.error };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("inventory_checkin_kits")
+    .update({ is_active: isActive, updated_at: new Date().toISOString() })
+    .eq("id", ruleId)
+    .eq("property_id", propertyId);
+
+  if (error) return { success: false, error: error.message };
+  revalidatePath("/inventory");
+  return { success: true };
+}
+
+export async function deleteCheckInKitRuleAction(
+  propertyId: string,
+  ruleId: string
+): Promise<{ success: boolean; error?: string }> {
+  const auth = await requirePermission(propertyId, "inventory.manage");
+  if (!auth.authorized) return { success: false, error: auth.error };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("inventory_checkin_kits")
+    .delete()
+    .eq("id", ruleId)
+    .eq("property_id", propertyId);
+
+  if (error) return { success: false, error: error.message };
+  revalidatePath("/inventory");
+  return { success: true };
+}
+
+export async function resolveCheckInShortageAction(
+  propertyId: string,
+  shortageId: string
+): Promise<{ success: boolean; error?: string }> {
+  const auth = await requirePermission(propertyId, "inventory.manage");
+  if (!auth.authorized) return { success: false, error: auth.error };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("inventory_checkin_shortages")
+    .update({
+      status: "RESOLVED",
+      resolved_by: auth.userId || null,
+      resolved_at: new Date().toISOString(),
+    })
+    .eq("id", shortageId)
+    .eq("property_id", propertyId);
+
+  if (error) return { success: false, error: error.message };
+  revalidatePath("/inventory");
+  return { success: true };
 }
