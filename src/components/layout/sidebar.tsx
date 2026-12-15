@@ -25,7 +25,7 @@ interface SidebarProps {
 export function Sidebar({ collapsed, onToggle, className }: SidebarProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { hasPermission, currentRole, currentProperty, loading: authLoading } = useAuth();
+  const { hasPermission, currentRole, isPlatformAdmin, currentProperty, loading: authLoading } = useAuth();
   const activePropertyId = currentProperty?.property_id;
 
   const [navFilter, setNavFilter] = React.useState("");
@@ -39,8 +39,8 @@ export function Sidebar({ collapsed, onToggle, className }: SidebarProps) {
   );
 
   const permissionFilteredNavigation = React.useMemo(() => {
-    return getFilteredNavigation(navigationConfig, hasPermission, currentRole, authLoading);
-  }, [hasPermission, currentRole, authLoading]);
+    return getFilteredNavigation(navigationConfig, hasPermission, currentRole, authLoading, isPlatformAdmin);
+  }, [hasPermission, currentRole, authLoading, isPlatformAdmin]);
 
   const filteredNavigation = React.useMemo(() => {
     const q = navFilter.trim().toLowerCase();

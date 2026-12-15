@@ -45,54 +45,13 @@ export async function signInAction(
 }
 
 /**
- * Sign Up with email, password, and full name
+ * Public self-registration is disabled: only Platform Super Admin can provision hotels & accounts.
  */
-export async function signUpAction(
-  prevState: AuthActionResult | null,
-  formData: FormData
-): Promise<AuthActionResult> {
-  const email = formData.get("email") as string;
-  const password = formData.get("password") as string;
-  const confirmPassword = formData.get("confirmPassword") as string;
-  const fullName = formData.get("fullName") as string;
-
-  if (!email || !password || !fullName) {
-    return { success: false, error: "Please fill in all required fields." };
-  }
-
-  if (password.length < 6) {
-    return { success: false, error: "Password must be at least 6 characters long." };
-  }
-
-  if (password !== confirmPassword) {
-    return { success: false, error: "Passwords do not match." };
-  }
-
-  const supabase = await createClient();
-
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: {
-        full_name: fullName,
-      },
-    },
-  });
-
-  if (error) {
-    return { success: false, error: error.message };
-  }
-
-  // If user session exists immediately (email confirmation disabled), proceed to onboarding
-  if (data.session) {
-    return { success: true, redirectTo: "/onboarding" };
-  }
-
-  // If email confirmation is required:
+export async function signUpAction(): Promise<AuthActionResult> {
   return {
-    success: true,
-    message: "Confirmation link sent! Please check your email to verify your account.",
+    success: false,
+    error:
+      "Public registration is disabled. Only a Platform Super Administrator can create hotel properties and owner accounts.",
   };
 }
 

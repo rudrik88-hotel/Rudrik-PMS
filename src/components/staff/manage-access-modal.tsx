@@ -45,11 +45,12 @@ export function ManageAccessModal({
   onRoleUpdated,
   onOpenPermissionMatrix,
 }: ManageAccessModalProps) {
-  const { currentRole: userRole } = useAuth();
+  const { currentRole: userRole, isPlatformAdmin } = useAuth();
   const { success, error: toastError } = useToast();
 
+  const isSuperAdmin = isPlatformAdmin || userRole === "SUPER_ADMIN";
   const isManager =
-    userRole === "SUPER_ADMIN" ||
+    isSuperAdmin ||
     userRole === "HOTEL_OWNER" ||
     userRole === "GENERAL_MANAGER";
 
@@ -139,14 +140,22 @@ export function ManageAccessModal({
             disabled={!isManager || saving}
             className="w-full h-11 px-3.5 rounded-xl border bg-card text-sm font-bold text-foreground focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition"
           >
-            {roles.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name} ({r.code}) — {r.description || r.code}
-              </option>
-            ))}
+            {roles
+              .filter(
+                (r) =>
+                  isSuperAdmin ||
+                  (r.code !== "SUPER_ADMIN" && r.code !== "HOTEL_OWNER") ||
+                  r.id === staff.assigned_role?.id
+              )
+              .map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name} ({r.code}) — {r.description || r.code}
+                </option>
+              ))}
           </select>
           <p className="text-[11px] text-muted-foreground leading-relaxed">
-            Changing this role updates the employee's authorization perimeter across front desk, housekeeping, maintenance, KDS, and billing modules.
+            Changing this role updates the employee&apos;s authorization perimeter across front desk, housekeeping, maintenance, KDS, and billing modules.
+            {!isSuperAdmin && " Only a Platform Super Administrator can assign Hotel Owner or Super Admin roles."}
           </p>
         </div>
 

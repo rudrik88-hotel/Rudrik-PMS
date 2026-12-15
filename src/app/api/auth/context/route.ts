@@ -126,17 +126,21 @@ export async function GET() {
     }
 
     let resolvedProperties = Array.from(mappedByProperty.values());
-    if (resolvedProperties.length === 0) {
+    const isSuperAdminAccount =
+      Boolean((resolvedProfile as { is_platform_admin?: boolean })?.is_platform_admin) ||
+      resolvedProperties.some((p) => p.role_code === "SUPER_ADMIN");
+
+    if (resolvedProperties.length === 0 && isSuperAdminAccount) {
       const { data: defaultProps } = await supabase
         .from("properties")
         .select("id, name, slug, city, state, country, currency, timezone")
         .eq("status", "active")
         .order("created_at", { ascending: true })
-        .limit(1);
+        .limit(10);
 
       if (defaultProps && defaultProps.length > 0) {
         resolvedProperties = defaultProps.map((p) => ({
-          id: `membership-${p.id}`,
+          id: `super-admin-${p.id}`,
           property_id: p.id,
           property_name: p.name,
           property_slug: p.slug,
@@ -145,8 +149,8 @@ export async function GET() {
           country: p.country,
           currency: p.currency || "INR",
           timezone: p.timezone || "Asia/Kolkata",
-          role_code: "HOTEL_OWNER",
-          role_name: "Hotel Owner",
+          role_code: "SUPER_ADMIN",
+          role_name: "Platform Super Administrator",
         }));
       }
     }

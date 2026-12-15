@@ -179,18 +179,27 @@ export default function DashboardPage() {
 
   // 3. No Active Property Assigned State
   if (!currentProperty) {
+    const canProvisionProperty = currentRole === "SUPER_ADMIN";
     return (
       <div className="py-12">
         <EmptyState
           icon={<Hotel className="h-12 w-12 text-[var(--primary)]" />}
-          title="No Active Property Found"
-          description="You are not currently assigned to any active hotel property. Please complete hotel onboarding or request an invitation from your organization administrator."
-          action={{
-            label: "Create Hotel Property",
-            onClick: () => {
-              router.push("/onboarding");
-            },
-          }}
+          title="No Active Property Assigned"
+          description={
+            canProvisionProperty
+              ? "Select an existing property or provision a new hotel and owner account from the Platform Admin Console."
+              : "You are not currently assigned to any active hotel property. Please contact your Platform Super Administrator."
+          }
+          action={
+            canProvisionProperty
+              ? {
+                  label: "Open Platform Admin Console",
+                  onClick: () => {
+                    router.push("/admin");
+                  },
+                }
+              : undefined
+          }
           className="rounded-2xl bg-white dark:bg-card border border-slate-200 dark:border-border p-10 max-w-lg mx-auto shadow-xs"
         />
       </div>

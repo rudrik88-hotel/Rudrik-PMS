@@ -54,7 +54,7 @@ export default function RoomsPage() {
 
 function RoomsContent() {
   const router = useRouter();
-  const { currentProperty, user, authError, loading: authLoading } = useAuth();
+  const { currentProperty, currentRole, isPlatformAdmin, user, authError, loading: authLoading } = useAuth();
   const activePropertyId = currentProperty?.property_id;
   const currency = currentProperty?.currency || "INR";
 
@@ -156,12 +156,21 @@ function RoomsContent() {
   }
 
   if (!currentProperty) {
+    const canProvisionProperty = isPlatformAdmin || currentRole === "SUPER_ADMIN";
     return (
       <EmptyState
         icon={<BedDouble className="h-12 w-12 text-[var(--primary)]" />}
         title="No Active Property Selected"
-        description="Please select or configure an active hotel property to manage rooms."
-        action={{ label: "Complete Onboarding", onClick: () => router.push("/onboarding") }}
+        description={
+          canProvisionProperty
+            ? "Select or provision a hotel property from the Platform Admin Console to manage rooms."
+            : "No active hotel property is assigned to your account. Contact your Platform Super Administrator."
+        }
+        action={
+          canProvisionProperty
+            ? { label: "Open Admin Console", onClick: () => router.push("/admin") }
+            : undefined
+        }
         className="stayhub-card p-10 max-w-lg mx-auto my-12"
       />
     );

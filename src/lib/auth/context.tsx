@@ -78,6 +78,7 @@ export interface UserProfile {
   phone?: string | null;
   avatar_url?: string | null;
   status: string;
+  is_platform_admin?: boolean;
 }
 
 export interface UserPropertyMembership {
@@ -100,6 +101,7 @@ interface AuthContextType {
   currentProperty: UserPropertyMembership | null;
   properties: UserPropertyMembership[];
   currentRole: string | null;
+  isPlatformAdmin: boolean;
   permissions: Set<PermissionKey>;
   hasPermission: (key: PermissionKey) => boolean;
   loading: boolean;
@@ -115,6 +117,7 @@ const AuthContext = React.createContext<AuthContextType>({
   currentProperty: null,
   properties: [],
   currentRole: null,
+  isPlatformAdmin: false,
   permissions: new Set<PermissionKey>(),
   hasPermission: () => false,
   loading: true,
@@ -349,24 +352,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         }
 
         const mapped = Array.from(mappedByProperty.values());
+        const isSuperAdminAccount =
+          Boolean(resolvedProfile.is_platform_admin) ||
+          mapped.some((m) => m.role_code === "SUPER_ADMIN");
+
         let resolvedProperties = mapped;
         let resolvedProperty: UserPropertyMembership | null = null;
         if (mapped.length > 0) {
           const savedPropId = getSavedActivePropertyId();
           const matchedProp = mapped.find((p) => p.property_id === savedPropId);
           resolvedProperty = matchedProp || mapped[0];
-        } else {
-          // Fallback: fetch active property so the app never hangs
+        } else if (isSuperAdminAccount) {
+          // Platform Super Admin without explicit property memberships still loads active properties
           const { data: defaultProps } = await supabase
             .from("properties")
             .select("id, name, slug, city, state, country, currency, timezone")
             .eq("status", "active")
             .order("created_at", { ascending: true })
-            .limit(1);
+            .limit(10);
 
           if (defaultProps && defaultProps.length > 0) {
             resolvedProperties = defaultProps.map((p) => ({
-              id: `membership-${p.id}`,
+              id: `super-admin-${p.id}`,
               property_id: p.id,
               property_name: p.name,
               property_slug: p.slug,
@@ -375,10 +382,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               country: p.country,
               currency: p.currency || "INR",
               timezone: p.timezone || "Asia/Kolkata",
-              role_code: "HOTEL_OWNER",
-              role_name: "Hotel Owner",
+              role_code: "SUPER_ADMIN",
+              role_name: "Platform Super Administrator",
             }));
-            resolvedProperty = resolvedProperties[0];
+            const savedPropId = getSavedActivePropertyId();
+            resolvedProperty =
+              (savedPropId ? resolvedProperties.find((p) => p.property_id === savedPropId) : undefined) ||
+              resolvedProperties[0];
           }
         }
 
@@ -523,16 +533,24 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const effectiveLoading =
     loading || (!isAuthOrPublicPath(pathname) && !user && checkedPath !== pathname);
 
-  const currentRole = currentProperty ? currentProperty.role_code : null;
+  const isPlatformAdmin =
+    Boolean(profile?.is_platform_admin) ||
+    properties.some((p) => p.role_code === "SUPER_ADMIN");
+
+  const currentRole = currentProperty
+    ? currentProperty.role_code
+    : isPlatformAdmin
+      ? "SUPER_ADMIN"
+      : null;
 
   const hasPermission = React.useCallback(
     (key: PermissionKey): boolean => {
-      if (currentRole === "SUPER_ADMIN" || currentRole === "HOTEL_OWNER") {
+      if (isPlatformAdmin || currentRole === "SUPER_ADMIN" || currentRole === "HOTEL_OWNER") {
         return true;
       }
       return permissions.has(key);
     },
-    [currentRole, permissions]
+    [isPlatformAdmin, currentRole, permissions]
   );
 
   return (
@@ -543,6 +561,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         currentProperty,
         properties,
         currentRole,
+        isPlatformAdmin,
         permissions,
         hasPermission,
         loading: effectiveLoading,

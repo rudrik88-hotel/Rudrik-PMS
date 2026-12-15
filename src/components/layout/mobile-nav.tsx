@@ -25,7 +25,7 @@ interface MobileNavProps {
 export function MobileNav({ open, onClose }: MobileNavProps) {
   const pathname = usePathname();
   const router = useRouter();
-  const { hasPermission, currentRole, profile, user, currentProperty, loading: authLoading } = useAuth();
+  const { hasPermission, currentRole, isPlatformAdmin, profile, user, currentProperty, loading: authLoading } = useAuth();
   const activePropertyId = currentProperty?.property_id;
   const [navFilter, setNavFilter] = React.useState("");
 
@@ -46,8 +46,8 @@ export function MobileNav({ open, onClose }: MobileNavProps) {
     currentProperty?.role_name || (currentRole ? currentRole.replace("_", " ") : "Staff");
 
   const permissionFilteredNavigation = React.useMemo(() => {
-    return getFilteredNavigation(navigationConfig, hasPermission, currentRole, authLoading);
-  }, [hasPermission, currentRole, authLoading]);
+    return getFilteredNavigation(navigationConfig, hasPermission, currentRole, authLoading, isPlatformAdmin);
+  }, [hasPermission, currentRole, authLoading, isPlatformAdmin]);
 
   const filteredNavigation = React.useMemo(() => {
     const q = navFilter.trim().toLowerCase();

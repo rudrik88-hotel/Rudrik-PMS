@@ -12,9 +12,7 @@ import {
   Mail,
   AlertCircle,
   ArrowRight,
-  Shield,
   KeyRound,
-  Sparkles,
 } from "lucide-react";
 
 function LoginForm() {
@@ -23,8 +21,8 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const redirectTo = searchParams.get("redirectTo") || "/dashboard";
 
-  const [email, setEmail] = React.useState("koushikghosh6099@gmail.com");
-  const [password, setPassword] = React.useState("StayHub@2026");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
   const [showPassword, setShowPassword] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -195,34 +193,10 @@ function LoginForm() {
         </button>
       </form>
 
-      {/* Demo Credentials Quick-Assist */}
-      <div 
-        onClick={() => {
-          setEmail("koushikghosh6099@gmail.com");
-          setPassword("StayHub@2026");
-        }}
-        className="mt-5 p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.06] border border-white/[0.08] flex items-center justify-between text-[11px] text-slate-400 cursor-pointer transition-colors"
-        title="Click to auto-fill demo credentials"
-      >
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-          <span className="font-medium text-slate-300">Default Login:</span>
-        </div>
-        <div className="text-right font-mono">
-          <div className="text-amber-300 font-semibold">koushikghosh6099@gmail.com</div>
-          <div className="text-[10px] text-slate-400">Password: <span className="text-emerald-400 font-semibold">StayHub@2026</span></div>
-        </div>
-      </div>
-
-      {/* Footer Registration Link */}
+      {/* Footer Notice */}
       <div className="mt-6 pt-5 border-t border-white/[0.08] text-center text-xs text-slate-400">
-        Don&apos;t have an account yet?{" "}
-        <Link
-          href="/signup"
-          className="font-bold text-amber-400 hover:text-amber-300 hover:underline inline-flex items-center gap-1 transition-colors"
-        >
-          Register Hotel
-        </Link>
+        Need access or a new property account? Contact your{" "}
+        <span className="font-semibold text-[#E6CA8B]">Platform Administrator</span>.
       </div>
     </div>
   );

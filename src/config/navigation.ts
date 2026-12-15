@@ -20,6 +20,7 @@ import {
   CalendarCheck2,
   BarChart3,
   Settings2,
+  ShieldAlert,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { PermissionKey } from "@/lib/auth/permissions";
@@ -116,11 +117,13 @@ export interface NavItem {
   badge?: number;
   matchPaths?: string[];
   permission?: PermissionKey;
+  superAdminOnly?: boolean;
 }
 
 export interface NavGroup {
   label: string;
   tone: NavColorTone;
+  superAdminOnly?: boolean;
   items: NavItem[];
 }
 
@@ -333,6 +336,21 @@ export const navigationConfig: NavGroup[] = [
       },
     ],
   },
+  {
+    label: "Platform Admin",
+    tone: "rose",
+    superAdminOnly: true,
+    items: [
+      {
+        label: "Hotels & Owners",
+        description: "Create hotels, owner accounts & platform profiles",
+        href: "/admin",
+        icon: ShieldAlert,
+        tone: "rose",
+        superAdminOnly: true,
+      },
+    ],
+  },
 ];
 
 /**
@@ -400,16 +418,29 @@ export function getFilteredNavigation(
   groups: NavGroup[],
   hasPermissionFn: (key: PermissionKey) => boolean,
   roleCode?: string | null,
-  isLoading?: boolean
+  isLoading?: boolean,
+  isPlatformAdmin?: boolean
 ): NavGroup[] {
-  if ((isLoading && !roleCode) || roleCode === "SUPER_ADMIN" || roleCode === "HOTEL_OWNER") {
+  const isSuperAdmin = Boolean(isPlatformAdmin || roleCode === "SUPER_ADMIN");
+
+  if (isSuperAdmin) {
     return groups;
+  }
+
+  const nonAdminGroups = groups.filter((group) => !group.superAdminOnly);
+
+  if ((isLoading && !roleCode) || roleCode === "HOTEL_OWNER") {
+    return nonAdminGroups.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !item.superAdminOnly),
+    }));
   }
 
   const filtered: NavGroup[] = [];
 
-  for (const group of groups) {
+  for (const group of nonAdminGroups) {
     const visibleItems = group.items.filter((item) => {
+      if (item.superAdminOnly) return false;
       if (!item.permission) return true;
       return hasPermissionFn(item.permission);
     });

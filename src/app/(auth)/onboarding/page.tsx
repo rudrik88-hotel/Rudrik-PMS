@@ -68,13 +68,14 @@ const initialFormData: OnboardingFormData = {
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { properties, loading: authLoading, currentRole, refreshAuth } = useAuth();
+  const { properties, loading: authLoading, currentRole, isPlatformAdmin, refreshAuth } = useAuth();
   const [step, setStep] = React.useState<number>(1);
   const [formData, setFormData] = React.useState<OnboardingFormData>(initialFormData);
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
-  const hasExistingProperties = !authLoading && properties.length > 0 && currentRole !== "SUPER_ADMIN";
+  const isSuperAdmin = isPlatformAdmin || currentRole === "SUPER_ADMIN";
+  const isBlockedNonAdmin = !authLoading && !isSuperAdmin;
 
   const supabase = React.useMemo(() => createClient(), []);
 
@@ -128,8 +129,8 @@ export default function OnboardingPage() {
   };
 
   const handleComplete = async () => {
-    if (hasExistingProperties) {
-      setError("Adding multiple properties by an existing hotel owner is disabled.");
+    if (!isSuperAdmin) {
+      setError("Only a Platform Super Administrator can create new hotel properties.");
       return;
     }
 
@@ -174,7 +175,7 @@ export default function OnboardingPage() {
     }
   };
 
-  if (hasExistingProperties) {
+  if (isBlockedNonAdmin) {
     return (
       <div className="w-full max-w-lg mx-auto py-16">
         <div className="stayhub-card p-8 bg-white rounded-[var(--radius-xl)] border border-[var(--border)] shadow-[var(--shadow-xl)] text-center space-y-4">
@@ -182,11 +183,13 @@ export default function OnboardingPage() {
             <Building2 className="h-6 w-6" />
           </div>
           <h1 className="text-xl font-bold text-slate-900">
-            Multiple Property Registration Disabled
+            Administrator Access Required
           </h1>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Your account is already linked to {properties.length}{" "}
-            {properties.length === 1 ? "property" : "properties"}. Owners cannot register additional hotel properties from the PMS.
+            {properties.length > 0
+              ? `Your account is linked to ${properties.length} ${properties.length === 1 ? "property" : "properties"}. `
+              : ""}
+            Only a Platform Super Administrator can register or add new hotel properties.
           </p>
           <div className="pt-2 flex justify-center">
             <Button

@@ -35,25 +35,76 @@ async function verifyAuth(propertyId: string) {
     return { error: "Authentication required. Please sign in." };
   }
 
-  const { data: membership } = await supabase
-    .from("property_memberships")
-    .select("role:roles(id, code, name), status")
-    .eq("property_id", propertyId)
-    .eq("user_id", user.id)
-    .eq("status", "active")
-    .maybeSingle();
+  const [membershipRes, profileRes, superMemRes] = await Promise.all([
+    supabase
+      .from("property_memberships")
+      .select("role:roles(id, code, name), status")
+      .eq("property_id", propertyId)
+      .eq("user_id", user.id)
+      .eq("status", "active"),
+    supabase
+      .from("profiles")
+      .select("is_platform_admin")
+      .eq("auth_user_id", user.id)
+      .maybeSingle(),
+    supabase
+      .from("property_memberships")
+      .select("role:roles!inner(code)")
+      .eq("user_id", user.id)
+      .eq("status", "active")
+      .eq("roles.code", "SUPER_ADMIN")
+      .limit(1),
+  ]);
 
-  if (!membership) {
+  const isPlatformSuperAdmin =
+    Boolean((profileRes.data as { is_platform_admin?: boolean } | null)?.is_platform_admin) ||
+    Boolean(superMemRes.data && superMemRes.data.length > 0);
+
+  const activeRows = (membershipRes.data || []) as Array<{
+    role: { id?: string; code?: string; name?: string } | Array<{ id?: string; code?: string; name?: string }> | null;
+  }>;
+
+  if (activeRows.length === 0 && !isPlatformSuperAdmin) {
     return { error: "Access denied: No active membership for this property." };
   }
 
-  const roleObj = membership.role as unknown as { id?: string; code?: string; name?: string } | null;
-  const roleCode = roleObj?.code || "STAFF";
+  if (isPlatformSuperAdmin) {
+    return { userId: user.id, roleCode: "SUPER_ADMIN", roleId: undefined, isPlatformSuperAdmin: true };
+  }
 
-  return { userId: user.id, roleCode, roleId: roleObj?.id };
+  const firstRole = Array.isArray(activeRows[0]?.role)
+    ? activeRows[0]?.role[0]
+    : activeRows[0]?.role;
+  const roleCode = firstRole?.code || "STAFF";
+
+  return { userId: user.id, roleCode, roleId: firstRole?.id, isPlatformSuperAdmin: false };
 }
 
 type AdminClient = Awaited<ReturnType<typeof import("@/lib/supabase/admin")["createAdminClient"]>>;
+
+async function findAuthUserByEmail(
+  adminSupabase: AdminClient,
+  email: string
+) {
+  const normalized = email.trim().toLowerCase();
+  const { data: prof } = await adminSupabase
+    .from("profiles")
+    .select("auth_user_id")
+    .ilike("email", normalized)
+    .maybeSingle();
+
+  if (prof?.auth_user_id) {
+    const { data: byId } = await adminSupabase.auth.admin.getUserById(prof.auth_user_id);
+    if (byId?.user) return byId.user;
+  }
+
+  try {
+    const { data: uList } = await adminSupabase.auth.admin.listUsers({ perPage: 200 });
+    return uList?.users?.find((u) => u.email?.toLowerCase() === normalized) || null;
+  } catch {
+    return null;
+  }
+}
 
 async function resolveRoleIdForDepartment(
   adminSupabase: AdminClient,
@@ -131,20 +182,13 @@ export async function createStaffMemberAction(
         .eq("id", targetRoleId)
         .maybeSingle();
 
-      if (requestedRole?.code === "SUPER_ADMIN" && callerRole !== "SUPER_ADMIN") {
-        return {
-          success: false,
-          error: "Forbidden: You cannot grant the SUPER_ADMIN role.",
-        };
-      }
-
       if (
-        requestedRole?.code === "HOTEL_OWNER" &&
-        !["SUPER_ADMIN", "HOTEL_OWNER"].includes(callerRole)
+        (requestedRole?.code === "SUPER_ADMIN" || requestedRole?.code === "HOTEL_OWNER") &&
+        callerRole !== "SUPER_ADMIN"
       ) {
         return {
           success: false,
-          error: "Forbidden: You cannot grant the HOTEL_OWNER role.",
+          error: "Forbidden: Only a Platform Super Administrator can create Owner or Super Admin accounts.",
         };
       }
     }
@@ -223,8 +267,7 @@ export async function createStaffMemberAction(
         const initialPassword = process.env.DEFAULT_STAFF_PASSWORD || "StayHub@2026";
 
         // 1. Check or create Auth User
-        const { data: uList } = await adminSupabase.auth.admin.listUsers({ perPage: 200 });
-        let targetUser = uList?.users?.find((u) => u.email?.toLowerCase() === staffEmail.toLowerCase()) || null;
+        let targetUser = await findAuthUserByEmail(adminSupabase, staffEmail);
 
         if (!targetUser) {
           const { data: newUser, error: createAuthErr } = await adminSupabase.auth.admin.createUser({
@@ -369,8 +412,7 @@ export async function resetStaffPasswordAction(
     const { createAdminClient } = await import("@/lib/supabase/admin");
     const adminSupabase = createAdminClient();
 
-    const { data: uList } = await adminSupabase.auth.admin.listUsers({ perPage: 200 });
-    let user = uList?.users?.find((u) => u.email?.toLowerCase() === staffEmail.toLowerCase());
+    let user = (await findAuthUserByEmail(adminSupabase, staffEmail)) || undefined;
 
     const tempPassword = providedPassword || process.env.DEFAULT_STAFF_PASSWORD || "StayHub@2026";
 
@@ -963,12 +1005,12 @@ export async function updateStaffRoleAction(
       return { success: false, error: "Target role not found." };
     }
 
-    // Privilege Escalation Check: General Manager cannot assign Super Admin or Hotel Owner
-    if (auth.roleCode === "GENERAL_MANAGER") {
+    // Privilege Escalation Check: Only SUPER_ADMIN can assign Super Admin or Hotel Owner
+    if (auth.roleCode !== "SUPER_ADMIN") {
       if (targetRole.code === "SUPER_ADMIN" || targetRole.code === "HOTEL_OWNER") {
         return {
           success: false,
-          error: "Privilege violation: Cannot assign Administrator or Owner role.",
+          error: "Privilege violation: Only a Platform Super Administrator can assign Hotel Owner or Super Admin roles.",
         };
       }
     }
@@ -987,25 +1029,37 @@ export async function updateStaffRoleAction(
     if (!userId && staff.email) {
       const { createAdminClient } = await import("@/lib/supabase/admin");
       const adminSupabase = createAdminClient();
-      const { data: uList } = await adminSupabase.auth.admin.listUsers();
-      const u = uList?.users?.find((x) => x.email?.toLowerCase() === staff.email?.toLowerCase());
+      const u = await findAuthUserByEmail(adminSupabase, staff.email);
       userId = u?.id || null;
     }
 
     if (userId) {
-      // Upsert property membership
-      const { error: memErr } = await supabase
+      const { data: existingMem } = await supabase
         .from("property_memberships")
-        .upsert(
-          {
-            property_id: propertyId,
-            user_id: userId,
-            role_id: roleId,
-            status: "active",
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "property_id,user_id" }
-        );
+        .select("id")
+        .eq("property_id", propertyId)
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      const memErr = existingMem
+        ? (
+            await supabase
+              .from("property_memberships")
+              .update({
+                role_id: roleId,
+                status: "active",
+                updated_at: new Date().toISOString(),
+              })
+              .eq("id", existingMem.id)
+          ).error
+        : (
+            await supabase.from("property_memberships").insert({
+              property_id: propertyId,
+              user_id: userId,
+              role_id: roleId,
+              status: "active",
+            })
+          ).error;
 
       if (memErr) {
         return { success: false, error: memErr.message };
