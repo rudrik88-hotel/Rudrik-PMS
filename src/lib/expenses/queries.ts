@@ -3,6 +3,7 @@
 // ============================================================
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { addDaysIST, getISTDateParts, makeYmdIST } from "@/lib/utils/ist-date";
 import type {
   HotelExpense,
   ExpenseCategory,
@@ -30,26 +31,25 @@ export function getExpenseDateRange(
   previousStart: string;
   previousEnd: string;
 } {
-  const now = new Date();
-  const todayStr = now.toISOString().split("T")[0];
+  const { year: y, month: m, dayOfWeek, dateStr: todayStr } = getISTDateParts();
 
   if (preset === "CUSTOM" && startDate && endDate) {
-    const s = new Date(startDate);
-    const e = new Date(endDate);
+    const s = new Date(`${startDate}T00:00:00Z`);
+    const e = new Date(`${endDate}T00:00:00Z`);
     const diffDays = Math.max(1, Math.round((e.getTime() - s.getTime()) / 86400000) + 1);
-    const prevE = new Date(s.getTime() - 86400000);
-    const prevS = new Date(prevE.getTime() - (diffDays - 1) * 86400000);
+    const prevEnd = addDaysIST(-1, startDate);
+    const prevStart = addDaysIST(-(diffDays - 1), prevEnd);
 
     return {
       start: startDate,
       end: endDate,
-      previousStart: prevS.toISOString().split("T")[0],
-      previousEnd: prevE.toISOString().split("T")[0],
+      previousStart: prevStart,
+      previousEnd: prevEnd,
     };
   }
 
   if (preset === "TODAY") {
-    const yesterday = new Date(now.getTime() - 86400000).toISOString().split("T")[0];
+    const yesterday = addDaysIST(-1, todayStr);
     return {
       start: todayStr,
       end: todayStr,
@@ -59,8 +59,8 @@ export function getExpenseDateRange(
   }
 
   if (preset === "YESTERDAY") {
-    const yesterday = new Date(now.getTime() - 86400000).toISOString().split("T")[0];
-    const dayBefore = new Date(now.getTime() - 2 * 86400000).toISOString().split("T")[0];
+    const yesterday = addDaysIST(-1, todayStr);
+    const dayBefore = addDaysIST(-2, todayStr);
     return {
       start: yesterday,
       end: yesterday,
@@ -70,79 +70,53 @@ export function getExpenseDateRange(
   }
 
   if (preset === "THIS_WEEK") {
-    const day = now.getDay();
-    const diffToMonday = day === 0 ? -6 : 1 - day;
-    const monday = new Date(now);
-    monday.setDate(now.getDate() + diffToMonday);
-    const startStr = monday.toISOString().split("T")[0];
-
-    const prevMon = new Date(monday.getTime() - 7 * 86400000);
-    const prevSun = new Date(monday.getTime() - 86400000);
+    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const startStr = addDaysIST(diffToMonday, todayStr);
+    const prevMon = addDaysIST(-7, startStr);
+    const prevSun = addDaysIST(-1, startStr);
 
     return {
       start: startStr,
       end: todayStr,
-      previousStart: prevMon.toISOString().split("T")[0],
-      previousEnd: prevSun.toISOString().split("T")[0],
+      previousStart: prevMon,
+      previousEnd: prevSun,
     };
   }
 
   if (preset === "LAST_MONTH") {
-    const y = now.getFullYear();
-    const m = now.getMonth();
-    const firstOfLastMonth = new Date(y, m - 1, 1);
-    const lastOfLastMonth = new Date(y, m, 0);
-
-    const firstOfTwoMonthsAgo = new Date(y, m - 2, 1);
-    const lastOfTwoMonthsAgo = new Date(y, m - 1, 0);
-
     return {
-      start: firstOfLastMonth.toISOString().split("T")[0],
-      end: lastOfLastMonth.toISOString().split("T")[0],
-      previousStart: firstOfTwoMonthsAgo.toISOString().split("T")[0],
-      previousEnd: lastOfTwoMonthsAgo.toISOString().split("T")[0],
+      start: makeYmdIST(y, m - 1, 1),
+      end: makeYmdIST(y, m, 0),
+      previousStart: makeYmdIST(y, m - 2, 1),
+      previousEnd: makeYmdIST(y, m - 1, 0),
     };
   }
 
   if (preset === "THIS_QUARTER") {
-    const quarterMonth = Math.floor(now.getMonth() / 3) * 3;
-    const quarterStart = new Date(now.getFullYear(), quarterMonth, 1);
-    const prevQuarterStart = new Date(now.getFullYear(), quarterMonth - 3, 1);
-    const prevQuarterEnd = new Date(now.getFullYear(), quarterMonth, 0);
-
+    const quarterMonth1Based = Math.floor((m - 1) / 3) * 3 + 1;
     return {
-      start: quarterStart.toISOString().split("T")[0],
+      start: makeYmdIST(y, quarterMonth1Based, 1),
       end: todayStr,
-      previousStart: prevQuarterStart.toISOString().split("T")[0],
-      previousEnd: prevQuarterEnd.toISOString().split("T")[0],
+      previousStart: makeYmdIST(y, quarterMonth1Based - 3, 1),
+      previousEnd: makeYmdIST(y, quarterMonth1Based, 0),
     };
   }
 
   if (preset === "THIS_YEAR") {
-    const yearStart = new Date(now.getFullYear(), 0, 1);
-    const prevYearStart = new Date(now.getFullYear() - 1, 0, 1);
-    const prevYearEnd = new Date(now.getFullYear() - 1, 11, 31);
-
     return {
-      start: yearStart.toISOString().split("T")[0],
+      start: makeYmdIST(y, 1, 1),
       end: todayStr,
-      previousStart: prevYearStart.toISOString().split("T")[0],
-      previousEnd: prevYearEnd.toISOString().split("T")[0],
+      previousStart: makeYmdIST(y - 1, 1, 1),
+      previousEnd: makeYmdIST(y - 1, 12, 31),
     };
   }
 
   // Default: THIS_MONTH
-  const firstOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const startStr = firstOfMonth.toISOString().split("T")[0];
-
-  const firstOfPrevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const lastOfPrevMonth = new Date(now.getFullYear(), now.getMonth(), 0);
-
   return {
-    start: startStr,
+    start: makeYmdIST(y, m, 1),
     end: todayStr,
-    previousStart: firstOfPrevMonth.toISOString().split("T")[0],
-    previousEnd: lastOfPrevMonth.toISOString().split("T")[0],
+    previousStart: makeYmdIST(y, m - 1, 1),
+    previousEnd: makeYmdIST(y, m, 0),
   };
 }
 
@@ -318,10 +292,9 @@ export async function getExpenseSummaryAnalytics(
     params.endDate
   );
 
-  const todayStr = new Date().toISOString().split("T")[0];
-  const firstOfMonthStr = new Date(new Date().getFullYear(), new Date().getMonth(), 1)
-    .toISOString()
-    .split("T")[0];
+  const istNow = getISTDateParts();
+  const todayStr = istNow.dateStr;
+  const firstOfMonthStr = makeYmdIST(istNow.year, istNow.month, 1);
 
   // 1. Current Period Expenses (excluding CANCELLED)
   const { data: currentExpenses, error: curErr } = await supabase

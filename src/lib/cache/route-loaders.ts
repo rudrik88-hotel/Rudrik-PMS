@@ -4,6 +4,7 @@
 // ============================================================
 
 import { createClient } from "@/lib/supabase/client";
+import { getISTDateParts, makeYmdIST } from "@/lib/utils/ist-date";
 import {
   buildCacheKey,
   dedupeInFlight,
@@ -371,11 +372,10 @@ export const DEFAULT_EXPENSE_FILTERS: ExpenseFilterParams = {
 };
 
 export function getMonthWindowKey(date: Date): { start: string; end: string; subKey: string } {
-  const y = date.getFullYear();
-  const m = date.getMonth();
-  const start = new Date(y, m - 1, 20).toISOString().split("T")[0];
-  const end = new Date(y, m + 2, 10).toISOString().split("T")[0];
-  return { start, end, subKey: `${y}-${String(m + 1).padStart(2, "0")}` };
+  const { year: y, month } = getISTDateParts(date);
+  const start = makeYmdIST(y, month - 1, 20);
+  const end = makeYmdIST(y, month + 2, 10);
+  return { start, end, subKey: `${y}-${String(month).padStart(2, "0")}` };
 }
 
 export function bookingsFilterSubKey(f: BookingFilterOptions): string {

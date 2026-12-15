@@ -16,6 +16,7 @@ import type {
   KitchenPriority,
 } from "./types";
 import { OrderType } from "@/lib/restaurant/types";
+import { formatDateInIST, getTodayIST } from "@/lib/utils/ist-date";
 
 export interface KitchenTicketFilterParams {
   restaurantId?: string;
@@ -948,7 +949,7 @@ export async function getKdsKpis(
   let totalPrepSeconds = 0;
   let prepCalculatedCount = 0;
 
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = getTodayIST();
 
   tickets.forEach((t) => {
     if (t.status === "QUEUED") {
@@ -962,7 +963,7 @@ export async function getKdsKpis(
     } else if (t.status === "READY") {
       ready += 1;
     } else if (t.status === "COMPLETED") {
-      if (t.completed_at && t.completed_at.startsWith(todayStr)) {
+      if (t.completed_at && formatDateInIST(t.completed_at) === todayStr) {
         completedToday += 1;
       }
       if (t.started_at && t.completed_at) {

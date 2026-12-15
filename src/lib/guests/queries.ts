@@ -3,6 +3,7 @@
 // ============================================================
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getTodayIST } from "@/lib/utils/ist-date";
 import {
   GuestCRM,
   GuestStatus,
@@ -168,7 +169,7 @@ export async function fetchGuestKPIs(
   supabase: SupabaseClient,
   propertyId: string
 ): Promise<GuestKPIStats> {
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = getTodayIST();
 
   const [guestsRes, activeGuestsRes, inHouseRes, arrivalsRes, departuresRes] = await Promise.allSettled([
     supabase
@@ -309,7 +310,7 @@ export async function fetchGuestById(
   });
 
   const activeStay = stays.find((s) => s.status === "CHECKED_IN");
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = getTodayIST();
   const upcomingRes = reservations.find(
     (r) => r.status === "CONFIRMED" && r.check_in_date >= todayStr
   );

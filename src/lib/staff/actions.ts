@@ -7,6 +7,7 @@
 // ============================================================
 
 import { createClient } from "@/lib/supabase/server";
+import { getTodayIST } from "@/lib/utils/ist-date";
 import {
   CreateStaffInput,
   UpdateStaffInput,
@@ -1620,7 +1621,7 @@ export async function markStaffAttendanceAction(
       payload.check_in_at = checkInIso;
     } else if (
       (input.status === "PRESENT" || input.status === "LATE") &&
-      input.attendanceDate === new Date().toISOString().slice(0, 10)
+      input.attendanceDate === getTodayIST()
     ) {
       const { data: existing } = await supabase
         .from("staff_attendance")
@@ -1702,7 +1703,7 @@ export async function bulkMarkAttendanceAction(
     }
 
     const nowIso = new Date().toISOString();
-    const isToday = input.attendanceDate === new Date().toISOString().slice(0, 10);
+    const isToday = input.attendanceDate === getTodayIST();
 
     const rows = filteredEntries.map((entry) => ({
       property_id: propertyId,

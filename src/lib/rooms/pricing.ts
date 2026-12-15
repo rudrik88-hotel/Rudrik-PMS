@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Room, RoomType } from "./types";
+import { getTodayIST } from "@/lib/utils/ist-date";
 
 export interface RoomRateOverride {
   id: string;
@@ -39,14 +40,10 @@ export interface EffectiveTodayRate {
 }
 
 /**
- * Returns local calendar date in YYYY-MM-DD without UTC off-by-one shifts.
+ * Returns today's calendar date in IST (Asia/Kolkata) in YYYY-MM-DD without UTC off-by-one shifts.
  */
 export function getLocalTodayDateStr(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+  return getTodayIST();
 }
 
 /**

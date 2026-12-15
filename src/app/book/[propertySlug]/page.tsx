@@ -30,6 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { addDaysIST } from "@/lib/utils/ist-date";
 
 export default function PublicBookingPortalPage() {
   const params = useParams();
@@ -37,10 +38,9 @@ export default function PublicBookingPortalPage() {
   const searchParams = useSearchParams();
   const propertySlug = (params?.propertySlug as string) || "stayhub-grand";
 
-  // Default dates: tomorrow to +3 days
-  const today = new Date();
-  const defaultCheckIn = new Date(today.setDate(today.getDate() + 1)).toISOString().split("T")[0];
-  const defaultCheckOut = new Date(today.setDate(today.getDate() + 3)).toISOString().split("T")[0];
+  // Default dates in IST: tomorrow to +4 days
+  const defaultCheckIn = addDaysIST(1);
+  const defaultCheckOut = addDaysIST(4);
 
   const [checkInDate, setCheckInDate] = React.useState(searchParams.get("checkIn") || defaultCheckIn);
   const [checkOutDate, setCheckOutDate] = React.useState(searchParams.get("checkOut") || defaultCheckOut);

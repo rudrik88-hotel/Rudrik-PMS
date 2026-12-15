@@ -10,6 +10,7 @@ import { BookingCalendarView } from "@/components/bookings/booking-calendar-view
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { List, Plus, RotateCcw } from "lucide-react";
+import { formatDateInIST } from "@/lib/utils/ist-date";
 
 export default function BookingsCalendarPage() {
   const { currentProperty } = useAuth();
@@ -45,9 +46,9 @@ export default function BookingsCalendarPage() {
     setLoading(true);
     setError(null);
 
-    const startStr = startDate.toISOString().split("T")[0];
+    const startStr = formatDateInIST(startDate);
     const end = new Date(startDate.getTime() + 15 * 86400000);
-    const endStr = end.toISOString().split("T")[0];
+    const endStr = formatDateInIST(end);
 
     try {
       const [roomsData, bookingsData] = await Promise.all([

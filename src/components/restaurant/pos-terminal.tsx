@@ -1254,7 +1254,7 @@ export function PosTerminal({
                           discount: searchedRoomFolio.folio.discounts_total,
                           total: searchedRoomFolio.folio.charges_subtotal + searchedRoomFolio.folio.taxes_total,
                           paymentMethod: "CASH",
-                          paidAt: new Date().toLocaleString("en-IN"),
+                          paidAt: new Date().toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
                           destination: `Room ${searchedRoomFolio.stay.room_number}`,
                         });
                         setIsReceiptModalOpen(true);
@@ -1327,6 +1327,7 @@ export function PosTerminal({
                       </span>
                       <p className="text-[11px] text-muted-foreground">
                         {new Date(ord.created_at).toLocaleTimeString("en-IN", {
+                          timeZone: "Asia/Kolkata",
                           hour: "2-digit",
                           minute: "2-digit",
                         })}
@@ -1404,7 +1405,7 @@ export function PosTerminal({
                             discount: Number(ord.discount_amount),
                             total: Number(ord.total_amount),
                             paymentMethod: "CASH",
-                            paidAt: new Date(ord.created_at).toLocaleString("en-IN"),
+                            paidAt: new Date(ord.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }),
                             destination:
                               ord.order_type === "DINE_IN"
                                 ? `Table ${ord.table_number || ""}`

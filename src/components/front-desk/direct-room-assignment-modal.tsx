@@ -26,6 +26,7 @@ import {
   type GuestDocumentType,
   type StayOccupantDraft,
 } from "@/lib/front-desk/guest-ids";
+import { addDaysIST, getTodayIST } from "@/lib/utils/ist-date";
 import {
   assignRoomAndCheckInGuestAction,
   getDirectAssignmentOptionsAction,
@@ -85,12 +86,8 @@ export function DirectRoomAssignmentModal({
 
   // Room & Stay Details
   const [selectedRoomId, setSelectedRoomId] = useState<string>(defaultRoomId || "");
-  const [checkInDate, setCheckInDate] = useState(() =>
-    new Date().toISOString().split("T")[0]
-  );
-  const [checkOutDate, setCheckOutDate] = useState(() =>
-    new Date(Date.now() + 86400000).toISOString().split("T")[0]
-  );
+  const [checkInDate, setCheckInDate] = useState(() => getTodayIST());
+  const [checkOutDate, setCheckOutDate] = useState(() => addDaysIST(1));
   const [ratePerNight, setRatePerNight] = useState<number>(0);
   const [adults, setAdults] = useState<number>(1);
   const [children, setChildren] = useState<number>(0);

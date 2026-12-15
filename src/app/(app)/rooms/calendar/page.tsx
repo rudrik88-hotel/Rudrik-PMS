@@ -11,6 +11,7 @@ import type { Room } from "@/lib/rooms/types";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingState } from "@/components/ui/states";
+import { formatDateInIST } from "@/lib/utils/ist-date";
 import {
   ArrowLeft,
   ChevronLeft,
@@ -47,9 +48,9 @@ export default function RoomCalendarPage() {
     if (!activePropertyId) return;
     setLoading(true);
 
-    const startStr = startDate.toISOString().split("T")[0];
+    const startStr = formatDateInIST(startDate);
     const end = new Date(startDate.getTime() + (daysCount + 1) * 86400000);
-    const endStr = end.toISOString().split("T")[0];
+    const endStr = formatDateInIST(end);
 
     try {
       const [roomsData, bookingsData] = await Promise.all([
@@ -236,7 +237,7 @@ export default function RoomCalendarPage() {
 
                       {/* Date Cells */}
                       {dateColumns.map((date, dIdx) => {
-                        const dateStr = date.toISOString().split("T")[0];
+                        const dateStr = formatDateInIST(date);
                         const isOutOfOrder =
                           room.status === "OUT_OF_ORDER" || room.status === "OUT_OF_SERVICE";
 

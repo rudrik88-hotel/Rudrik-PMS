@@ -16,6 +16,7 @@ import {
   type StayOccupantDraft,
 } from "@/lib/front-desk/guest-ids";
 import type { ArrivalRecord } from "@/lib/front-desk/types";
+import { getTodayIST } from "@/lib/utils/ist-date";
 import { AlertCircle, CheckCircle2, UserCheck, AlertTriangle, BedDouble, Calendar } from "lucide-react";
 
 interface CheckInModalProps {
@@ -105,8 +106,8 @@ export function CheckInModal({
         setError(null);
         setAuthorizeEarly(false);
 
-        // Check if arrival date is strictly in the future (early check-in)
-        const todayStr = new Date().toISOString().split("T")[0];
+        // Check if arrival date is strictly in the future (early check-in) in IST
+        const todayStr = getTodayIST();
         setIsEarly(todayStr < arrival.checkInDate);
 
         loadRooms();

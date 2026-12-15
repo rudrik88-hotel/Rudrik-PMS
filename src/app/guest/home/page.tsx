@@ -36,26 +36,39 @@ import { getGuestRestaurants, getGuestFoodOrders } from "@/lib/guest-ordering/qu
 import { getGuestServiceRequests } from "@/lib/guest-services/queries";
 import { WifiCopyButton } from "@/components/guest/wifi-copy-button";
 import { GuestLiveRefresher } from "@/components/guest/guest-live-refresher";
+import { getTodayIST } from "@/lib/utils/ist-date";
 
 export const dynamic = "force-dynamic";
 
 function getDaysUntilCheckout(checkoutDate?: string): number | null {
   if (!checkoutDate) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const checkout = new Date(checkoutDate);
-  checkout.setHours(0, 0, 0, 0);
-  const diff = Math.ceil((checkout.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+  const todayStr = getTodayIST();
+  const [ty, tm, td] = todayStr.split("-").map(Number);
+  const [cy, cm, cd] = checkoutDate.slice(0, 10).split("-").map(Number);
+  const todayUtc = Date.UTC(ty, tm - 1, td);
+  const checkoutUtc = Date.UTC(cy, cm - 1, cd);
+  if (Number.isNaN(checkoutUtc)) return null;
+  const diff = Math.round((checkoutUtc - todayUtc) / (1000 * 60 * 60 * 24));
   return diff >= 0 ? diff : null;
 }
 
 function formatDate(dateStr?: string): string {
   if (!dateStr) return "—";
-  return new Date(dateStr).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+  return new Date(dateStr).toLocaleDateString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 function getTimeGreeting(): string {
-  const hour = new Date().getHours();
+  const hourStr = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    hour12: false,
+  }).format(new Date());
+  const hour = Number(hourStr) % 24;
   if (hour < 12) return "Good morning";
   if (hour < 17) return "Good afternoon";
   return "Good evening";

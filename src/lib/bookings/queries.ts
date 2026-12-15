@@ -13,6 +13,7 @@ import {
   calculateStayRateSummary,
   fetchRoomRateOverrides,
 } from "@/lib/rooms/pricing";
+import { getTodayIST } from "@/lib/utils/ist-date";
 
 interface RawReservationRow {
   id: string;
@@ -281,7 +282,7 @@ export async function fetchBookingKPIStats(
   supabase: SupabaseClient,
   propertyId: string
 ): Promise<BookingKPIStats> {
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = getTodayIST();
   const empty: BookingKPIStats = {
     todayArrivals: 0,
     todayDepartures: 0,

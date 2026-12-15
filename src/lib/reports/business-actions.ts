@@ -5,6 +5,7 @@
 // ============================================================
 
 import { createClient } from "@/lib/supabase/server";
+import { getTodayIST } from "@/lib/utils/ist-date";
 import { getOwnerBusinessReport } from "./business-queries";
 import type { ReportFilterParams } from "./types";
 import type { OwnerBusinessReportData } from "./business-types";
@@ -98,7 +99,7 @@ export async function exportOwnerBusinessReportCsvAction(
     ];
 
     const csvContent = [headers.join(","), ...rows.map((r) => r.map((c) => `"${c}"`).join(","))].join("\n");
-    const dateStr = new Date().toISOString().split("T")[0];
+    const dateStr = getTodayIST();
 
     return {
       success: true,

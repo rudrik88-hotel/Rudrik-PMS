@@ -44,6 +44,7 @@ import {
 } from "@/lib/integrations/aiosell/actions";
 import type { MappedRoomAvailabilitySummary } from "@/lib/integrations/aiosell/sync";
 import type { AiosellPropertyDetailsResponse } from "@/lib/integrations/aiosell/types";
+import { addDaysIST, getTodayIST } from "@/lib/utils/ist-date";
 
 interface Props {
   propertyId: string;
@@ -51,11 +52,10 @@ interface Props {
 }
 
 function getDefaultDateRange(): { startDate: string; endDate: string } {
-  const start = new Date();
-  const end = new Date(Date.now() + 7 * 86400000);
+  const startDate = getTodayIST();
   return {
-    startDate: start.toISOString().slice(0, 10),
-    endDate: end.toISOString().slice(0, 10),
+    startDate,
+    endDate: addDaysIST(7, startDate),
   };
 }
 
@@ -321,8 +321,8 @@ export function AiosellManagerView({ propertyId, propertyName }: Props) {
   const handleSimulateBooking = async () => {
     setSimulating(true);
     const now = new Date();
-    const checkinDate = new Date(now.getTime() + 86400000).toISOString().split("T")[0];
-    const checkoutDate = new Date(now.getTime() + 3 * 86400000).toISOString().split("T")[0];
+    const checkinDate = addDaysIST(1);
+    const checkoutDate = addDaysIST(3);
     const firstMapping = mappings.find((m) => m.isActive);
 
     const samplePayload = {

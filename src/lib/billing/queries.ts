@@ -23,13 +23,14 @@ import {
   ActiveCheckedInRoomSummary,
 } from "./types";
 import { fetchActiveCheckedInRoomsWithSupabase } from "./active-rooms-helper";
+import { getTodayIST } from "@/lib/utils/ist-date";
 
 /**
  * Fetch real-time Billing & Financial KPIs for a property
  */
 export async function getBillingKPIs(propertyId: string): Promise<BillingKPIs> {
   const supabase = createClient();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getTodayIST();
 
   // Execute all 6 billing KPI queries concurrently
   const [

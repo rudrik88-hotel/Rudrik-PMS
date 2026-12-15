@@ -13,6 +13,7 @@ import {
   getDateRangeBoundaries,
 } from "./metrics";
 import { getPropertyReportingContext } from "./queries";
+import { formatDateInIST } from "@/lib/utils/ist-date";
 import type { ReportFilterParams } from "./types";
 import type {
   OwnerBusinessReportData,
@@ -562,10 +563,10 @@ export async function getOwnerBusinessReport(
   while (curDate <= endD) {
     const dStr = curDate.toISOString().split("T")[0];
     const dayCharges = (currentChargesRes.data || [])
-      .filter((c) => c.created_at?.startsWith(dStr))
+      .filter((c) => Boolean(c.created_at) && formatDateInIST(c.created_at!) === dStr)
       .reduce((sum, c) => sum + Number(c.total_amount || 0), 0);
     const dayOrders = fbOrders
-      .filter((o) => o.created_at?.startsWith(dStr))
+      .filter((o) => Boolean(o.created_at) && formatDateInIST(o.created_at!) === dStr)
       .reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
     const dayExp = expenses
       .filter((e) => e.expense_date === dStr)

@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useAuth } from "@/lib/auth/context";
+import { formatDateInIST, getTodayIST } from "@/lib/utils/ist-date";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { EmptyState, LoadingState, ErrorState } from "@/components/ui/states";
@@ -396,12 +397,12 @@ export function MyWorkWorkspace() {
 
   // Operational metrics calculation
   const metrics = React.useMemo(() => {
-    const todayStr = new Date().toISOString().split("T")[0];
+    const todayStr = getTodayIST();
 
     const activeHk = housekeepingTasks.filter((t) => ["PENDING", "ASSIGNED"].includes(t.status)).length;
     const inProgressHk = housekeepingTasks.filter((t) => t.status === "IN_PROGRESS").length;
     const completedHkToday = housekeepingTasks.filter(
-      (t) => (t.status === "COMPLETED" || t.status === "INSPECTION_PENDING") && t.completed_at?.startsWith(todayStr)
+      (t) => (t.status === "COMPLETED" || t.status === "INSPECTION_PENDING") && Boolean(t.completed_at) && formatDateInIST(t.completed_at!) === todayStr
     ).length;
     const completedHkAllTime = housekeepingTasks.filter(
       (t) => t.status === "COMPLETED" || t.status === "INSPECTION_PENDING"
@@ -410,7 +411,7 @@ export function MyWorkWorkspace() {
     const activeMaint = maintenanceOrders.filter((w) => ["OPEN", "ASSIGNED"].includes(w.status)).length;
     const inProgressMaint = maintenanceOrders.filter((w) => w.status === "IN_PROGRESS" || w.status === "ON_HOLD").length;
     const resolvedMaintToday = maintenanceOrders.filter(
-      (w) => (w.status === "RESOLVED" || w.status === "CLOSED") && w.resolved_at?.startsWith(todayStr)
+      (w) => (w.status === "RESOLVED" || w.status === "CLOSED") && Boolean(w.resolved_at) && formatDateInIST(w.resolved_at!) === todayStr
     ).length;
     const resolvedMaintAllTime = maintenanceOrders.filter(
       (w) => w.status === "RESOLVED" || w.status === "CLOSED"

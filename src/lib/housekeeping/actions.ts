@@ -7,6 +7,7 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { hasHousekeepingPermission, HousekeepingPermission } from "./permissions";
+import { getTodayIST } from "@/lib/utils/ist-date";
 import {
   CreateTaskInput,
   AssignTaskInput,
@@ -105,7 +106,7 @@ export async function createHousekeepingTaskAction(
       p_priority: input.priority || "NORMAL",
       p_assigned_to: input.assignedTo || null,
       p_notes: input.notes || null,
-      p_scheduled_for: input.scheduledFor || new Date().toISOString().split("T")[0],
+      p_scheduled_for: input.scheduledFor || getTodayIST(),
     });
 
     if (error) {

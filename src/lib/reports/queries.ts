@@ -3,6 +3,7 @@
 // ============================================================
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { getTodayIST } from "@/lib/utils/ist-date";
 import {
   calculateOccupancyRate,
   calculateADR,
@@ -1421,7 +1422,7 @@ export async function getStaffReport(
   const context = await getPropertyReportingContext(supabase, propertyId);
   const { startDate, endDate } = getDateRangeBoundaries(params.preset, context.timezone, params.startDate, params.endDate);
 
-  const todayStr = new Date().toISOString().split("T")[0];
+  const todayStr = getTodayIST(context.timezone);
 
   // Execute all property-scoped aggregate queries in parallel
   const [

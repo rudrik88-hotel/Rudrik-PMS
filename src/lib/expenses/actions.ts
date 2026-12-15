@@ -6,6 +6,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
+import { getTodayIST } from "@/lib/utils/ist-date";
 import {
   getHotelExpenses,
   getExpenseSummaryAnalytics,
@@ -567,7 +568,7 @@ export async function exportExpensesCsvAction(
     ]);
 
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const dateStr = new Date().toISOString().split("T")[0];
+    const dateStr = getTodayIST();
 
     return {
       success: true,

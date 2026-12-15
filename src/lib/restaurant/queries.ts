@@ -3,6 +3,7 @@
 // ============================================================
 
 import { createClient } from "@/lib/supabase/client";
+import { getTodayIST } from "@/lib/utils/ist-date";
 import type {
   Restaurant,
   RestaurantArea,
@@ -505,10 +506,8 @@ export async function getRestaurantKPIs(
     }
   }
 
-  // 3. Today's Orders & Today's Order Sales
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const todayIso = todayStart.toISOString();
+  // 3. Today's Orders & Today's Order Sales (IST midnight start)
+  const todayIso = new Date(`${getTodayIST()}T00:00:00+05:30`).toISOString();
 
   let todayOrdersQuery = supabase
     .from("restaurant_orders")

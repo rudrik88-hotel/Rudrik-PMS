@@ -14,6 +14,7 @@ import {
   type StayOccupantDraft,
 } from "./guest-ids";
 import { syncAiosellInventoryNonBlocking } from "@/lib/integrations/aiosell/sync";
+import { addDaysIST, getTodayIST } from "@/lib/utils/ist-date";
 import {
   fetchEffectiveRatesForDate,
   getLocalTodayDateStr,
@@ -336,8 +337,8 @@ export async function checkOutStayAction(
     revalidatePath("/inventory");
     revalidatePath("/reports/inventory");
 
-    const today = new Date().toISOString().slice(0, 10);
-    const nextWeek = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+    const today = getTodayIST();
+    const nextWeek = addDaysIST(7, today);
     void syncAiosellInventoryNonBlocking(input.propertyId, today, nextWeek);
 
     return {
@@ -603,7 +604,7 @@ export async function assignRoomAndCheckInGuestAction(
       p_email: input.email || null,
       p_id_document_type: primaryIdType,
       p_id_document_number: primaryIdNumber,
-      p_check_in_date: input.checkInDate || new Date().toISOString().split("T")[0],
+      p_check_in_date: input.checkInDate || getTodayIST(),
       p_check_out_date: input.checkOutDate || undefined,
       p_rate_per_night: input.ratePerNight || 0,
       p_adults: input.adults || 1,

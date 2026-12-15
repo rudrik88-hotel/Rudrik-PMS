@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { getTodayIST } from "@/lib/utils/ist-date";
 import type {
   HotelExpense,
   ExpenseCategory,
@@ -82,7 +83,7 @@ export function AddEditExpenseModal({
   // Form states
   const [title, setTitle] = React.useState("");
   const [amount, setAmount] = React.useState("");
-  const [expenseDate, setExpenseDate] = React.useState(new Date().toISOString().split("T")[0]);
+  const [expenseDate, setExpenseDate] = React.useState(() => getTodayIST());
   const [categoryId, setCategoryId] = React.useState("");
   const [subcategory, setSubcategory] = React.useState("");
   const [paymentMethod, setPaymentMethod] = React.useState<ExpensePaymentMethod>("CASH");
@@ -112,7 +113,7 @@ export function AddEditExpenseModal({
       if (expenseToEdit) {
         setTitle(expenseToEdit.title || "");
         setAmount(expenseToEdit.amount ? String(expenseToEdit.amount) : "");
-        setExpenseDate(expenseToEdit.expense_date || new Date().toISOString().split("T")[0]);
+        setExpenseDate(expenseToEdit.expense_date || getTodayIST());
         setCategoryId(expenseToEdit.category_id || (categories[0]?.id || ""));
         setSubcategory(expenseToEdit.subcategory || "");
         setPaymentMethod(expenseToEdit.payment_method || "CASH");
@@ -129,7 +130,7 @@ export function AddEditExpenseModal({
       } else {
         setTitle("");
         setAmount("");
-        setExpenseDate(new Date().toISOString().split("T")[0]);
+        setExpenseDate(getTodayIST());
         setCategoryId(categories[0]?.id || "");
         setSubcategory("");
         setPaymentMethod("CASH");

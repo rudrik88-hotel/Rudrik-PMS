@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { invalidateCache } from "@/lib/cache/pms-data-cache";
+import { addDaysIST } from "@/lib/utils/ist-date";
 
 const BOOKING_SOURCE_OPTIONS: PillOption<BookingSource>[] = [
   { value: "DIRECT", label: "Direct Front Desk", hint: "Reception booking" },
@@ -47,9 +48,7 @@ const BOOKING_SOURCE_OPTIONS: PillOption<BookingSource>[] = [
 ];
 
 function addDaysIso(baseDaysOffset: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + baseDaysOffset);
-  return d.toISOString().split("T")[0];
+  return addDaysIST(baseDaysOffset);
 }
 
 export default function NewBookingPage() {
@@ -301,9 +300,7 @@ export default function NewBookingPage() {
                   const nextIn = e.target.value;
                   setCheckInDate(nextIn);
                   if (checkOutDate <= nextIn) {
-                    const d = new Date(nextIn);
-                    d.setDate(d.getDate() + 1);
-                    setCheckOutDate(d.toISOString().split("T")[0]);
+                    setCheckOutDate(addDaysIST(1, nextIn));
                   }
                 }}
                 required
