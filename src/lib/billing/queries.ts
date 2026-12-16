@@ -647,7 +647,7 @@ export async function getUnifiedBills(
     supabase
       .from("restaurant_orders")
       .select(`
-        id, order_number, order_type, status, total_amount, subtotal, tax_amount, discount_amount, service_charge_amount,
+        id, order_number, order_type, status, stay_id, total_amount, subtotal, tax_amount, discount_amount, service_charge_amount,
         created_at, completed_at, notes,
         restaurants ( name ),
         restaurant_tables ( table_number ),
@@ -685,6 +685,23 @@ export async function getUnifiedBills(
 
   const unifiedBills: UnifiedBill[] = [];
   const processedOrderIds = new Set<string>();
+
+  const isFolioSettledStatus = (status?: string | null) =>
+    status === "SETTLED" || status === "CLOSED";
+
+  // Map non-voided RESTAURANT_ORDER folio charges by source order ID so room-charged
+  // orders reflect the guest folio's actual settlement status rather than KDS delivery status.
+  const folioChargeByOrderId = new Map<string, (typeof chargesRes.data)[number]>();
+  for (const chg of chargesRes.data || []) {
+    if (
+      chg.source_type === "RESTAURANT_ORDER" &&
+      chg.source_id &&
+      !chg.voided_at &&
+      !folioChargeByOrderId.has(chg.source_id)
+    ) {
+      folioChargeByOrderId.set(chg.source_id, chg);
+    }
+  }
 
   // 1. Process restaurant orders (POS counter bills & QR orders)
   for (const ord of (ordersRes.data || [])) {
@@ -726,20 +743,39 @@ export async function getUnifiedBills(
       category === "LAUNDRY" ? "Laundry & Press" :
       category === "ROOM_TARIFF" ? "Room Accommodation" : "Hotel Service";
 
+    const linkedCharge = folioChargeByOrderId.get(ord.id);
+    const linkedFolio =
+      (linkedCharge?.guest_folios as unknown as {
+        id?: string;
+        folio_number?: string;
+        status?: string;
+      } | null) || null;
+    const roomJoin = ord.rooms as unknown as { room_number?: string } | null;
+    const folioStatus: string | null = linkedFolio?.status || null;
+    const isRoomChargedOrder = Boolean(
+      linkedCharge ||
+        ord.stay_id ||
+        ord.order_type === "ROOM_SERVICE" ||
+        roomJoin?.room_number ||
+        notesStr.includes("[room:")
+    );
+
     // Determine payment status
+    // Note: For room-service / room-charged orders, ord.status === "COMPLETED" means
+    // food was delivered — actual payment happens only when the linked guest folio is settled.
     let paymentStatus: UnifiedBillPaymentStatus = "PENDING";
-    if (ord.status === "COMPLETED") {
-      paymentStatus = "PAID";
-    } else if (ord.status === "CANCELLED") {
+    if (ord.status === "CANCELLED") {
       paymentStatus = "VOID";
-    } else if (ord.stay_id || (ord.rooms as any)?.room_number) {
-      paymentStatus = "ROOM_CHARGED";
+    } else if (isRoomChargedOrder) {
+      paymentStatus = isFolioSettledStatus(folioStatus) ? "PAID" : "ROOM_CHARGED";
+    } else if (ord.status === "COMPLETED") {
+      paymentStatus = "PAID";
     }
 
     let paymentMethod = "CASH";
-    if (notesStr.includes("upi")) paymentMethod = "UPI";
+    if (paymentStatus === "ROOM_CHARGED") paymentMethod = "ROOM_CHARGE";
+    else if (notesStr.includes("upi")) paymentMethod = "UPI";
     else if (notesStr.includes("card")) paymentMethod = "CARD";
-    else if (paymentStatus === "ROOM_CHARGED") paymentMethod = "ROOM_CHARGE";
 
     const guestObj = ord.guests as any;
     const roomObj = ord.rooms as any;
@@ -769,7 +805,9 @@ export async function getUnifiedBills(
       category,
       categoryLabel,
       title,
-      description: ord.notes || undefined,
+      description:
+        ord.notes ||
+        (linkedFolio?.folio_number ? `Posted to Guest Folio: ${linkedFolio.folio_number}` : undefined),
       guestName: guestName || "Walk-in Guest",
       guestPhone: guestObj?.phone || null,
       guestEmail: guestObj?.email || null,
@@ -788,9 +826,10 @@ export async function getUnifiedBills(
       paymentStatus,
       paymentMethod,
       createdAt: ord.created_at,
-      paidAt: ord.completed_at || (paymentStatus === "PAID" ? ord.created_at : null),
+      paidAt: paymentStatus === "PAID" ? ord.completed_at || ord.created_at : null,
       orderId: ord.id,
-      stayId: ord.stay_id || null,
+      folioId: linkedCharge?.folio_id || null,
+      stayId: ord.stay_id || linkedCharge?.stay_id || null,
       notes: ord.notes || null,
       rawStatus: ord.status,
     });
@@ -831,7 +870,11 @@ export async function getUnifiedBills(
     const roomNumber = stay?.room?.room_number || null;
 
     const isVoid = Boolean(chg.voided_at);
-    const paymentStatus: UnifiedBillPaymentStatus = isVoid ? "VOID" : (folio?.status === "SETTLED" ? "PAID" : "ROOM_CHARGED");
+    const paymentStatus: UnifiedBillPaymentStatus = isVoid
+      ? "VOID"
+      : isFolioSettledStatus(folio?.status)
+      ? "PAID"
+      : "ROOM_CHARGED";
 
     const billNumber = folio?.folio_number
       ? `${folio.folio_number}-${chg.id.slice(0, 4).toUpperCase()}`
