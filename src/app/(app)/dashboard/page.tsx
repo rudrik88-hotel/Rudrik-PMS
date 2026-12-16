@@ -187,7 +187,7 @@ export default function DashboardPage() {
           title="No Active Property Assigned"
           description={
             canProvisionProperty
-              ? "Select an existing property or provision a new hotel and owner account from the Platform Admin Console."
+              ? "Select one of your configured properties from the switcher or manage owner & role profiles in the Platform Admin Console."
               : "You are not currently assigned to any active hotel property. Please contact your Platform Super Administrator."
           }
           action={

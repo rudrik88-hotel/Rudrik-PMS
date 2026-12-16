@@ -96,15 +96,6 @@ async function verifySuperAdmin() {
   return { userId: user.id, email: user.email || "", adminSupabase };
 }
 
-function slugify(value: string, fallback: string): string {
-  const base = value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  const suffix = Math.random().toString(16).slice(2, 8);
-  return `${base || fallback}-${suffix}`;
-}
-
 async function ensureAuthUserAndProfile(
   adminSupabase: ReturnType<typeof createAdminClient>,
   params: {
@@ -382,22 +373,7 @@ export async function getPlatformAdminOverviewAction(): Promise<{
   }
 }
 
-export async function createHotelWithOwnerAction(input: {
-  organizationName: string;
-  organizationId?: string;
-  hotelName: string;
-  hotelCode?: string;
-  addressLine1: string;
-  city: string;
-  state: string;
-  postalCode: string;
-  country?: string;
-  currency?: string;
-  ownerFullName: string;
-  ownerEmail: string;
-  ownerPhone?: string;
-  ownerPassword: string;
-}): Promise<{
+export async function createHotelWithOwnerAction(): Promise<{
   success: boolean;
   propertyId?: string;
   ownerEmail?: string;
@@ -405,141 +381,10 @@ export async function createHotelWithOwnerAction(input: {
   createdNewOwner?: boolean;
   error?: string;
 }> {
-  try {
-    const auth = await verifySuperAdmin();
-    if ("error" in auth) {
-      return { success: false, error: auth.error };
-    }
-
-    const { adminSupabase, userId: superAdminUserId } = auth;
-
-    if (!input.hotelName.trim() || !input.city.trim() || !input.ownerEmail.trim() || !input.ownerFullName.trim()) {
-      return {
-        success: false,
-        error: "Hotel name, city, owner full name, and owner email are required.",
-      };
-    }
-
-    if (input.ownerPassword && input.ownerPassword.trim().length > 0 && input.ownerPassword.trim().length < 6) {
-      return {
-        success: false,
-        error: "Owner password must be at least 6 characters.",
-      };
-    }
-
-    // 1. Resolve or create organization
-    let orgId = input.organizationId?.trim() || "";
-    if (!orgId) {
-      const orgName = input.organizationName.trim() || `${input.hotelName.trim()} Group`;
-      const { data: org, error: orgErr } = await adminSupabase
-        .from("organizations")
-        .insert({
-          name: orgName,
-          slug: slugify(orgName, "hotel-org"),
-          email: input.ownerEmail.trim().toLowerCase(),
-          phone: input.ownerPhone?.trim() || null,
-          status: "active",
-          created_by: superAdminUserId,
-        })
-        .select("id")
-        .single();
-
-      if (orgErr || !org) {
-        return { success: false, error: orgErr?.message || "Failed to create organization." };
-      }
-      orgId = org.id;
-    }
-
-    // 2. Create property
-    const { data: property, error: propErr } = await adminSupabase
-      .from("properties")
-      .insert({
-        organization_id: orgId,
-        name: input.hotelName.trim(),
-        slug: slugify(input.hotelName.trim(), "hotel"),
-        property_code: input.hotelCode?.trim() || "PROP-1",
-        address_line_1: input.addressLine1.trim() || "Main Boulevard",
-        city: input.city.trim(),
-        state: input.state.trim() || "West Bengal",
-        postal_code: input.postalCode.trim() || "700001",
-        country: input.country?.trim() || "India",
-        email: input.ownerEmail.trim().toLowerCase(),
-        phone: input.ownerPhone?.trim() || null,
-        currency: input.currency?.trim() || "INR",
-        timezone: "Asia/Kolkata",
-        check_in_time: "14:00",
-        check_out_time: "11:00",
-        status: "active",
-        created_by: superAdminUserId,
-      })
-      .select("id")
-      .single();
-
-    if (propErr || !property) {
-      return { success: false, error: propErr?.message || "Failed to create hotel property." };
-    }
-
-    // 3. Provision owner user & profile
-    const ownerResult = await ensureAuthUserAndProfile(adminSupabase, {
-      email: input.ownerEmail,
-      fullName: input.ownerFullName,
-      password: input.ownerPassword,
-      phone: input.ownerPhone,
-    });
-
-    // 4. Resolve HOTEL_OWNER and SUPER_ADMIN role IDs
-    const { data: roleRows } = await adminSupabase
-      .from("roles")
-      .select("id, code")
-      .in("code", ["HOTEL_OWNER", "SUPER_ADMIN"]);
-
-    const ownerRoleId = roleRows?.find((r) => r.code === "HOTEL_OWNER")?.id;
-    const superRoleId = roleRows?.find((r) => r.code === "SUPER_ADMIN")?.id;
-
-    if (!ownerRoleId) {
-      return { success: false, error: "System role HOTEL_OWNER is missing." };
-    }
-
-    // 5. Assign HOTEL_OWNER membership for owner + SUPER_ADMIN membership for creator
-    await adminSupabase.from("property_memberships").upsert(
-      {
-        property_id: property.id,
-        user_id: ownerResult.userId,
-        role_id: ownerRoleId,
-        status: "active",
-        created_by: superAdminUserId,
-      },
-      { onConflict: "property_id,user_id,role_id" }
-    );
-
-    if (superRoleId && superAdminUserId !== ownerResult.userId) {
-      await adminSupabase.from("property_memberships").upsert(
-        {
-          property_id: property.id,
-          user_id: superAdminUserId,
-          role_id: superRoleId,
-          status: "active",
-          created_by: superAdminUserId,
-        },
-        { onConflict: "property_id,user_id,role_id" }
-      );
-    }
-
-    revalidatePath("/admin");
-    revalidatePath("/settings");
-    return {
-      success: true,
-      propertyId: property.id,
-      ownerEmail: input.ownerEmail.trim().toLowerCase(),
-      ownerPassword: ownerResult.passwordUsed,
-      createdNewOwner: ownerResult.createdNew,
-    };
-  } catch (err) {
-    return {
-      success: false,
-      error: err instanceof Error ? err.message : "Failed to create hotel and owner.",
-    };
-  }
+  return {
+    success: false,
+    error: "Creating new hotel properties from the application is disabled.",
+  };
 }
 
 export async function createPlatformAccountAction(input: {

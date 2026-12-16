@@ -163,7 +163,7 @@ function RoomsContent() {
         title="No Active Property Selected"
         description={
           canProvisionProperty
-            ? "Select or provision a hotel property from the Platform Admin Console to manage rooms."
+            ? "Select an existing hotel property from the switcher or Platform Admin Console to manage rooms."
             : "No active hotel property is assigned to your account. Contact your Platform Super Administrator."
         }
         action={

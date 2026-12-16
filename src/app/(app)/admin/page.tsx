@@ -5,7 +5,6 @@ import {
   Building2,
   ShieldAlert,
   UserPlus,
-  Plus,
   KeyRound,
   Copy,
   Check,
@@ -30,11 +29,9 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { useToast } from "@/components/ui/toast";
 import {
   getPlatformAdminOverviewAction,
-  createHotelWithOwnerAction,
   createPlatformAccountAction,
   assignUserPropertyRoleAction,
   resetPlatformUserPasswordAction,
-  type PlatformOrgSummary,
   type PlatformPropertySummary,
   type PlatformUserSummary,
   type PlatformRoleOption,
@@ -61,7 +58,7 @@ export default function PlatformAdminPage() {
     return (
       <AccessRestricted
         moduleName="Platform Super Admin Console"
-        description="Only a Platform Super Administrator can create new hotel properties, owner accounts, and platform-level profiles."
+        description="Only a Platform Super Administrator can manage owner accounts and platform-level profiles."
       />
     );
   }
@@ -70,12 +67,10 @@ export default function PlatformAdminPage() {
 }
 
 function PlatformAdminConsole() {
-  const { refreshAuth } = useAuth();
   const { success, error: toastError } = useToast();
 
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
-  const [organizations, setOrganizations] = React.useState<PlatformOrgSummary[]>([]);
   const [properties, setProperties] = React.useState<PlatformPropertySummary[]>([]);
   const [users, setUsers] = React.useState<PlatformUserSummary[]>([]);
   const [roles, setRoles] = React.useState<PlatformRoleOption[]>([]);
@@ -83,24 +78,6 @@ function PlatformAdminConsole() {
 
   const [receipt, setReceipt] = React.useState<CredentialReceipt | null>(null);
   const [copiedReceipt, setCopiedReceipt] = React.useState(false);
-
-  // Create Hotel + Owner Modal
-  const [hotelModalOpen, setHotelModalOpen] = React.useState(false);
-  const [hotelSaving, setHotelSaving] = React.useState(false);
-  const [orgMode, setOrgMode] = React.useState<"new" | "existing">("new");
-  const [selectedOrgId, setSelectedOrgId] = React.useState("");
-  const [orgName, setOrgName] = React.useState("");
-  const [hotelName, setHotelName] = React.useState("");
-  const [hotelCode, setHotelCode] = React.useState("PROP-1");
-  const [addressLine1, setAddressLine1] = React.useState("");
-  const [city, setCity] = React.useState("Kolkata");
-  const [stateName, setStateName] = React.useState("West Bengal");
-  const [postalCode, setPostalCode] = React.useState("700001");
-  const [ownerFullName, setOwnerFullName] = React.useState("");
-  const [ownerEmail, setOwnerEmail] = React.useState("");
-  const [ownerPhone, setOwnerPhone] = React.useState("");
-  const [ownerPassword, setOwnerPassword] = React.useState("");
-  const [showOwnerPass, setShowOwnerPass] = React.useState(false);
 
   // Create Owner / Role Profile Modal
   const [accountModalOpen, setAccountModalOpen] = React.useState(false);
@@ -133,7 +110,6 @@ function PlatformAdminConsole() {
       setError(res.error || "Failed to load platform overview.");
       return;
     }
-    setOrganizations(res.organizations || []);
     setProperties(res.properties || []);
     setUsers(res.users || []);
     setRoles(res.roles || []);
@@ -172,49 +148,6 @@ function PlatformAdminConsole() {
     void navigator.clipboard.writeText(text);
     setCopiedReceipt(true);
     setTimeout(() => setCopiedReceipt(false), 2500);
-  };
-
-  const handleCreateHotel = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setHotelSaving(true);
-    const res = await createHotelWithOwnerAction({
-      organizationId: orgMode === "existing" ? selectedOrgId : undefined,
-      organizationName: orgName,
-      hotelName,
-      hotelCode,
-      addressLine1,
-      city,
-      state: stateName,
-      postalCode,
-      ownerFullName,
-      ownerEmail,
-      ownerPhone,
-      ownerPassword,
-    });
-    setHotelSaving(false);
-    if (!res.success) {
-      toastError("Failed to Create Hotel", res.error || "Could not provision hotel.");
-      return;
-    }
-
-    success("Hotel Provisioned", `${hotelName} and owner ${ownerEmail} created successfully.`);
-    if (res.ownerEmail && res.ownerPassword) {
-      setReceipt({
-        label: `New Hotel Owner — ${hotelName}`,
-        email: res.ownerEmail,
-        password: res.ownerPassword,
-      });
-    }
-    setHotelModalOpen(false);
-    setHotelName("");
-    setOrgName("");
-    setAddressLine1("");
-    setOwnerFullName("");
-    setOwnerEmail("");
-    setOwnerPhone("");
-    setOwnerPassword("");
-    await refreshAuth(true);
-    await loadOverview();
   };
 
   const handleCreateAccount = async (e: React.FormEvent) => {
@@ -331,24 +264,15 @@ function PlatformAdminConsole() {
               Hotels, Owners &amp; Platform Profiles
             </h1>
             <p className="text-sm text-white/70 mt-1 max-w-2xl">
-              Public self-registration is disabled. Use this console to create new hotel properties, provision Hotel Owner accounts, and manage platform roles.
+              Public self-registration and in-app hotel creation are disabled. Use this console to manage configured hotels, provision Hotel Owner accounts, and manage platform roles.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
               type="button"
-              onClick={() => setHotelModalOpen(true)}
-              className="bg-gradient-to-r from-[#881326] to-[#A4243B] text-white border border-[#E6CA8B]/30 font-bold text-xs"
-            >
-              <Plus className="h-4 w-4 mr-1.5" />
-              Create Hotel &amp; Owner
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
               onClick={() => setAccountModalOpen(true)}
-              className="bg-white/10 hover:bg-white/15 text-white border-white/20 font-bold text-xs"
+              className="bg-gradient-to-r from-[#881326] to-[#A4243B] text-white border border-[#E6CA8B]/30 font-bold text-xs"
             >
               <UserPlus className="h-4 w-4 mr-1.5" />
               Create Profile / Owner
@@ -541,176 +465,6 @@ function PlatformAdminConsole() {
           </Card>
         </TabsContent>
       </Tabs>
-
-      {/* Modal: Create Hotel & Owner */}
-      <Modal
-        open={hotelModalOpen}
-        onClose={() => setHotelModalOpen(false)}
-        title="Create New Hotel & Owner Account"
-        description="Provision a hotel property and assign its primary Hotel Owner."
-        size="lg"
-      >
-        <form onSubmit={handleCreateHotel} className="space-y-4">
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant={orgMode === "new" ? "primary" : "outline"}
-              onClick={() => setOrgMode("new")}
-            >
-              New Organization
-            </Button>
-            {organizations.length > 0 && (
-              <Button
-                type="button"
-                size="sm"
-                variant={orgMode === "existing" ? "primary" : "outline"}
-                onClick={() => setOrgMode("existing")}
-              >
-                Existing Organization
-              </Button>
-            )}
-          </div>
-
-          {orgMode === "new" ? (
-            <div>
-              <Label required>Organization / Group Name</Label>
-              <Input
-                required
-                placeholder="e.g. Rudrik Hospitality Group"
-                value={orgName}
-                onChange={(e) => setOrgName(e.target.value)}
-              />
-            </div>
-          ) : (
-            <div>
-              <Label required>Select Organization</Label>
-              <select
-                required
-                value={selectedOrgId}
-                onChange={(e) => setSelectedOrgId(e.target.value)}
-                className="w-full h-10 px-3 rounded-lg border border-border bg-card text-xs"
-              >
-                <option value="">Choose organization...</option>
-                {organizations.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="sm:col-span-2">
-              <Label required>Hotel Property Name</Label>
-              <Input
-                required
-                placeholder="e.g. Rudrik Palace Kolkata"
-                value={hotelName}
-                onChange={(e) => setHotelName(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label>Property Code</Label>
-              <Input
-                placeholder="PROP-1"
-                value={hotelCode}
-                onChange={(e) => setHotelCode(e.target.value)}
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="sm:col-span-3">
-              <Label required>Street Address</Label>
-              <Input
-                required
-                placeholder="Park Street"
-                value={addressLine1}
-                onChange={(e) => setAddressLine1(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label required>City</Label>
-              <Input required value={city} onChange={(e) => setCity(e.target.value)} />
-            </div>
-            <div>
-              <Label required>State</Label>
-              <Input required value={stateName} onChange={(e) => setStateName(e.target.value)} />
-            </div>
-            <div>
-              <Label required>Postal Code</Label>
-              <Input required value={postalCode} onChange={(e) => setPostalCode(e.target.value)} />
-            </div>
-          </div>
-
-          <div className="pt-3 border-t border-border space-y-3">
-            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-              Primary Hotel Owner Credentials
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <Label required>Owner Full Name</Label>
-                <Input
-                  required
-                  placeholder="e.g. Rudrik Owner"
-                  value={ownerFullName}
-                  onChange={(e) => setOwnerFullName(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label>Phone (Optional)</Label>
-                <Input
-                  placeholder="+91 98..."
-                  value={ownerPhone}
-                  onChange={(e) => setOwnerPhone(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label required>Owner Email</Label>
-                <Input
-                  type="email"
-                  required
-                  placeholder="owner@hotel.com"
-                  value={ownerEmail}
-                  onChange={(e) => setOwnerEmail(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label required>Initial Password</Label>
-                <div className="relative">
-                  <Input
-                    type={showOwnerPass ? "text" : "password"}
-                    required
-                    minLength={6}
-                    placeholder="Min 6 characters"
-                    value={ownerPassword}
-                    onChange={(e) => setOwnerPassword(e.target.value)}
-                    className="pr-9"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowOwnerPass((v) => !v)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-                  >
-                    {showOwnerPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-2 pt-3 border-t border-border">
-            <Button type="button" variant="outline" onClick={() => setHotelModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button type="submit" disabled={hotelSaving}>
-              {hotelSaving ? "Provisioning..." : "Create Hotel & Owner"}
-            </Button>
-          </div>
-        </form>
-      </Modal>
 
       {/* Modal: Create Owner / Profile */}
       <Modal

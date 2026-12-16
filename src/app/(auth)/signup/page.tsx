@@ -16,7 +16,7 @@ export default function SignUpPage() {
         Administrator-Only Provisioning
       </h1>
       <p className="text-xs text-slate-300 mt-2.5 leading-relaxed max-w-sm mx-auto">
-        Public hotel registration is disabled. Only a Platform Super Administrator can create new hotel properties, owner accounts, and staff logins.
+        Public hotel registration and in-app hotel creation are disabled. Platform Super Administrators and authorized managers provision user accounts directly for configured properties.
       </p>
 
       <div className="mt-7 pt-5 border-t border-white/[0.08]">
