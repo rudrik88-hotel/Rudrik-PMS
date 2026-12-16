@@ -460,15 +460,20 @@ export async function getAssignableDeliveryStaffAction(
         .limit(150),
     ]);
 
+    const EXCLUDED_DELIVERY_ROLES = new Set(["SUPER_ADMIN", "HOTEL_OWNER"]);
     const userIds = [
       ...new Set((memberships || []).map((m) => m.user_id).filter(Boolean)),
     ];
-    const roleByUserId = new Map(
-      (memberships || []).map((m) => [
-        m.user_id,
-        (m.roles as unknown as { code?: string } | null)?.code || "STAFF",
-      ])
-    );
+    const excludedUserIds = new Set<string>();
+    const roleByUserId = new Map<string, string>();
+    for (const m of memberships || []) {
+      const code = ((m.roles as unknown as { code?: string } | null)?.code || "STAFF").toUpperCase();
+      if (EXCLUDED_DELIVERY_ROLES.has(code)) {
+        excludedUserIds.add(m.user_id);
+      } else if (!roleByUserId.has(m.user_id)) {
+        roleByUserId.set(m.user_id, code);
+      }
+    }
 
     const profileIdsFromStaff = [
       ...new Set(
@@ -480,13 +485,19 @@ export async function getAssignableDeliveryStaffAction(
 
     const profilesMap = new Map<
       string,
-      { id: string; auth_user_id: string | null; full_name: string | null; email: string | null }
+      {
+        id: string;
+        auth_user_id: string | null;
+        full_name: string | null;
+        email: string | null;
+        is_platform_admin?: boolean | null;
+      }
     >();
 
     if (userIds.length > 0) {
       const { data: memberProfiles } = await supabase
         .from("profiles")
-        .select("id, auth_user_id, full_name, email")
+        .select("id, auth_user_id, full_name, email, is_platform_admin")
         .in("auth_user_id", userIds);
       for (const p of memberProfiles || []) {
         profilesMap.set(p.id, p);
@@ -496,7 +507,7 @@ export async function getAssignableDeliveryStaffAction(
     if (profileIdsFromStaff.length > 0) {
       const { data: staffProfiles } = await supabase
         .from("profiles")
-        .select("id, auth_user_id, full_name, email")
+        .select("id, auth_user_id, full_name, email, is_platform_admin")
         .in("id", profileIdsFromStaff);
       for (const p of staffProfiles || []) {
         profilesMap.set(p.id, p);
@@ -534,9 +545,21 @@ export async function getAssignableDeliveryStaffAction(
 
     const options: DeliveryStaffOption[] = [];
     for (const p of profilesMap.values()) {
+      // Exclude platform admins and hotel owners from food delivery assignment
+      if (p.is_platform_admin) continue;
+      if (p.auth_user_id && excludedUserIds.has(p.auth_user_id)) continue;
+
       const dir =
         dirByProfileId.get(p.id) ||
         (p.email ? dirByEmail.get(p.email.toLowerCase()) : undefined);
+      const designationNorm = (dir?.designation || "").trim().toLowerCase();
+      if (
+        designationNorm === "hotel owner" ||
+        designationNorm === "platform super administrator"
+      ) {
+        continue;
+      }
+
       const fullName =
         dir?.display_name ||
         `${dir?.first_name || ""} ${dir?.last_name || ""}`.trim() ||
@@ -546,11 +569,15 @@ export async function getAssignableDeliveryStaffAction(
       const email = p.email || dir?.email || "";
       if (isTestAccount(fullName, email)) continue;
 
+      const resolvedRole =
+        (p.auth_user_id ? roleByUserId.get(p.auth_user_id) : undefined) || "STAFF";
+      if (EXCLUDED_DELIVERY_ROLES.has(resolvedRole)) continue;
+
       options.push({
         id: p.id,
         fullName,
         email,
-        role: (p.auth_user_id ? roleByUserId.get(p.auth_user_id) : undefined) || "STAFF",
+        role: resolvedRole,
         departmentCode: dir?.department?.department_code,
         departmentName: dir?.department?.name,
         designation: dir?.designation || undefined,
