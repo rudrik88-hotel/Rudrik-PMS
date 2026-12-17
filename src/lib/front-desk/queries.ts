@@ -153,6 +153,9 @@ export async function fetchTodayArrivals(
         status,
         booking_source,
         special_requests,
+        total_amount,
+        advance_paid,
+        currency,
         primary_guest:guests(id, first_name, last_name, email, phone, id_document_type, id_document_number)
       ),
       stays(id, status)
@@ -184,6 +187,9 @@ export async function fetchTodayArrivals(
       status: "CONFIRMED" | "PENDING" | "CANCELLED" | "NO_SHOW" | "COMPLETED";
       booking_source: string;
       special_requests: string | null;
+      total_amount?: number | string | null;
+      advance_paid?: number | string | null;
+      currency?: string | null;
       primary_guest?: {
         id: string;
         first_name: string;
@@ -243,6 +249,9 @@ export async function fetchTodayArrivals(
         status: (row.reservation!.status === "CONFIRMED" ? "CONFIRMED" : "PENDING"),
         stayId: stay?.id || null,
         stayStatus: (stay?.status as ArrivalRecord["stayStatus"]) || null,
+        totalAmount: Number(row.reservation?.total_amount ?? 0),
+        advancePaid: Number(row.reservation?.advance_paid ?? 0),
+        currency: row.reservation?.currency || "INR",
       };
     });
 }

@@ -13,8 +13,15 @@ export const metadata: Metadata = {
 
 export default async function PaymentsPage() {
   const payments = await getPayments();
-  const completedCount = payments.filter((p) => p.status === "COMPLETED").length;
-  const totalReceived = payments.reduce((acc, p) => acc + (p.status === "COMPLETED" ? p.amount : 0), 0);
+  const completedCount = payments.filter(
+    (p) => p.status === "COMPLETED" || p.status === "HELD" || p.status === "FORFEITED"
+  ).length;
+  const totalReceived = payments.reduce((acc, p) => {
+    if (p.source === "BOOKING_ADVANCE") {
+      return acc + (p.status === "VOIDED" ? 0 : Number(p.retained_amount ?? 0));
+    }
+    return acc + (p.status === "COMPLETED" ? p.amount : 0);
+  }, 0);
 
   const getPaymentMethodIcon = (method: string) => {
     switch (method) {
@@ -183,7 +190,7 @@ export default async function PaymentsPage() {
                   <th className="py-3 px-4 text-center">Status</th>
                   <th className="py-3 px-4 text-right">Amount (₹)</th>
                   <th className="py-3 px-4">Notes</th>
-                  <th className="py-3 px-4 text-right">Folio Link</th>
+                  <th className="py-3 px-4 text-right">Reference Link</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
@@ -209,29 +216,49 @@ export default async function PaymentsPage() {
                         <span
                           className={cn(
                             "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border",
-                            pay.status === "COMPLETED"
+                            pay.status === "COMPLETED" || pay.status === "HELD" || pay.status === "FORFEITED"
                               ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30"
-                              : pay.status === "VOIDED"
-                              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-emerald-500/30"
+                              : pay.status === "VOIDED" || pay.status === "REFUNDED"
+                              ? "bg-rose-500/15 text-rose-600 dark:text-rose-400 border-rose-500/30"
                               : "bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30"
                           )}
                         >
-                          {pay.status.replace('_', ' ')}
+                          {pay.source === "BOOKING_ADVANCE" && pay.status === "HELD"
+                            ? "ADVANCE HELD"
+                            : pay.source === "BOOKING_ADVANCE" && pay.status === "FORFEITED"
+                            ? "NO-SHOW FORFEITED"
+                            : pay.status.replace('_', ' ')}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-right font-mono font-black text-sm text-emerald-600 dark:text-emerald-400">
-                        ₹{pay.amount.toFixed(2)}
+                        <div>₹{pay.amount.toFixed(2)}</div>
+                        {pay.source === "BOOKING_ADVANCE" && Number(pay.refunded_amount || 0) > 0 && (
+                          <div className="text-[10px] font-sans font-semibold text-amber-600">
+                            Net retained: ₹{Number(pay.retained_amount ?? 0).toFixed(2)}
+                          </div>
+                        )}
                       </td>
                       <td className="py-3.5 px-4 text-xs text-muted-foreground max-w-xs truncate">
                         {pay.notes || '-'}
                       </td>
                       <td className="py-3.5 px-4 text-right">
-                        <Link
-                          href={`/billing/folios/${pay.folio_id}`}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 hover:text-amber-700 p-1.5 rounded-lg hover:bg-amber-500/10 transition"
-                        >
-                          View Folio <ExternalLink className="w-3.5 h-3.5" />
-                        </Link>
+                        {pay.folio_id ? (
+                          <Link
+                            href={`/billing/folios/${pay.folio_id}`}
+                            className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 hover:text-amber-700 p-1.5 rounded-lg hover:bg-amber-500/10 transition"
+                          >
+                            View Folio <ExternalLink className="w-3.5 h-3.5" />
+                          </Link>
+                        ) : pay.reservation_id ? (
+                          <Link
+                            href={`/bookings/${pay.reservation_id}`}
+                            className="inline-flex items-center gap-1 text-xs font-bold text-amber-600 hover:text-amber-700 p-1.5 rounded-lg hover:bg-amber-500/10 transition"
+                          >
+                            View Booking <ExternalLink className="w-3.5 h-3.5" />
+                          </Link>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">—</span>
+                        )}
                       </td>
                     </tr>
                   );

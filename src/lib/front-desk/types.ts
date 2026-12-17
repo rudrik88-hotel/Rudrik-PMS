@@ -127,6 +127,9 @@ export interface ArrivalRecord {
   status: "CONFIRMED" | "PENDING";
   stayId: string | null;
   stayStatus: StayStatus | null;
+  totalAmount: number;
+  advancePaid: number;
+  currency: string;
 }
 
 export interface DepartureRecord {
@@ -199,4 +202,10 @@ export interface NoShowInput {
   reservationId: string;
   propertyId: string;
   reason?: string;
+  advanceSettlement?: {
+    action: "KEEP_HELD" | "FORFEIT_FULL" | "PARTIAL_REFUND" | "REFUND_FULL";
+    refundAmount?: number;
+    refundMethod?: string;
+    reason?: string;
+  };
 }

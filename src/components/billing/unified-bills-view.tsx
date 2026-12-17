@@ -97,7 +97,7 @@ export function UnifiedBillsView({
   const tabCounts = useMemo(() => {
     const posCount = bills.filter((b) => b.source === "POS_ORDER").length;
     const qrCount = bills.filter((b) => b.source === "QR_ORDER" || b.source === "QR_SERVICE").length;
-    const folioCount = bills.filter((b) => b.source === "FOLIO_CHARGE" || b.source === "ROOM_STAY").length;
+    const folioCount = bills.filter((b) => b.source === "FOLIO_CHARGE" || b.source === "ROOM_STAY" || b.source === "BOOKING_ADVANCE").length;
     const invoiceCount = bills.filter((b) => b.source === "TAX_INVOICE").length + recentInvoices.length;
     const paymentCount = recentPayments.length;
     return {
@@ -117,7 +117,7 @@ export function UnifiedBillsView({
         // Tab-level filtering
         if (activeTab === "POS" && b.source !== "POS_ORDER") return false;
         if (activeTab === "QR" && b.source !== "QR_ORDER" && b.source !== "QR_SERVICE") return false;
-        if (activeTab === "FOLIO" && b.source !== "FOLIO_CHARGE" && b.source !== "ROOM_STAY") return false;
+        if (activeTab === "FOLIO" && b.source !== "FOLIO_CHARGE" && b.source !== "ROOM_STAY" && b.source !== "BOOKING_ADVANCE") return false;
         if (activeTab === "INVOICES" && b.source !== "TAX_INVOICE") return false;
 
         // Custom Source filter
@@ -245,6 +245,13 @@ export function UnifiedBillsView({
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
             <Receipt className="w-3 h-3" />
             <span>Folio Charge</span>
+          </span>
+        );
+      case "BOOKING_ADVANCE":
+        return (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10.5px] font-bold bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
+            <CreditCard className="w-3 h-3" />
+            <span>Booking Advance</span>
           </span>
         );
       case "TAX_INVOICE":
@@ -901,6 +908,16 @@ export function UnifiedBillsView({
               </div>
 
               {/* Bill Details Info Grid */}
+              {selectedBill.reservationId && (
+                <div className="pb-2 print:hidden">
+                  <Link
+                    href={`/bookings/${selectedBill.reservationId}`}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 hover:text-amber-700"
+                  >
+                    Open Reservation Dossier <ExternalLink className="w-3 h-3" />
+                  </Link>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-2 text-[11px] pb-3 border-b border-dashed">
                 <div>
                   <span className="text-muted-foreground block text-[10px]">BILL / ORDER NUMBER:</span>

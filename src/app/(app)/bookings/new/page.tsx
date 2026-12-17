@@ -11,7 +11,7 @@ import { BookingSource, RoomTypeAvailability } from "@/lib/bookings/types";
 import { GuestLookup } from "@/components/guests/guest-lookup";
 import { GuestCRM } from "@/lib/guests/types";
 import { Button } from "@/components/ui/button";
-import { Input, Label, Textarea } from "@/components/ui/input";
+import { Input, Label, Select, Textarea } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/dashboard/formatters";
 import {
   ChoicePillGroup,
@@ -89,10 +89,14 @@ export default function NewBookingPage() {
     }
   };
 
-  // Step 4: Booking Details
+  // Step 4: Booking Details & Optional Advance Payment
   const [bookingSource, setBookingSource] = React.useState<BookingSource>("DIRECT");
   const [specialRequests, setSpecialRequests] = React.useState("");
   const [internalNotes, setInternalNotes] = React.useState("");
+  const [advanceAmount, setAdvanceAmount] = React.useState<number | "">("");
+  const [advanceMethod, setAdvanceMethod] = React.useState<string>("UPI");
+  const [advanceReference, setAdvanceReference] = React.useState("");
+  const [advanceNotes, setAdvanceNotes] = React.useState("");
 
   // Status & submission
   const [submitting, setSubmitting] = React.useState(false);
@@ -187,6 +191,12 @@ export default function NewBookingPage() {
       return;
     }
 
+    const numericAdvance = Number(advanceAmount || 0);
+    if (numericAdvance < 0 || !Number.isFinite(numericAdvance)) {
+      setError("Advance payment amount cannot be negative.");
+      return;
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -216,6 +226,15 @@ export default function NewBookingPage() {
           nightlyRate: effectiveRate,
         },
       ],
+      advancePayment:
+        numericAdvance > 0
+          ? {
+              amount: numericAdvance,
+              paymentMethod: advanceMethod,
+              paymentReference: advanceReference.trim() || undefined,
+              notes: advanceNotes.trim() || undefined,
+            }
+          : undefined,
     });
 
     setSubmitting(false);
@@ -642,6 +661,82 @@ export default function NewBookingPage() {
               />
             </div>
           </div>
+
+          <div className="pt-4 border-t border-[var(--border)] space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-bold text-[var(--foreground)]">
+                  Advance Payment Received (Optional)
+                </p>
+                <p className="text-xs text-[var(--foreground-muted)]">
+                  Leave empty or ₹0 for Pay-at-Hotel bookings. Enter an amount if the guest paid a phone or counter deposit.
+                </p>
+              </div>
+              {Number(advanceAmount || 0) > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdvanceAmount("");
+                    setAdvanceReference("");
+                    setAdvanceNotes("");
+                  }}
+                  className="text-xs font-semibold text-rose-600 hover:text-rose-700 underline cursor-pointer"
+                >
+                  Clear Advance (Pay at Hotel)
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
+              <div>
+                <Label>Advance Amount ({currency})</Label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  leftElement={<IndianRupee className="h-4 w-4 text-emerald-600" />}
+                  placeholder="0.00"
+                  value={advanceAmount}
+                  onChange={(e) =>
+                    setAdvanceAmount(e.target.value === "" ? "" : parseFloat(e.target.value))
+                  }
+                />
+              </div>
+
+              <div>
+                <Label>Payment Method</Label>
+                <Select
+                  value={advanceMethod}
+                  onChange={(e) => setAdvanceMethod(e.target.value)}
+                >
+                  <option value="UPI">UPI</option>
+                  <option value="CASH">Cash</option>
+                  <option value="CARD">Card</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                  <option value="ONLINE">Online Gateway</option>
+                  <option value="WALLET">Wallet</option>
+                </Select>
+              </div>
+
+              <div>
+                <Label>Transaction Ref / UTR</Label>
+                <Input
+                  value={advanceReference}
+                  onChange={(e) => setAdvanceReference(e.target.value)}
+                  placeholder="Optional UTR / receipt #"
+                />
+              </div>
+
+              <div>
+                <Label>Deposit Note</Label>
+                <Input
+                  value={advanceNotes}
+                  onChange={(e) => setAdvanceNotes(e.target.value)}
+                  placeholder="e.g. Phone booking advance"
+                />
+              </div>
+            </div>
+          </div>
         </FormSectionCard>
 
         {/* Step 5: Summary & Confirm */}
@@ -655,13 +750,19 @@ export default function NewBookingPage() {
             <p className="text-[11px] font-bold uppercase tracking-wider text-[#E6CA8B]">
               Reservation Summary · {nights} Night{nights > 1 ? "s" : ""} × {formatCurrency(effectiveRate, currency)}
             </p>
-            <div className="flex items-baseline gap-3 mt-1">
+            <div className="flex flex-wrap items-baseline gap-3 mt-1">
               <span className="text-2xl sm:text-3xl font-black text-white tabular-nums">
                 {formatCurrency(totalAmount, currency)}
               </span>
               <span className="text-xs text-[#F3E7CC]/75">
                 {selectedType?.roomTypeName || "Select a room category"}
               </span>
+              {Number(advanceAmount || 0) > 0 && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 tabular-nums">
+                  Advance: {formatCurrency(Number(advanceAmount || 0), currency)} · Due on Arrival:{" "}
+                  {formatCurrency(Math.max(0, totalAmount - Number(advanceAmount || 0)), currency)}
+                </span>
+              )}
             </div>
           </div>
 

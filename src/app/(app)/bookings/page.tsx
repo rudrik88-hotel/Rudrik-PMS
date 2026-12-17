@@ -197,6 +197,8 @@ function BookingsContent() {
   const handleForceRefresh = React.useCallback(() => {
     invalidateCache(activePropertyId, "bookings-list");
     invalidateCache(activePropertyId, "bookings-month");
+    invalidateCache(activePropertyId, "front-desk");
+    invalidateCache(activePropertyId, "dashboard");
     void loadData(true);
     void loadMonthData(true);
   }, [activePropertyId, loadData, loadMonthData]);

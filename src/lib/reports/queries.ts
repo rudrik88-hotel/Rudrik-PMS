@@ -831,6 +831,13 @@ export async function getRevenueReport(
     .gte("created_at", `${startDate}T00:00:00`)
     .lte("created_at", `${endDate}T23:59:59`);
 
+  // Non-transferred booking advances & forfeited No-Show / Cancellation fees
+  const { data: advanceRows } = await supabase
+    .from("reservation_advance_payments")
+    .select("amount, refunded_amount, retained_amount, payment_method, status, received_at, refunded_at")
+    .eq("property_id", propertyId)
+    .in("status", ["HELD", "FORFEITED", "PARTIALLY_REFUNDED", "REFUNDED"]);
+
   let gross = 0;
   let discounts = 0;
   let taxes = 0;
@@ -862,11 +869,51 @@ export async function getRevenueReport(
     chargeTypeMap.set(ct, existing);
   });
 
-  const netRev = calculateNetRevenue(gross, discounts);
+  const startMs = new Date(`${startDate}T00:00:00+05:30`).getTime();
+  const endMs = new Date(`${endDate}T23:59:59.999+05:30`).getTime();
+  const prevStartMs = new Date(`${previousStartDate}T00:00:00+05:30`).getTime();
+  const prevEndMs = new Date(`${previousEndDate}T23:59:59.999+05:30`).getTime();
 
+  let advCollected = 0;
+  let prevAdvCollected = 0;
+  let advRefunded = 0;
   let prevGross = 0;
   let prevDiscounts = 0;
   let prevRoomRev = 0;
+
+  const advPayMethods: Array<{ amount: number; payment_method: string }> = [];
+
+  (advanceRows || []).forEach((adv) => {
+    const recMs = adv.received_at ? new Date(adv.received_at).getTime() : 0;
+    const setMs = adv.refunded_at ? new Date(adv.refunded_at).getTime() : 0;
+    const amt = Number(adv.amount || 0);
+    const retained = Number(adv.retained_amount || 0);
+    const refunded = Number(adv.refunded_amount || 0);
+
+    if (recMs >= startMs && recMs <= endMs) {
+      advCollected += amt;
+      advPayMethods.push({ amount: amt, payment_method: adv.payment_method || "UPI" });
+    } else if (recMs >= prevStartMs && recMs <= prevEndMs) {
+      prevAdvCollected += amt;
+    }
+
+    if ((adv.status === "REFUNDED" || adv.status === "PARTIALLY_REFUNDED") && setMs >= startMs && setMs <= endMs) {
+      advRefunded += refunded;
+    }
+
+    if ((adv.status === "FORFEITED" || adv.status === "PARTIALLY_REFUNDED") && retained > 0 && setMs >= startMs && setMs <= endMs) {
+      gross += retained;
+      otherRev += retained;
+      const existing = chargeTypeMap.get("NO_SHOW_CANCEL_FEE") || { gross: 0, discount: 0, tax: 0 };
+      existing.gross += retained;
+      chargeTypeMap.set("NO_SHOW_CANCEL_FEE", existing);
+    } else if ((adv.status === "FORFEITED" || adv.status === "PARTIALLY_REFUNDED") && retained > 0 && setMs >= prevStartMs && setMs <= prevEndMs) {
+      prevGross += retained;
+    }
+  });
+
+  const netRev = calculateNetRevenue(gross, discounts);
+
   (prevCharges || []).forEach((c) => {
     const sub = Number(c.subtotal || 0);
     const d = Number(c.discount_amount || 0);
@@ -876,9 +923,9 @@ export async function getRevenueReport(
   });
   const prevNetRev = calculateNetRevenue(prevGross, prevDiscounts);
 
-  const totalPay = (payments || []).reduce((s, p) => s + Number(p.amount || 0), 0);
-  const prevTotalPay = (prevPayments || []).reduce((s, p) => s + Number(p.amount || 0), 0);
-  const totalRef = (refunds || []).reduce((s, r) => s + Number(r.amount || 0), 0);
+  const totalPay = (payments || []).reduce((s, p) => s + Number(p.amount || 0), 0) + advCollected;
+  const prevTotalPay = (prevPayments || []).reduce((s, p) => s + Number(p.amount || 0), 0) + prevAdvCollected;
+  const totalRef = (refunds || []).reduce((s, r) => s + Number(r.amount || 0), 0) + advRefunded;
   const outstandingBal = Math.max(0, netRev + taxes - totalPay + totalRef);
 
   const byChargeType = Array.from(chargeTypeMap.entries()).map(([chargeType, val]) => {
@@ -894,7 +941,7 @@ export async function getRevenueReport(
   });
 
   const payMethodMap = new Map<string, { amount: number; count: number }>();
-  (payments || []).forEach((p) => {
+  [...(payments || []), ...advPayMethods].forEach((p) => {
     const m = p.payment_method || "CASH";
     const cur = payMethodMap.get(m) || { amount: 0, count: 0 };
     cur.amount += Number(p.amount || 0);

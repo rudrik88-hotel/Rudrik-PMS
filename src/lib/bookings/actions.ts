@@ -4,10 +4,23 @@
 
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { hasBookingPermission, BookingPermission } from "./permissions";
-import { CreateBookingInput, UpdateBookingInput, ReservationStatus } from "./types";
+import { CreateBookingInput, UpdateBookingInput, ReservationStatus, AdvanceSettlementInput } from "./types";
 import { syncAiosellInventoryNonBlocking } from "@/lib/integrations/aiosell/sync";
+
+function revalidateBookingFinancialPaths(bookingId?: string) {
+  revalidatePath("/bookings");
+  if (bookingId) revalidatePath(`/bookings/${bookingId}`);
+  revalidatePath("/front-desk");
+  revalidatePath("/dashboard");
+  revalidatePath("/rooms");
+  revalidatePath("/inventory");
+  revalidatePath("/billing");
+  revalidatePath("/billing/payments");
+  revalidatePath("/reports/revenue");
+}
 
 interface ActionResponse<T = unknown> {
   success: boolean;
@@ -306,6 +319,35 @@ export async function createBookingAction(
       };
     }
 
+    const advAmt = Number(input.advancePayment?.amount ?? 0);
+    if (advAmt > 0) {
+      if (!hasBookingPermission([auth.roleCode], "BOOKING_ADVANCE_RECORD")) {
+        await supabase.from("reservations").delete().eq("id", newRes.id);
+        return {
+          success: false,
+          error: `Permission denied. Your role (${auth.roleCode}) cannot record booking advances.`,
+        };
+      }
+
+      const { error: advErr } = await supabase.rpc("record_reservation_advance", {
+        p_property_id: input.propertyId,
+        p_reservation_id: newRes.id,
+        p_amount: advAmt,
+        p_payment_method: input.advancePayment?.paymentMethod || "UPI",
+        p_payment_reference: input.advancePayment?.paymentReference?.trim() || null,
+        p_notes: input.advancePayment?.notes?.trim() || null,
+      });
+
+      if (advErr) {
+        await supabase.from("reservations").delete().eq("id", newRes.id);
+        return {
+          success: false,
+          error: `Failed to record advance payment: ${advErr.message}`,
+        };
+      }
+    }
+
+    revalidateBookingFinancialPaths(newRes.id);
     void syncAiosellInventoryNonBlocking(input.propertyId, input.checkInDate, input.checkOutDate);
 
     return {
@@ -328,7 +370,8 @@ export async function createBookingAction(
 export async function cancelBookingAction(
   bookingId: string,
   propertyId: string,
-  reason?: string
+  reason?: string,
+  advanceSettlement?: AdvanceSettlementInput
 ): Promise<ActionResponse> {
   try {
     const { auth, error: authError } = await authenticatePropertySession(
@@ -338,6 +381,19 @@ export async function cancelBookingAction(
 
     if (authError || !auth) {
       return { success: false, error: authError || "Unauthorized" };
+    }
+
+    const wantsRefund =
+      Boolean(advanceSettlement) &&
+      (advanceSettlement?.action === "REFUND_FULL" ||
+        advanceSettlement?.action === "PARTIAL_REFUND" ||
+        (advanceSettlement?.refundAmount ?? 0) > 0);
+
+    if (wantsRefund && !hasBookingPermission([auth.roleCode], "BOOKING_ADVANCE_REFUND")) {
+      return {
+        success: false,
+        error: "Permission denied. Only Manager, Hotel Owner, or Super Admin can approve or issue advance refunds.",
+      };
     }
 
     const supabase = await createClient();
@@ -360,6 +416,25 @@ export async function cancelBookingAction(
       return { success: false, error: `Failed to cancel reservation: ${error.message}` };
     }
 
+    if (advanceSettlement && advanceSettlement.action !== "KEEP_HELD") {
+      const { error: settleErr } = await supabase.rpc("settle_reservation_advance", {
+        p_property_id: propertyId,
+        p_reservation_id: bookingId,
+        p_settlement_action: advanceSettlement.action,
+        p_refund_amount: advanceSettlement.refundAmount ?? 0,
+        p_refund_method: advanceSettlement.refundMethod || "CASH",
+        p_reason: advanceSettlement.reason?.trim() || reason?.trim() || "Booking cancelled",
+      });
+      if (settleErr) {
+        revalidateBookingFinancialPaths(bookingId);
+        return {
+          success: false,
+          error: `Booking was cancelled, but advance settlement failed: ${settleErr.message}`,
+        };
+      }
+    }
+
+    revalidateBookingFinancialPaths(bookingId);
     if (cancelledRes?.check_in_date && cancelledRes?.check_out_date) {
       void syncAiosellInventoryNonBlocking(propertyId, cancelledRes.check_in_date, cancelledRes.check_out_date);
     }
@@ -377,7 +452,11 @@ export async function cancelBookingAction(
 export async function changeBookingStatusAction(
   bookingId: string,
   propertyId: string,
-  newStatus: ReservationStatus
+  newStatus: ReservationStatus,
+  options?: {
+    reason?: string;
+    advanceSettlement?: AdvanceSettlementInput;
+  }
 ): Promise<ActionResponse> {
   try {
     const { auth, error: authError } = await authenticatePropertySession(
@@ -387,6 +466,20 @@ export async function changeBookingStatusAction(
 
     if (authError || !auth) {
       return { success: false, error: authError || "Unauthorized" };
+    }
+
+    const advanceSettlement = options?.advanceSettlement;
+    const wantsRefund =
+      Boolean(advanceSettlement) &&
+      (advanceSettlement?.action === "REFUND_FULL" ||
+        advanceSettlement?.action === "PARTIAL_REFUND" ||
+        (advanceSettlement?.refundAmount ?? 0) > 0);
+
+    if (wantsRefund && !hasBookingPermission([auth.roleCode], "BOOKING_ADVANCE_REFUND")) {
+      return {
+        success: false,
+        error: "Permission denied. Only Manager, Hotel Owner, or Super Admin can approve or issue advance refunds.",
+      };
     }
 
     const supabase = await createClient();
@@ -428,6 +521,9 @@ export async function changeBookingStatusAction(
     if (newStatus === "CANCELLED") {
       updatePayload.cancelled_at = new Date().toISOString();
     }
+    if ((newStatus === "CANCELLED" || newStatus === "NO_SHOW") && options?.reason?.trim()) {
+      updatePayload.cancellation_reason = options.reason.trim();
+    }
 
     const { data: updatedRes, error } = await supabase
       .from("reservations")
@@ -441,6 +537,29 @@ export async function changeBookingStatusAction(
       return { success: false, error: `Failed to update status: ${error.message}` };
     }
 
+    if (
+      (newStatus === "CANCELLED" || newStatus === "NO_SHOW") &&
+      advanceSettlement &&
+      advanceSettlement.action !== "KEEP_HELD"
+    ) {
+      const { error: settleErr } = await supabase.rpc("settle_reservation_advance", {
+        p_property_id: propertyId,
+        p_reservation_id: bookingId,
+        p_settlement_action: advanceSettlement.action,
+        p_refund_amount: advanceSettlement.refundAmount ?? 0,
+        p_refund_method: advanceSettlement.refundMethod || "CASH",
+        p_reason: advanceSettlement.reason?.trim() || options?.reason?.trim() || `Marked ${newStatus}`,
+      });
+      if (settleErr) {
+        revalidateBookingFinancialPaths(bookingId);
+        return {
+          success: false,
+          error: `Status updated to ${newStatus}, but advance settlement failed: ${settleErr.message}`,
+        };
+      }
+    }
+
+    revalidateBookingFinancialPaths(bookingId);
     if (updatedRes?.check_in_date && updatedRes?.check_out_date) {
       void syncAiosellInventoryNonBlocking(propertyId, updatedRes.check_in_date, updatedRes.check_out_date);
     }
@@ -448,6 +567,112 @@ export async function changeBookingStatusAction(
     return { success: true };
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Unexpected error updating booking status";
+    return { success: false, error: msg };
+  }
+}
+
+/**
+ * Action: Record an advance payment on an existing pre-check-in reservation
+ */
+export async function recordBookingAdvanceAction(input: {
+  bookingId: string;
+  propertyId: string;
+  amount: number;
+  paymentMethod: string;
+  paymentReference?: string;
+  notes?: string;
+}): Promise<ActionResponse<{ advanceId?: string }>> {
+  try {
+    const { auth, error: authError } = await authenticatePropertySession(
+      input.propertyId,
+      "BOOKING_ADVANCE_RECORD"
+    );
+
+    if (authError || !auth) {
+      return { success: false, error: authError || "Unauthorized" };
+    }
+
+    const numericAmount = Number(input.amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      return { success: false, error: "Advance payment amount must be greater than 0." };
+    }
+
+    const supabase = await createClient();
+    const { data: advanceId, error } = await supabase.rpc("record_reservation_advance", {
+      p_property_id: input.propertyId,
+      p_reservation_id: input.bookingId,
+      p_amount: numericAmount,
+      p_payment_method: input.paymentMethod || "UPI",
+      p_payment_reference: input.paymentReference?.trim() || null,
+      p_notes: input.notes?.trim() || null,
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidateBookingFinancialPaths(input.bookingId);
+    return { success: true, data: { advanceId: advanceId ? String(advanceId) : undefined } };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Unexpected error recording advance payment";
+    return { success: false, error: msg };
+  }
+}
+
+/**
+ * Action: Settle held advance on a NO_SHOW or CANCELLED reservation
+ * Refunds (PARTIAL_REFUND / REFUND_FULL) require Manager / Owner / SuperAdmin.
+ */
+export async function settleBookingAdvanceAction(input: {
+  bookingId: string;
+  propertyId: string;
+  action: "FORFEIT_FULL" | "PARTIAL_REFUND" | "REFUND_FULL";
+  refundAmount?: number;
+  refundMethod?: string;
+  reason?: string;
+}): Promise<ActionResponse> {
+  try {
+    const wantsRefund =
+      input.action === "REFUND_FULL" ||
+      input.action === "PARTIAL_REFUND" ||
+      (input.refundAmount ?? 0) > 0;
+
+    const requiredPermission: BookingPermission = wantsRefund
+      ? "BOOKING_ADVANCE_REFUND"
+      : "BOOKING_CANCEL";
+
+    const { auth, error: authError } = await authenticatePropertySession(
+      input.propertyId,
+      requiredPermission
+    );
+
+    if (authError || !auth) {
+      return {
+        success: false,
+        error: wantsRefund
+          ? "Permission denied. Only Manager, Hotel Owner, or Super Admin can approve or issue advance refunds."
+          : authError || "Unauthorized",
+      };
+    }
+
+    const supabase = await createClient();
+    const { error } = await supabase.rpc("settle_reservation_advance", {
+      p_property_id: input.propertyId,
+      p_reservation_id: input.bookingId,
+      p_settlement_action: input.action,
+      p_refund_amount: Number(input.refundAmount ?? 0),
+      p_refund_method: input.refundMethod || "CASH",
+      p_reason: input.reason?.trim() || null,
+    });
+
+    if (error) {
+      return { success: false, error: error.message };
+    }
+
+    revalidateBookingFinancialPaths(input.bookingId);
+    return { success: true };
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : "Unexpected error settling reservation advance";
     return { success: false, error: msg };
   }
 }

@@ -5,7 +5,16 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/context";
 import { createClient } from "@/lib/supabase/client";
-import { Reservation, ReservationRoom } from "@/lib/bookings/types";
+import {
+  Reservation,
+  ReservationRoom,
+  AdvanceSettlementInput,
+} from "@/lib/bookings/types";
+import {
+  recordBookingAdvanceAction,
+  settleBookingAdvanceAction,
+} from "@/lib/bookings/actions";
+import { hasBookingPermission } from "@/lib/bookings/permissions";
 import { fetchBookingById } from "@/lib/bookings/queries";
 import {
   BookingStatusBadge,
@@ -13,12 +22,16 @@ import {
   CancelBookingModal,
   StatusChangeModal,
   AssignRoomModal,
+  AdvanceSettlementFields,
 } from "@/components/bookings";
 import { StayStatusBadge } from "@/components/front-desk/stay-status-badge";
 import { PageHeader } from "@/components/shared/page-header";
 import { Button } from "@/components/ui/button";
+import { Input, Select, Textarea } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
 import { LoadingState, ErrorState } from "@/components/ui/states";
 import { formatCurrency } from "@/lib/dashboard/formatters";
+import { invalidateCache } from "@/lib/cache/pms-data-cache";
 import {
   ArrowLeft,
   Calendar,
@@ -28,9 +41,10 @@ import {
   Edit2,
   XCircle,
   RefreshCw,
-  Info,
   ExternalLink,
   Clock,
+  CreditCard,
+  Plus,
 } from "lucide-react";
 
 export default function BookingDetailPage() {
@@ -48,6 +62,26 @@ export default function BookingDetailPage() {
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const [statusOpen, setStatusOpen] = React.useState(false);
   const [assignRoomItem, setAssignRoomItem] = React.useState<ReservationRoom | null>(null);
+  const [recordAdvanceOpen, setRecordAdvanceOpen] = React.useState(false);
+  const [settleAdvanceOpen, setSettleAdvanceOpen] = React.useState(false);
+
+  // Record Advance Form
+  const [advAmount, setAdvAmount] = React.useState("");
+  const [advMethod, setAdvMethod] = React.useState("UPI");
+  const [advRef, setAdvRef] = React.useState("");
+  const [advNotes, setAdvNotes] = React.useState("");
+  const [advLoading, setAdvLoading] = React.useState(false);
+  const [advError, setAdvError] = React.useState<string | null>(null);
+
+  // Settle Held Advance Form
+  const [settleState, setSettleState] = React.useState<AdvanceSettlementInput>({
+    action: "FORFEIT_FULL",
+    refundAmount: 0,
+    refundMethod: "CASH",
+    reason: "",
+  });
+  const [settleLoading, setSettleLoading] = React.useState(false);
+  const [settleError, setSettleError] = React.useState<string | null>(null);
 
   const loadBooking = React.useCallback(async () => {
     if (!activePropertyId || !bookingId) return;
@@ -68,6 +102,14 @@ export default function BookingDetailPage() {
       setLoading(false);
     }
   }, [activePropertyId, bookingId, supabase]);
+
+  const handleMutationSuccess = React.useCallback(() => {
+    invalidateCache(activePropertyId, "bookings-list");
+    invalidateCache(activePropertyId, "bookings-month");
+    invalidateCache(activePropertyId, "front-desk");
+    invalidateCache(activePropertyId, "dashboard");
+    void loadBooking();
+  }, [activePropertyId, loadBooking]);
 
   React.useEffect(() => {
     let isMounted = true;
@@ -122,6 +164,97 @@ export default function BookingDetailPage() {
 
   const guest = reservation.primary_guest;
   const guestName = guest ? `${guest.first_name} ${guest.last_name}`.trim() : "Guest";
+  const roleList = currentProperty?.role_code ? [currentProperty.role_code] : [];
+  const canRecordAdvance = hasBookingPermission(roleList, "BOOKING_ADVANCE_RECORD");
+  const canApproveRefund = hasBookingPermission(roleList, "BOOKING_ADVANCE_REFUND");
+
+  const advances = reservation.advances || [];
+  const heldAdvance = advances
+    .filter((a) => a.status === "HELD")
+    .reduce((acc, a) => acc + Number(a.amount || 0), 0);
+  const appliedToFolio = advances
+    .filter((a) => a.status === "APPLIED_TO_FOLIO")
+    .reduce((acc, a) => acc + Number(a.amount || 0), 0);
+  const totalAdvancePaid = Number(reservation.advance_paid ?? 0);
+  const totalAdvanceRetained = Number(reservation.advance_retained ?? 0);
+  const totalAdvanceRefunded = Number(reservation.advance_refunded ?? 0);
+
+  const hasCheckedInStay = (reservation.rooms || []).some(
+    (rr) => rr.stay && (rr.stay.status === "CHECKED_IN" || rr.stay.status === "CHECKED_OUT")
+  );
+  const canAddAdvanceNow =
+    canRecordAdvance &&
+    !hasCheckedInStay &&
+    (reservation.status === "CONFIRMED" || reservation.status === "PENDING");
+  const canSettleHeldNow =
+    heldAdvance > 0 && (reservation.status === "NO_SHOW" || reservation.status === "CANCELLED");
+
+  const handleRecordAdvance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activePropertyId) return;
+    const num = Number(advAmount);
+    if (!Number.isFinite(num) || num <= 0) {
+      setAdvError("Enter a valid advance amount greater than 0.");
+      return;
+    }
+
+    setAdvLoading(true);
+    setAdvError(null);
+    const res = await recordBookingAdvanceAction({
+      bookingId: reservation.id,
+      propertyId: activePropertyId,
+      amount: num,
+      paymentMethod: advMethod,
+      paymentReference: advRef.trim() || undefined,
+      notes: advNotes.trim() || undefined,
+    });
+    setAdvLoading(false);
+
+    if (res.success) {
+      setAdvAmount("");
+      setAdvRef("");
+      setAdvNotes("");
+      setRecordAdvanceOpen(false);
+      handleMutationSuccess();
+    } else {
+      setAdvError(res.error || "Failed to record advance payment.");
+    }
+  };
+
+  const handleSettleAdvance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!activePropertyId) return;
+    if (settleState.action === "KEEP_HELD") {
+      setSettleAdvanceOpen(false);
+      return;
+    }
+    if (settleState.action === "PARTIAL_REFUND") {
+      const refAmt = Number(settleState.refundAmount || 0);
+      if (!Number.isFinite(refAmt) || refAmt <= 0 || refAmt >= heldAdvance) {
+        setSettleError("Partial refund must be greater than 0 and less than the held advance.");
+        return;
+      }
+    }
+
+    setSettleLoading(true);
+    setSettleError(null);
+    const res = await settleBookingAdvanceAction({
+      bookingId: reservation.id,
+      propertyId: activePropertyId,
+      action: settleState.action,
+      refundAmount: settleState.refundAmount,
+      refundMethod: settleState.refundMethod,
+      reason: settleState.reason,
+    });
+    setSettleLoading(false);
+
+    if (res.success) {
+      setSettleAdvanceOpen(false);
+      handleMutationSuccess();
+    } else {
+      setSettleError(res.error || "Failed to settle advance payment.");
+    }
+  };
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto pb-12">
@@ -199,6 +332,11 @@ export default function BookingDetailPage() {
               <span className="text-2xl font-bold text-white">
                 {formatCurrency(reservation.total_amount, currency)}
               </span>
+              {totalAdvancePaid > 0 && (
+                <span className="block text-xs font-semibold text-emerald-300 mt-0.5">
+                  Advance Paid: {formatCurrency(totalAdvancePaid, currency)}
+                </span>
+              )}
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
@@ -473,23 +611,166 @@ export default function BookingDetailPage() {
             </div>
           </div>
 
-          {/* Future Integration Placeholders */}
-          <div className="p-5 bg-slate-50 rounded-[var(--radius-xl)] border border-slate-200 space-y-3">
-            <div className="flex items-center gap-2 pb-2 border-b border-slate-200">
-              <Info className="h-4 w-4 text-slate-600" />
-              <h3 className="font-semibold text-sm text-slate-800">Operational Roadmap</h3>
+          {/* Advance Payments & Financial Settlement Card */}
+          <div className="stayhub-card p-5 space-y-4">
+            <div className="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+              <div className="flex items-center gap-2">
+                <CreditCard className="h-4 w-4 text-emerald-600" />
+                <h3 className="font-semibold text-sm text-[var(--foreground)]">Advance Payments</h3>
+              </div>
+              {canAddAdvanceNow && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    setAdvError(null);
+                    setRecordAdvanceOpen(true);
+                  }}
+                  className="h-7 px-2.5 text-xs gap-1"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Advance
+                </Button>
+              )}
             </div>
 
-            <div className="space-y-2 text-xs text-slate-600">
-              <div className="p-2 rounded bg-white border border-slate-200">
-                <span className="font-semibold text-slate-700 block">Phase 8: Front Desk & Stay Lifecycle</span>
-                <span>Guest check-in, key card allocation, room moves, and check-out workflows.</span>
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span className="text-[var(--foreground-muted)]">Booking Total</span>
+                <span className="font-semibold text-[var(--foreground)]">
+                  {formatCurrency(reservation.total_amount, currency)}
+                </span>
               </div>
-              <div className="p-2 rounded bg-white border border-slate-200">
-                <span className="font-semibold text-slate-700 block">Phase 16: Billing & Folios</span>
-                <span>Invoice generation, split billing, payment gateway settlements, and receipts.</span>
+              <div className="flex justify-between">
+                <span className="text-[var(--foreground-muted)]">Total Advance Collected</span>
+                <span className="font-bold text-emerald-600">
+                  {formatCurrency(totalAdvancePaid, currency)}
+                </span>
               </div>
+              {heldAdvance > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[var(--foreground-muted)]">Currently Held Deposit</span>
+                  <span className="font-bold text-amber-600">
+                    {formatCurrency(heldAdvance, currency)}
+                  </span>
+                </div>
+              )}
+              {appliedToFolio > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[var(--foreground-muted)]">Transferred to Stay Folio</span>
+                  <span className="font-bold text-emerald-700">
+                    {formatCurrency(appliedToFolio, currency)}
+                  </span>
+                </div>
+              )}
+              {totalAdvanceRetained > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[var(--foreground-muted)]">Retained No-Show / Cancel Fee</span>
+                  <span className="font-bold text-purple-600">
+                    {formatCurrency(totalAdvanceRetained, currency)}
+                  </span>
+                </div>
+              )}
+              {totalAdvanceRefunded > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[var(--foreground-muted)]">Refunded to Guest</span>
+                  <span className="font-bold text-rose-600">
+                    {formatCurrency(totalAdvanceRefunded, currency)}
+                  </span>
+                </div>
+              )}
+              {!hasCheckedInStay &&
+                reservation.status !== "CANCELLED" &&
+                reservation.status !== "NO_SHOW" && (
+                  <div className="flex justify-between pt-2 border-t border-[var(--border)]">
+                    <span className="font-semibold text-[var(--foreground)]">Est. Balance Due</span>
+                    <span className="font-bold text-[var(--foreground)]">
+                      {formatCurrency(Math.max(0, reservation.total_amount - heldAdvance), currency)}
+                    </span>
+                  </div>
+                )}
             </div>
+
+            {canSettleHeldNow && (
+              <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-500/30 space-y-2">
+                <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">
+                  {formatCurrency(heldAdvance, currency)} advance is still held on this {reservation.status.replace("_", " ")} booking.
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="primary"
+                  onClick={() => {
+                    setSettleError(null);
+                    setSettleState({
+                      action: "FORFEIT_FULL",
+                      refundAmount: 0,
+                      refundMethod: "CASH",
+                      reason: "",
+                    });
+                    setSettleAdvanceOpen(true);
+                  }}
+                  className="w-full text-xs"
+                >
+                  Settle Held Advance (Forfeit / Refund)
+                </Button>
+              </div>
+            )}
+
+            {advances.length > 0 ? (
+              <div className="space-y-2 pt-2 border-t border-[var(--border)]">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--foreground-muted)]">
+                  Advance Ledger ({advances.length})
+                </p>
+                <div className="space-y-2">
+                  {advances.map((adv) => (
+                    <div
+                      key={adv.id}
+                      className="p-2.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)]/50 text-xs space-y-1"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-mono font-bold text-[var(--foreground)]">
+                          {adv.payment_reference}
+                        </span>
+                        <span className="font-mono font-bold text-emerald-600">
+                          {formatCurrency(adv.amount, adv.currency || currency)}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[var(--foreground-muted)]">
+                        <span>
+                          {adv.payment_method.replace("_", " ")} ·{" "}
+                          {new Date(adv.received_at).toLocaleDateString()}
+                        </span>
+                        <span className="font-semibold text-[var(--foreground)]">
+                          {adv.status.replace(/_/g, " ")}
+                        </span>
+                      </div>
+                      {adv.refunded_amount > 0 && (
+                        <p className="text-[11px] text-rose-600">
+                          Refunded {formatCurrency(adv.refunded_amount, currency)} ({adv.refund_method || "CASH"})
+                          {adv.retained_amount > 0
+                            ? ` · Retained ${formatCurrency(adv.retained_amount, currency)}`
+                            : ""}
+                        </p>
+                      )}
+                      {adv.refund_reason && (
+                        <p className="text-[11px] text-[var(--foreground-muted)] italic">
+                          {adv.refund_reason}
+                        </p>
+                      )}
+                      {adv.notes && !adv.refund_reason && (
+                        <p className="text-[11px] text-[var(--foreground-muted)] italic">{adv.notes}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <p className="text-xs text-[var(--foreground-muted)] italic">
+                No pre-check-in advance payments recorded (Pay at Hotel).
+              </p>
+            )}
           </div>
         </div>
       </div>
@@ -500,7 +781,7 @@ export default function BookingDetailPage() {
         reservation={reservation}
         propertyId={activePropertyId || ""}
         onClose={() => setCancelOpen(false)}
-        onSuccess={loadBooking}
+        onSuccess={handleMutationSuccess}
       />
 
       <StatusChangeModal
@@ -508,7 +789,7 @@ export default function BookingDetailPage() {
         reservation={reservation}
         propertyId={activePropertyId || ""}
         onClose={() => setStatusOpen(false)}
-        onSuccess={loadBooking}
+        onSuccess={handleMutationSuccess}
       />
 
       {assignRoomItem && (
@@ -521,6 +802,132 @@ export default function BookingDetailPage() {
           onSuccess={loadBooking}
         />
       )}
+
+      {/* Record Advance Payment Modal */}
+      <Modal
+        open={recordAdvanceOpen}
+        onClose={() => setRecordAdvanceOpen(false)}
+        title={`Record Advance Payment — ${reservation.confirmation_number}`}
+        size="sm"
+      >
+        <form onSubmit={handleRecordAdvance} className="space-y-4 pt-2">
+          {advError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-[var(--radius-md)] text-rose-700 text-xs">
+              {advError}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
+              Advance Amount ({currency}) *
+            </label>
+            <Input
+              type="number"
+              min="0.01"
+              step="0.01"
+              required
+              value={advAmount}
+              onChange={(e) => setAdvAmount(e.target.value)}
+              placeholder="e.g. 1500"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
+                Payment Method
+              </label>
+              <Select value={advMethod} onChange={(e) => setAdvMethod(e.target.value)}>
+                <option value="UPI">UPI</option>
+                <option value="CASH">Cash</option>
+                <option value="CARD">Card</option>
+                <option value="BANK_TRANSFER">Bank Transfer</option>
+                <option value="ONLINE">Online Gateway</option>
+                <option value="WALLET">Wallet</option>
+              </Select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
+                Reference / UTR
+              </label>
+              <Input
+                value={advRef}
+                onChange={(e) => setAdvRef(e.target.value)}
+                placeholder="Optional receipt / UTR"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
+              Notes (Optional)
+            </label>
+            <Textarea
+              rows={2}
+              value={advNotes}
+              onChange={(e) => setAdvNotes(e.target.value)}
+              placeholder="e.g. Additional deposit received via UPI"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
+            <Button type="button" variant="outline" size="sm" onClick={() => setRecordAdvanceOpen(false)} disabled={advLoading}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" disabled={advLoading}>
+              {advLoading ? "Recording..." : "Save Advance Payment"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Settle Held Advance Modal */}
+      <Modal
+        open={settleAdvanceOpen}
+        onClose={() => setSettleAdvanceOpen(false)}
+        title={`Settle Held Advance — ${reservation.confirmation_number}`}
+        size="md"
+      >
+        <form onSubmit={handleSettleAdvance} className="space-y-4 pt-2">
+          {settleError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 rounded-[var(--radius-md)] text-rose-700 text-xs">
+              {settleError}
+            </div>
+          )}
+
+          <AdvanceSettlementFields
+            heldAmount={heldAdvance}
+            currency={currency}
+            canApproveRefund={canApproveRefund}
+            allowKeepHeld={false}
+            value={settleState}
+            onChange={setSettleState}
+            contextLabel={reservation.status === "NO_SHOW" ? "no-show" : "cancellation"}
+          />
+
+          <div>
+            <label className="block text-xs font-semibold text-[var(--foreground)] mb-1">
+              Settlement Reason / Audit Note
+            </label>
+            <Textarea
+              rows={2}
+              value={settleState.reason || ""}
+              onChange={(e) => setSettleState({ ...settleState, reason: e.target.value })}
+              placeholder="e.g. Manager approved 50% refund due to medical emergency"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
+            <Button type="button" variant="outline" size="sm" onClick={() => setSettleAdvanceOpen(false)} disabled={settleLoading}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" size="sm" disabled={settleLoading}>
+              {settleLoading ? "Processing..." : "Confirm Settlement"}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

@@ -81,6 +81,9 @@ export interface Reservation {
   internal_notes: string | null;
   primary_guest_id: string;
   total_amount: number;
+  advance_paid?: number;
+  advance_retained?: number;
+  advance_refunded?: number;
   currency: string;
   cancellation_reason: string | null;
   cancelled_at: string | null;
@@ -89,7 +92,52 @@ export interface Reservation {
   // Joined relation details
   primary_guest?: Guest;
   rooms?: ReservationRoom[];
+  advances?: ReservationAdvancePayment[];
   nights?: number;
+}
+
+export type AdvancePaymentStatus =
+  | "HELD"
+  | "APPLIED_TO_FOLIO"
+  | "FORFEITED"
+  | "REFUNDED"
+  | "PARTIALLY_REFUNDED"
+  | "VOIDED";
+
+export type AdvanceSettlementAction =
+  | "KEEP_HELD"
+  | "FORFEIT_FULL"
+  | "PARTIAL_REFUND"
+  | "REFUND_FULL";
+
+export interface ReservationAdvancePayment {
+  id: string;
+  property_id: string;
+  reservation_id: string;
+  transferred_folio_payment_id: string | null;
+  payment_reference: string;
+  payment_method: string;
+  amount: number;
+  refunded_amount: number;
+  retained_amount: number;
+  currency: string;
+  status: AdvancePaymentStatus;
+  received_at: string;
+  received_by: string | null;
+  refunded_at: string | null;
+  refunded_by: string | null;
+  refund_method: string | null;
+  refund_reason: string | null;
+  notes: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AdvanceSettlementInput {
+  action: AdvanceSettlementAction;
+  refundAmount?: number;
+  refundMethod?: string;
+  reason?: string;
 }
 
 export interface BookingKPIStats {
@@ -167,6 +215,12 @@ export interface CreateBookingInput {
     children?: number;
     nightlyRate: number;
   }[];
+  advancePayment?: {
+    amount: number;
+    paymentMethod: string;
+    paymentReference?: string;
+    notes?: string;
+  };
 }
 
 export interface UpdateBookingInput {

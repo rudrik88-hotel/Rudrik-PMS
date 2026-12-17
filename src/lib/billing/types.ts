@@ -33,6 +33,8 @@ export type PaymentMethod =
 export type PaymentStatus =
   | "PENDING"
   | "COMPLETED"
+  | "HELD"
+  | "FORFEITED"
   | "VOIDED"
   | "REFUNDED"
   | "PARTIALLY_REFUNDED";
@@ -104,9 +106,13 @@ export interface FolioCharge {
 export interface FolioPayment {
   id: string;
   property_id: string;
-  folio_id: string;
-  stay_id: string;
-  guest_id: string;
+  folio_id: string | null;
+  stay_id: string | null;
+  guest_id: string | null;
+  reservation_id?: string | null;
+  source?: "FOLIO_PAYMENT" | "BOOKING_ADVANCE";
+  retained_amount?: number;
+  refunded_amount?: number;
   payment_reference: string;
   payment_method: PaymentMethod;
   gateway?: string | null;
@@ -281,6 +287,7 @@ export type UnifiedBillSource =
   | "QR_SERVICE"      // Guest QR chargeable service request (Spa, Laundry, Cab, Amenity)
   | "FOLIO_CHARGE"    // In-room folio charge / incidentals
   | "ROOM_STAY"       // Room accommodation tariff
+  | "BOOKING_ADVANCE" // Pre-check-in booking advance or forfeited no-show / cancellation fee
   | "TAX_INVOICE";    // Final issued tax invoice
 
 export type UnifiedBillCategory =
@@ -339,6 +346,7 @@ export interface UnifiedBill {
   orderId?: string | null;
   invoiceId?: string | null;
   stayId?: string | null;
+  reservationId?: string | null;
   notes?: string | null;
   rawStatus?: string;
 }

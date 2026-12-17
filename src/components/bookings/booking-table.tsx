@@ -194,6 +194,11 @@ export function BookingTable({
                       <div className="text-[var(--foreground)] font-bold">
                         {formatCurrency(res.total_amount, currency)}
                       </div>
+                      {Number(res.advance_paid ?? 0) > 0 && (
+                        <div className="text-[10.5px] font-semibold text-emerald-600 dark:text-emerald-400">
+                          Adv: {formatCurrency(Number(res.advance_paid ?? 0), currency)}
+                        </div>
+                      )}
                     </td>
 
                     {/* Actions */}

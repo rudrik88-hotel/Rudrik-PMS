@@ -11,7 +11,9 @@ export type BookingPermission =
   | "BOOKING_CANCEL"
   | "BOOKING_ASSIGN_ROOM"
   | "BOOKING_CHANGE_STATUS"
-  | "BOOKING_VIEW_FINANCIALS";
+  | "BOOKING_VIEW_FINANCIALS"
+  | "BOOKING_ADVANCE_RECORD"
+  | "BOOKING_ADVANCE_REFUND";
 
 export const BOOKING_ROLE_PERMISSIONS: Record<RoleCode, BookingPermission[]> = {
   SUPER_ADMIN: [
@@ -22,6 +24,8 @@ export const BOOKING_ROLE_PERMISSIONS: Record<RoleCode, BookingPermission[]> = {
     "BOOKING_ASSIGN_ROOM",
     "BOOKING_CHANGE_STATUS",
     "BOOKING_VIEW_FINANCIALS",
+    "BOOKING_ADVANCE_RECORD",
+    "BOOKING_ADVANCE_REFUND",
   ],
   HOTEL_OWNER: [
     "BOOKING_VIEW",
@@ -31,6 +35,8 @@ export const BOOKING_ROLE_PERMISSIONS: Record<RoleCode, BookingPermission[]> = {
     "BOOKING_ASSIGN_ROOM",
     "BOOKING_CHANGE_STATUS",
     "BOOKING_VIEW_FINANCIALS",
+    "BOOKING_ADVANCE_RECORD",
+    "BOOKING_ADVANCE_REFUND",
   ],
   GENERAL_MANAGER: [
     "BOOKING_VIEW",
@@ -40,6 +46,8 @@ export const BOOKING_ROLE_PERMISSIONS: Record<RoleCode, BookingPermission[]> = {
     "BOOKING_ASSIGN_ROOM",
     "BOOKING_CHANGE_STATUS",
     "BOOKING_VIEW_FINANCIALS",
+    "BOOKING_ADVANCE_RECORD",
+    "BOOKING_ADVANCE_REFUND",
   ],
   FRONT_DESK: [
     "BOOKING_VIEW",
@@ -49,6 +57,7 @@ export const BOOKING_ROLE_PERMISSIONS: Record<RoleCode, BookingPermission[]> = {
     "BOOKING_ASSIGN_ROOM",
     "BOOKING_CHANGE_STATUS",
     "BOOKING_VIEW_FINANCIALS",
+    "BOOKING_ADVANCE_RECORD",
   ],
   RECEPTIONIST: [
     "BOOKING_VIEW",
@@ -58,6 +67,7 @@ export const BOOKING_ROLE_PERMISSIONS: Record<RoleCode, BookingPermission[]> = {
     "BOOKING_ASSIGN_ROOM",
     "BOOKING_CHANGE_STATUS",
     "BOOKING_VIEW_FINANCIALS",
+    "BOOKING_ADVANCE_RECORD",
   ],
   HOUSEKEEPING: [
     "BOOKING_VIEW", // Needed to know occupancy schedules & expected check-outs
@@ -68,6 +78,7 @@ export const BOOKING_ROLE_PERMISSIONS: Record<RoleCode, BookingPermission[]> = {
   ACCOUNTANT: [
     "BOOKING_VIEW",
     "BOOKING_VIEW_FINANCIALS",
+    "BOOKING_ADVANCE_RECORD",
   ],
   RESTAURANT_STAFF: [
     "BOOKING_VIEW", // Needed for guest name verification & room charges

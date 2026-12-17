@@ -48,7 +48,7 @@ import {
   ArrowRight,
   Info,
 } from "lucide-react";
-import { getCachedData } from "@/lib/cache/pms-data-cache";
+import { getCachedData, invalidateCache } from "@/lib/cache/pms-data-cache";
 import { loadFrontDeskSnapshot, type FrontDeskSnapshot } from "@/lib/cache/route-loaders";
 import { RoutePermissionGuard } from "@/components/auth/route-permission-guard";
 
@@ -604,7 +604,12 @@ function FrontDeskContent() {
         arrival={noShowArrival}
         propertyId={activePropertyId || ""}
         onClose={() => setNoShowArrival(null)}
-        onSuccess={() => loadData(true)}
+        onSuccess={() => {
+          invalidateCache(activePropertyId, "bookings-list");
+          invalidateCache(activePropertyId, "bookings-month");
+          invalidateCache(activePropertyId, "dashboard");
+          void loadData(true);
+        }}
       />
 
       {/* Reassign In-House Room Modal */}

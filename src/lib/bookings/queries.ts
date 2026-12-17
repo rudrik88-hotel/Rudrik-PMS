@@ -5,6 +5,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   Reservation,
+  ReservationAdvancePayment,
   BookingKPIStats,
   BookingFilterOptions,
   RoomTypeAvailability,
@@ -30,6 +31,9 @@ interface RawReservationRow {
   internal_notes: string | null;
   primary_guest_id: string;
   total_amount: number | string;
+  advance_paid?: number | string | null;
+  advance_retained?: number | string | null;
+  advance_refunded?: number | string | null;
   currency: string;
   cancellation_reason: string | null;
   cancelled_at: string | null;
@@ -82,6 +86,28 @@ interface RawReservationRow {
       room_id: string;
     }[];
   }[];
+  reservation_advance_payments?: {
+    id: string;
+    property_id: string;
+    reservation_id: string;
+    transferred_folio_payment_id: string | null;
+    payment_reference: string;
+    payment_method: string;
+    amount: number | string;
+    refunded_amount: number | string;
+    retained_amount: number | string;
+    currency: string;
+    status: ReservationAdvancePayment["status"];
+    received_at: string;
+    received_by: string | null;
+    refunded_at: string | null;
+    refunded_by: string | null;
+    refund_method: string | null;
+    refund_reason: string | null;
+    notes: string | null;
+    created_at: string;
+    updated_at: string;
+  }[];
 }
 
 /**
@@ -103,7 +129,8 @@ export async function fetchBookings(
       `
       id, property_id, confirmation_number, status, booking_source,
       booked_at, check_in_date, check_out_date, adults, children,
-      total_amount, currency, primary_guest_id, created_at,
+      total_amount, advance_paid, advance_retained, advance_refunded,
+      currency, primary_guest_id, created_at,
       primary_guest:guests(id, first_name, last_name, email, phone),
       reservation_rooms(
         id, room_type_id, room_id, check_in_date, check_out_date,
@@ -187,6 +214,9 @@ export async function fetchBookings(
     return {
       ...r,
       total_amount: Number(r.total_amount),
+      advance_paid: Number(r.advance_paid ?? 0),
+      advance_retained: Number(r.advance_retained ?? 0),
+      advance_refunded: Number(r.advance_refunded ?? 0),
       nights,
       rooms: (r.reservation_rooms || []).map((rr) => {
         const stayRecord = rr.stays && rr.stays.length > 0 ? rr.stays[0] : null;
@@ -226,7 +256,8 @@ export async function fetchBookingById(
       `
       id, property_id, confirmation_number, status, booking_source,
       booked_at, check_in_date, check_out_date, adults, children,
-      special_requests, total_amount, currency, primary_guest_id, created_at,
+      special_requests, total_amount, advance_paid, advance_retained, advance_refunded,
+      currency, primary_guest_id, created_at,
       primary_guest:guests(id, first_name, last_name, email, phone),
       reservation_rooms(
         id, room_type_id, room_id, check_in_date, check_out_date,
@@ -234,6 +265,12 @@ export async function fetchBookingById(
         room_type:room_types(id, name, code),
         room:rooms(id, room_number, room_name, status),
         stays:stays(id, status, actual_check_in_at, actual_check_out_at, room_id)
+      ),
+      reservation_advance_payments(
+        id, property_id, reservation_id, transferred_folio_payment_id,
+        payment_reference, payment_method, amount, refunded_amount, retained_amount,
+        currency, status, received_at, received_by, refunded_at, refunded_by,
+        refund_method, refund_reason, notes, created_at, updated_at
       )
     `
     )
@@ -256,7 +293,18 @@ export async function fetchBookingById(
   return {
     ...r,
     total_amount: Number(r.total_amount),
+    advance_paid: Number(r.advance_paid ?? 0),
+    advance_retained: Number(r.advance_retained ?? 0),
+    advance_refunded: Number(r.advance_refunded ?? 0),
     nights,
+    advances: (r.reservation_advance_payments || [])
+      .map((adv) => ({
+        ...adv,
+        amount: Number(adv.amount),
+        refunded_amount: Number(adv.refunded_amount ?? 0),
+        retained_amount: Number(adv.retained_amount ?? 0),
+      }))
+      .sort((a, b) => new Date(b.received_at).getTime() - new Date(a.received_at).getTime()),
     rooms: (r.reservation_rooms || []).map((rr) => {
       const stayRecord = rr.stays && rr.stays.length > 0 ? rr.stays[0] : null;
       return {
@@ -304,9 +352,9 @@ export async function fetchBookingKPIStats(
       activeRes,
     ] = await Promise.all([
       supabase.from("reservations").select("id", { count: "exact", head: true })
-        .eq("property_id", propertyId).eq("check_in_date", todayStr).neq("status", "CANCELLED"),
+        .eq("property_id", propertyId).eq("check_in_date", todayStr).not("status", "in", '("CANCELLED","NO_SHOW")'),
       supabase.from("reservations").select("id", { count: "exact", head: true })
-        .eq("property_id", propertyId).eq("check_out_date", todayStr).neq("status", "CANCELLED"),
+        .eq("property_id", propertyId).eq("check_out_date", todayStr).not("status", "in", '("CANCELLED","NO_SHOW")'),
       supabase.from("reservations").select("id", { count: "exact", head: true })
         .eq("property_id", propertyId).eq("status", "CONFIRMED"),
       supabase.from("reservations").select("id", { count: "exact", head: true })
@@ -316,7 +364,7 @@ export async function fetchBookingKPIStats(
       supabase.from("reservations").select("id", { count: "exact", head: true })
         .eq("property_id", propertyId),
       supabase.from("reservations").select("id", { count: "exact", head: true })
-        .eq("property_id", propertyId).neq("status", "CANCELLED")
+        .eq("property_id", propertyId).not("status", "in", '("CANCELLED","NO_SHOW")')
         .lte("check_in_date", todayStr).gt("check_out_date", todayStr),
     ]);
 
@@ -615,7 +663,8 @@ export async function fetchMonthReservations(
       `
       id, property_id, confirmation_number, status, booking_source,
       booked_at, check_in_date, check_out_date, adults, children,
-      total_amount, currency, primary_guest_id, created_at,
+      total_amount, advance_paid, advance_retained, advance_refunded,
+      currency, primary_guest_id, created_at,
       primary_guest:guests(id, first_name, last_name, email, phone),
       reservation_rooms(
         id, room_type_id, room_id, check_in_date, check_out_date,
@@ -646,6 +695,9 @@ export async function fetchMonthReservations(
     return {
       ...r,
       total_amount: Number(r.total_amount),
+      advance_paid: Number(r.advance_paid ?? 0),
+      advance_retained: Number(r.advance_retained ?? 0),
+      advance_refunded: Number(r.advance_refunded ?? 0),
       nights,
       rooms: (r.reservation_rooms || []).map((rr) => {
         const stayRecord = rr.stays && rr.stays.length > 0 ? rr.stays[0] : null;

@@ -362,8 +362,25 @@ export async function markNoShowAction(
   input: NoShowInput
 ): Promise<ActionResponse> {
   const authRes = await authenticateFrontDeskSession(input.propertyId, "NO_SHOW");
-  if (authRes.error) {
-    return { success: false, error: authRes.error };
+  if (authRes.error || !authRes.auth) {
+    return { success: false, error: authRes.error || "Unauthorized" };
+  }
+
+  const settlement = input.advanceSettlement;
+  const wantsRefund =
+    Boolean(settlement) &&
+    (settlement?.action === "REFUND_FULL" ||
+      settlement?.action === "PARTIAL_REFUND" ||
+      (settlement?.refundAmount ?? 0) > 0);
+
+  if (
+    wantsRefund &&
+    !["SUPER_ADMIN", "HOTEL_OWNER", "GENERAL_MANAGER"].includes(authRes.auth.roleCode)
+  ) {
+    return {
+      success: false,
+      error: "Permission denied. Only Manager, Hotel Owner, or Super Admin can approve or issue advance refunds.",
+    };
   }
 
   const supabase = await createClient();
@@ -380,11 +397,36 @@ export async function markNoShowAction(
       return { success: false, error: error.message };
     }
 
+    if (settlement && settlement.action !== "KEEP_HELD") {
+      const { error: settleErr } = await supabase.rpc("settle_reservation_advance", {
+        p_property_id: input.propertyId,
+        p_reservation_id: input.reservationId,
+        p_settlement_action: settlement.action,
+        p_refund_amount: Number(settlement.refundAmount ?? 0),
+        p_refund_method: settlement.refundMethod || "CASH",
+        p_reason: settlement.reason?.trim() || input.reason?.trim() || "Marked No-Show at Front Desk",
+      });
+
+      if (settleErr) {
+        revalidatePath("/front-desk");
+        revalidatePath("/bookings");
+        revalidatePath(`/bookings/${input.reservationId}`);
+        return {
+          success: false,
+          error: `Reservation marked No-Show and room released, but advance settlement failed: ${settleErr.message}`,
+        };
+      }
+    }
+
     revalidatePath("/front-desk");
     revalidatePath("/bookings");
+    revalidatePath(`/bookings/${input.reservationId}`);
     revalidatePath("/dashboard");
     revalidatePath("/rooms");
     revalidatePath("/inventory");
+    revalidatePath("/billing");
+    revalidatePath("/billing/payments");
+    revalidatePath("/reports/revenue");
 
     const { data: resDates } = await supabase
       .from("reservations")

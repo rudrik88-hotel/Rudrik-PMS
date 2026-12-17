@@ -32,7 +32,7 @@ export async function getBillingKPIs(propertyId: string): Promise<BillingKPIs> {
   const supabase = createClient();
   const today = getTodayIST();
 
-  // Execute all 6 billing KPI queries concurrently
+  // Execute billing KPI queries concurrently (including non-transferred booking advances)
   const [
     { data: todayPayments },
     { data: todayRefunds },
@@ -40,19 +40,20 @@ export async function getBillingKPIs(propertyId: string): Promise<BillingKPIs> {
     { data: activeCharges },
     { data: allPayments },
     { data: allRefunds },
+    { data: nonTransferredAdvances },
   ] = await Promise.all([
     supabase
       .from("folio_payments")
       .select("amount")
       .eq("property_id", propertyId)
       .eq("status", "COMPLETED")
-      .gte("paid_at", `${today}T00:00:00.000Z`),
+      .gte("paid_at", `${today}T00:00:00+05:30`),
     supabase
       .from("folio_refunds")
       .select("amount")
       .eq("property_id", propertyId)
       .eq("status", "COMPLETED")
-      .gte("refunded_at", `${today}T00:00:00.000Z`),
+      .gte("refunded_at", `${today}T00:00:00+05:30`),
     supabase
       .from("guest_folios")
       .select("id, status")
@@ -73,11 +74,31 @@ export async function getBillingKPIs(propertyId: string): Promise<BillingKPIs> {
       .select("amount")
       .eq("property_id", propertyId)
       .eq("status", "COMPLETED"),
+    supabase
+      .from("reservation_advance_payments")
+      .select("amount, refunded_amount, status, received_at, refunded_at")
+      .eq("property_id", propertyId)
+      .in("status", ["HELD", "FORFEITED", "PARTIALLY_REFUNDED", "REFUNDED"]),
   ]);
 
-  const todayRevenue = (todayPayments || []).reduce((acc, p) => acc + Number(p.amount || 0), 0);
-  const todayPaymentsCount = (todayPayments || []).length;
-  const todayRefundsTotal = (todayRefunds || []).reduce((acc, r) => acc + Number(r.amount || 0), 0);
+  const todayStartMs = new Date(`${today}T00:00:00+05:30`).getTime();
+  const todayAdvanceReceipts = (nonTransferredAdvances || []).filter(
+    (a) => a.received_at && new Date(a.received_at).getTime() >= todayStartMs
+  );
+  const todayAdvanceRefunds = (nonTransferredAdvances || []).filter(
+    (a) =>
+      Number(a.refunded_amount || 0) > 0 &&
+      a.refunded_at &&
+      new Date(a.refunded_at).getTime() >= todayStartMs
+  );
+
+  const todayRevenue =
+    (todayPayments || []).reduce((acc, p) => acc + Number(p.amount || 0), 0) +
+    todayAdvanceReceipts.reduce((acc, a) => acc + Number(a.amount || 0), 0);
+  const todayPaymentsCount = (todayPayments || []).length + todayAdvanceReceipts.length;
+  const todayRefundsTotal =
+    (todayRefunds || []).reduce((acc, r) => acc + Number(r.amount || 0), 0) +
+    todayAdvanceRefunds.reduce((acc, a) => acc + Number(a.refunded_amount || 0), 0);
   const openFoliosCount = (openFolios || []).filter((f) => f.status === "OPEN").length;
   const settledFoliosCount = (openFolios || []).filter((f) => f.status === "SETTLED").length;
   const totalCharges = (activeCharges || []).reduce((acc, c) => acc + Number(c.total_amount || 0), 0);
@@ -577,11 +598,143 @@ export async function getPayments(filters?: {
 
   const { data, error } = await query;
 
-  if (error || !data) {
-    return [];
+  let advQuery = supabase
+    .from("reservation_advance_payments")
+    .select(
+      `
+      id,
+      property_id,
+      reservation_id,
+      payment_reference,
+      payment_method,
+      amount,
+      refunded_amount,
+      retained_amount,
+      currency,
+      status,
+      received_at,
+      received_by,
+      refund_method,
+      refund_reason,
+      notes,
+      reservations:reservation_id (
+        confirmation_number,
+        status,
+        primary_guest_id
+      )
+    `
+    )
+    .eq("property_id", filters?.propertyId ?? "")
+    .in("status", ["HELD", "FORFEITED", "PARTIALLY_REFUNDED", "REFUNDED"])
+    .order("received_at", { ascending: false });
+
+  if (!filters?.propertyId) {
+    advQuery = supabase
+      .from("reservation_advance_payments")
+      .select(
+        `
+        id,
+        property_id,
+        reservation_id,
+        payment_reference,
+        payment_method,
+        amount,
+        refunded_amount,
+        retained_amount,
+        currency,
+        status,
+        received_at,
+        received_by,
+        refund_method,
+        refund_reason,
+        notes,
+        reservations:reservation_id (
+          confirmation_number,
+          status,
+          primary_guest_id
+        )
+      `
+      )
+      .in("status", ["HELD", "FORFEITED", "PARTIALLY_REFUNDED", "REFUNDED"])
+      .order("received_at", { ascending: false });
   }
 
-  return data as FolioPayment[];
+  if (filters?.paymentMethod && filters.paymentMethod !== "ALL") {
+    advQuery = advQuery.eq("payment_method", filters.paymentMethod);
+  }
+  if (filters?.status && filters.status !== "ALL") {
+    advQuery = advQuery.eq("status", filters.status);
+  }
+
+  const { data: advData } = await advQuery;
+
+  const folioPayments: FolioPayment[] = (!error && data ? (data as FolioPayment[]) : []).map((p) => ({
+    ...p,
+    source: "FOLIO_PAYMENT",
+  }));
+
+  interface RawAdvancePaymentRow {
+    id: string;
+    property_id: string;
+    reservation_id: string;
+    payment_reference: string;
+    payment_method: string;
+    amount: number | string;
+    refunded_amount: number | string;
+    retained_amount: number | string;
+    currency: string;
+    status: FolioPayment["status"];
+    received_at: string;
+    received_by: string | null;
+    refund_method: string | null;
+    refund_reason: string | null;
+    notes: string | null;
+    reservations?: {
+      confirmation_number?: string;
+      status?: string;
+      primary_guest_id?: string | null;
+    } | null;
+  }
+
+  const advancePayments: FolioPayment[] = ((advData || []) as unknown as RawAdvancePaymentRow[]).map(
+    (adv) => {
+      const resConf = adv.reservations?.confirmation_number || "Booking";
+      const resStatus = adv.reservations?.status || "";
+      const summaryParts = [`Advance for ${resConf}${resStatus ? ` (${resStatus})` : ""}`];
+      if (Number(adv.refunded_amount || 0) > 0) {
+        summaryParts.push(`Refunded ₹${Number(adv.refunded_amount).toFixed(2)} via ${adv.refund_method || "CASH"}`);
+      }
+      if (adv.refund_reason) {
+        summaryParts.push(adv.refund_reason);
+      } else if (adv.notes) {
+        summaryParts.push(adv.notes);
+      }
+
+      return {
+        id: adv.id,
+        property_id: adv.property_id,
+        folio_id: null,
+        stay_id: null,
+        guest_id: adv.reservations?.primary_guest_id || null,
+        reservation_id: adv.reservation_id,
+        source: "BOOKING_ADVANCE",
+        retained_amount: Number(adv.retained_amount ?? 0),
+        refunded_amount: Number(adv.refunded_amount ?? 0),
+        payment_reference: adv.payment_reference,
+        payment_method: adv.payment_method as FolioPayment["payment_method"],
+        amount: Number(adv.amount ?? 0),
+        currency: adv.currency || "INR",
+        status: adv.status,
+        paid_at: adv.received_at,
+        received_by: adv.received_by,
+        notes: summaryParts.join(" • "),
+      };
+    }
+  );
+
+  return [...folioPayments, ...advancePayments].sort(
+    (a, b) => new Date(b.paid_at).getTime() - new Date(a.paid_at).getTime()
+  );
 }
 
 /**
@@ -643,7 +796,7 @@ export async function getUnifiedBills(
 ): Promise<UnifiedBill[]> {
   const supabase = createClient();
 
-  const [ordersRes, chargesRes, invoicesRes] = await Promise.all([
+  const [ordersRes, chargesRes, invoicesRes, advancesRes] = await Promise.all([
     supabase
       .from("restaurant_orders")
       .select(`
@@ -681,6 +834,21 @@ export async function getUnifiedBills(
       `)
       .eq("property_id", propertyId)
       .order("invoice_date", { ascending: false }),
+
+    supabase
+      .from("reservation_advance_payments")
+      .select(`
+        id, property_id, reservation_id, payment_reference, payment_method,
+        amount, refunded_amount, retained_amount, currency, status,
+        received_at, refunded_at, refund_method, refund_reason, notes,
+        reservations:reservation_id (
+          id, confirmation_number, status, check_in_date, check_out_date,
+          primary_guest:guests ( first_name, last_name, phone, email )
+        )
+      `)
+      .eq("property_id", propertyId)
+      .in("status", ["HELD", "FORFEITED", "PARTIALLY_REFUNDED", "REFUNDED"])
+      .order("received_at", { ascending: false }),
   ]);
 
   const unifiedBills: UnifiedBill[] = [];
@@ -961,6 +1129,112 @@ export async function getUnifiedBills(
       invoiceId: inv.id,
       folioId: inv.folio_id || null,
       rawStatus: inv.invoice_status,
+    });
+  }
+
+  // 4. Process Pre-Check-In Booking Advances & No-Show / Cancellation Settlements
+  interface RawUnifiedAdvanceRow {
+    id: string;
+    reservation_id: string;
+    payment_reference: string;
+    payment_method: string;
+    amount: number | string;
+    refunded_amount: number | string;
+    retained_amount: number | string;
+    currency: string;
+    status: "HELD" | "FORFEITED" | "PARTIALLY_REFUNDED" | "REFUNDED";
+    received_at: string;
+    refunded_at: string | null;
+    refund_method: string | null;
+    refund_reason: string | null;
+    notes: string | null;
+    reservations?: {
+      id: string;
+      confirmation_number: string;
+      status: string;
+      check_in_date: string;
+      check_out_date: string;
+      primary_guest?: {
+        first_name: string;
+        last_name: string;
+        phone: string | null;
+        email: string | null;
+      } | null;
+    } | null;
+  }
+
+  for (const adv of ((advancesRes.data || []) as unknown as RawUnifiedAdvanceRow[])) {
+    const resObj = adv.reservations;
+    const guest = resObj?.primary_guest;
+    const guestName = guest ? `${guest.first_name || ""} ${guest.last_name || ""}`.trim() : "Guest";
+    const conf = resObj?.confirmation_number || "Booking";
+    const amt = Number(adv.amount || 0);
+    const retained = Number(adv.retained_amount || 0);
+    const refunded = Number(adv.refunded_amount || 0);
+
+    const isForfeitedOrPartial = adv.status === "FORFEITED" || adv.status === "PARTIALLY_REFUNDED";
+    const isFullRefund = adv.status === "REFUNDED";
+
+    const sourceLabel = isForfeitedOrPartial
+      ? resObj?.status === "NO_SHOW"
+        ? "No-Show Fee Retained"
+        : "Cancellation Fee Retained"
+      : isFullRefund
+      ? "Advance Refunded"
+      : "Booking Advance";
+
+    const paymentStatus: UnifiedBillPaymentStatus = isFullRefund ? "VOID" : "PAID";
+    const effectiveTotal = isFullRefund ? amt : isForfeitedOrPartial ? retained : amt;
+
+    const breakdownLabel = isForfeitedOrPartial
+      ? `Retained Booking Advance (${conf})${refunded > 0 ? ` — ₹${refunded.toFixed(2)} refunded` : ""}`
+      : isFullRefund
+      ? `Full Advance Refund (${conf})`
+      : `Pre-Check-In Advance Deposit (${conf})`;
+
+    const noteParts: string[] = [];
+    if (adv.notes) noteParts.push(adv.notes);
+    if (refunded > 0) {
+      noteParts.push(`Refunded ₹${refunded.toFixed(2)} via ${adv.refund_method || "CASH"}`);
+    }
+    if (adv.refund_reason) noteParts.push(adv.refund_reason);
+
+    unifiedBills.push({
+      id: adv.id,
+      billNumber: adv.payment_reference,
+      source: "BOOKING_ADVANCE",
+      sourceLabel,
+      category: "ROOM_TARIFF",
+      categoryLabel: isForfeitedOrPartial || isFullRefund ? "Advance Settlement" : "Booking Advance",
+      title: `${sourceLabel} — #${conf}`,
+      description: `Stay ${resObj?.check_in_date || ""} to ${resObj?.check_out_date || ""} (${resObj?.status || "CONFIRMED"})`,
+      guestName: guestName || "Booking Guest",
+      guestPhone: guest?.phone || null,
+      guestEmail: guest?.email || null,
+      outletName: "Reservations & Front Desk",
+      cashierOrStaff: "Front Desk / Management",
+      items: [
+        {
+          name: breakdownLabel,
+          quantity: 1,
+          unitPrice: effectiveTotal,
+          totalPrice: effectiveTotal,
+          notes: adv.status === "PARTIALLY_REFUNDED" ? `Original advance ₹${amt.toFixed(2)}` : undefined,
+        },
+      ],
+      itemCount: 1,
+      subtotal: effectiveTotal,
+      taxAmount: 0,
+      discountAmount: isForfeitedOrPartial ? refunded : isFullRefund ? amt : 0,
+      totalAmount: effectiveTotal,
+      currency: adv.currency || "INR",
+      paymentStatus,
+      paymentMethod: adv.payment_method,
+      createdAt: adv.received_at,
+      paidAt: adv.received_at,
+      reservationId: adv.reservation_id,
+      notes: noteParts.length > 0 ? noteParts.join(" • ") : null,
+      rawStatus: adv.status,
     });
   }
 

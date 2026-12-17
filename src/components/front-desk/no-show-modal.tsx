@@ -6,6 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import { markNoShowAction } from "@/lib/front-desk/actions";
 import type { ArrivalRecord } from "@/lib/front-desk/types";
+import type { AdvanceSettlementInput } from "@/lib/bookings/types";
+import { hasBookingPermission } from "@/lib/bookings/permissions";
+import { useAuth } from "@/lib/auth/context";
+import { AdvanceSettlementFields } from "@/components/bookings/advance-settlement-fields";
 import { AlertCircle, AlertTriangle, UserX } from "lucide-react";
 
 interface NoShowModalProps {
@@ -23,7 +27,18 @@ export function NoShowModal({
   onClose,
   onSuccess,
 }: NoShowModalProps) {
+  const { currentProperty } = useAuth();
+  const canApproveRefund = hasBookingPermission(
+    currentProperty?.role_code ? [currentProperty.role_code] : [],
+    "BOOKING_ADVANCE_REFUND"
+  );
+
   const [reason, setReason] = React.useState("");
+  const [settlement, setSettlement] = React.useState<AdvanceSettlementInput>({
+    action: "FORFEIT_FULL",
+    refundAmount: 0,
+    refundMethod: "CASH",
+  });
   const [submitting, setSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
 
@@ -33,6 +48,11 @@ export function NoShowModal({
       void Promise.resolve().then(() => {
         if (!isMounted) return;
         setReason("");
+        setSettlement({
+          action: "FORFEIT_FULL",
+          refundAmount: 0,
+          refundMethod: "CASH",
+        });
         setError(null);
       });
     }
@@ -43,8 +63,18 @@ export function NoShowModal({
 
   if (!arrival) return null;
 
+  const heldAdvance = Math.max(0, Number(arrival.advancePaid ?? 0));
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (heldAdvance > 0 && settlement.action === "PARTIAL_REFUND") {
+      const refAmt = Number(settlement.refundAmount || 0);
+      if (!Number.isFinite(refAmt) || refAmt <= 0 || refAmt >= heldAdvance) {
+        setError("Partial refund amount must be greater than 0 and less than the held advance.");
+        return;
+      }
+    }
+
     setSubmitting(true);
     setError(null);
 
@@ -52,6 +82,7 @@ export function NoShowModal({
       reservationId: arrival.reservationId,
       propertyId,
       reason: reason.trim() || undefined,
+      advanceSettlement: heldAdvance > 0 ? settlement : undefined,
     });
 
     setSubmitting(false);
@@ -69,15 +100,15 @@ export function NoShowModal({
       open={open}
       onClose={onClose}
       title={`Mark as No-Show: ${arrival.confirmationNumber}`}
-      size="sm"
+      size={heldAdvance > 0 ? "md" : "sm"}
     >
       <form onSubmit={handleSubmit} className="space-y-4 pt-1">
         <div className="p-3 bg-purple-50 border border-purple-200 rounded-[var(--radius-md)] text-purple-900 text-xs flex items-start gap-2.5">
           <AlertTriangle className="h-4 w-4 text-purple-600 shrink-0 mt-0.5" />
           <div className="space-y-1">
-            <div className="font-semibold text-purple-950">Release Inventory</div>
+            <div className="font-semibold text-purple-950">Release Inventory &amp; Retain History</div>
             <p className="text-[11px] text-purple-800">
-              Guest <strong>{arrival.guestName}</strong> did not arrive for scheduled check-in on {arrival.checkInDate}. This will mark the booking as <strong>NO_SHOW</strong> and release any allocated room inventory.
+              Guest <strong>{arrival.guestName}</strong> did not arrive for scheduled check-in on {arrival.checkInDate}. This will mark the booking as <strong>NO_SHOW</strong>, keep it in audit history, and immediately release allocated room inventory.
             </p>
           </div>
         </div>
@@ -87,6 +118,18 @@ export function NoShowModal({
             <AlertCircle className="h-4 w-4 shrink-0 text-rose-600" />
             <div>{error}</div>
           </div>
+        )}
+
+        {heldAdvance > 0 && (
+          <AdvanceSettlementFields
+            heldAmount={heldAdvance}
+            currency={arrival.currency || "INR"}
+            canApproveRefund={canApproveRefund}
+            allowKeepHeld={true}
+            value={settlement}
+            onChange={setSettlement}
+            contextLabel="no-show"
+          />
         )}
 
         <div>
